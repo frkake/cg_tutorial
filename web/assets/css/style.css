@@ -100,6 +100,68 @@ pre code { background: none; padding: 0; }
 .navbar nav a:hover { color: var(--text); }
 .navbar nav a.active { color: var(--accent); font-weight: 600; }
 
+/* ---- navbar dropdown ---------------------------------------------- */
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown > a {
+  color: var(--text-dim);
+  font-size: 0.94rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.nav-dropdown > a:hover { color: var(--text); }
+.nav-dropdown > a.active { color: var(--accent); font-weight: 600; }
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  min-width: 480px;
+}
+
+.nav-dropdown:hover > .dropdown-menu,
+.nav-dropdown:focus-within > .dropdown-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem;
+}
+
+.dropdown-menu a {
+  display: block;
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  transition: background 0.1s;
+}
+
+.dropdown-menu a:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.dropdown-menu a .dd-nn {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  margin-right: 0.3rem;
+}
+
+.dropdown-menu a.dd-current {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
 .toc a.current { color: var(--accent); font-weight: 600; }
 
 /* ---- layout ------------------------------------------------------- */
@@ -265,6 +327,39 @@ pre code { background: none; padding: 0; }
 }
 
 .button.primary:hover { filter: brightness(1.1); }
+
+/* ---- card group titles -------------------------------------------- */
+.card-group-title {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  margin: 1.8rem 0 0.3rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-group-title:first-of-type {
+  margin-top: 0.5rem;
+}
+
+/* ---- dependency map ----------------------------------------------- */
+.dependency-map {
+  margin-top: 3rem;
+}
+
+.dependency-map h2 {
+  font-size: 1.4rem;
+  margin-top: 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.dep-lead {
+  color: var(--text-dim);
+  font-size: 0.94rem;
+  margin: 0.4rem 0 1rem;
+}
 
 /* ---- card grid ---------------------------------------------------- */
 .cards { margin-top: 3rem; }
@@ -642,6 +737,10 @@ pre code { background: none; padding: 0; }
   border-radius: 10px;
 }
 
+.cg-viz-inline {
+  margin: 2rem 0;
+}
+
 .cg-viz-title {
   font-weight: 600;
   font-size: 1rem;
@@ -862,6 +961,17 @@ pre code { background: none; padding: 0; }
     padding: 0.7rem 1rem;
   }
   .navbar nav { gap: 0.7rem; }
+  .dropdown-menu { min-width: unset; left: 0; right: 0; }
+  .nav-dropdown:hover > .dropdown-menu,
+  .nav-dropdown:focus-within > .dropdown-menu {
+    grid-template-columns: 1fr;
+    position: fixed;
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
   .hero h1 { font-size: 2rem; }
   .content h1 { font-size: 1.6rem; }
   .content h2 { font-size: 1.2rem; }

@@ -20,16 +20,33 @@
     <header class="navbar">
       <a class="brand" href="../index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="../curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="../curriculum.html">カリキュラム</a>
-        <a href="../compare.html">3 系統比較</a>
-        <a href="../setup.html">環境構築</a>
         <a href="../glossary.html">用語集</a>
-        <a href="../playground.html">プレイグラウンド</a>
+        <a href="../setup.html">環境構築</a>
       </nav>
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</a></li><li class="lv2"><a href="#92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</a></li><li class="lv3"><a href="#つまずき-距離の単位">つまずき: 距離の単位</a></li><li class="lv2"><a href="#93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</a></li><li class="lv2"><a href="#94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</a></li><li class="lv3"><a href="#モンテカルロで面光源を扱う">モンテカルロで面光源を扱う</a></li><li class="lv3"><a href="#幾何項の中身">幾何項の中身</a></li><li class="lv2"><a href="#95-ibl-環境マップで照らす">9.5 IBL — 環境マップで照らす</a></li><li class="lv2"><a href="#96-環境光オクルージョン-ao">9.6 環境光オクルージョン (AO)</a></li><li class="lv2"><a href="#97-実装への対応">9.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#98-つまずきポイント">9.8 つまずきポイント</a></li><li class="lv2"><a href="#99-演習">9.9 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#光源の種類">光源の種類</a></li><li class="lv3"><a href="#影の実装">影の実装</a></li><li class="lv3"><a href="#光源の強度-intensity">光源の強度 (intensity)</a></li><li class="lv3"><a href="#面光源のサンプル数">面光源のサンプル数</a></li><li class="lv3"><a href="#ibl-のサンプル数">IBL のサンプル数</a></li><li class="lv3"><a href="#ao-の設定">AO の設定</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</a></li><li class="lv2"><a href="#92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</a></li><li class="lv3"><a href="#つまずき-距離の単位">つまずき: 距離の単位</a></li><li class="lv2"><a href="#93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</a></li><li class="lv2"><a href="#94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</a></li><li class="lv3"><a href="#モンテカルロで面光源を扱う">モンテカルロで面光源を扱う</a></li><li class="lv3"><a href="#幾何項の中身">幾何項の中身</a></li><li class="lv2"><a href="#95-ibl-環境マップで照らす">9.5 IBL — 環境マップで照らす</a></li><li class="lv2"><a href="#96-環境光オクルージョン-ao">9.6 環境光オクルージョン (AO)</a></li><li class="lv2"><a href="#97-実装への対応">9.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#98-つまずきポイント">9.8 つまずきポイント</a></li><li class="lv2"><a href="#99-演習">9.9 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#光源の種類">光源の種類</a></li><li class="lv3"><a href="#影の実装">影の実装</a></li><li class="lv3"><a href="#光源の強度-intensity">光源の強度 (intensity)</a></li><li class="lv3"><a href="#面光源のサンプル数">面光源のサンプル数</a></li><li class="lv3"><a href="#ibl-のサンプル数">IBL のサンプル数</a></li><li class="lv3"><a href="#ao-の設定">AO の設定</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第09章 ライティングと大域照明</p>
         <section class="chapter-summary">
@@ -68,12 +85,7 @@ uv run marimo edit chapters/09_lighting/notebooks/02_gi.py</code></pre>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → lights.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </section>
-<section class="viz-section" id="viz">
-<h2>インタラクティブ可視化</h2>
-<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 光源タイプと影</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを 2D 上面図で比較. 障害物によるシャドウレイの遮蔽も可視化. 光源をドラッグで移動可能.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="light fallback" /></noscript></div></figure>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams fallback" /></noscript></div></figure>
-</section>
+
 <section class="textbook">
 <h1 id="第9章-ライティングと大域照明-光源のモデル化">第9章 ライティングと大域照明 — 光源のモデル化</h1>
 <blockquote><p><strong>この章のゴール</strong></p>
@@ -82,15 +94,18 @@ uv run marimo edit chapters/09_lighting/notebooks/02_gi.py</code></pre>
 <hr />
 <h2 id="91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</h2>
 <p>最もよく使う 3 種類は:</p>
-<pre><code class="lang-mermaid">flowchart LR
+<div class="mermaid">
+flowchart LR
     L[光源]
-    L --&gt; P[点光源&lt;br/&gt;Point Light]
-    L --&gt; D[平行光源&lt;br/&gt;Directional Light]
-    L --&gt; A[面光源&lt;br/&gt;Area Light]
-    P --&gt; Pu[電球・キャンドル]
-    D --&gt; Du[太陽・無限遠]
-    A --&gt; Au[蛍光灯・窓]</code></pre>
+    L --> P[点光源<br/>Point Light]
+    L --> D[平行光源<br/>Directional Light]
+    L --> A[面光源<br/>Area Light]
+    P --> Pu[電球・キャンドル]
+    D --> Du[太陽・無限遠]
+    A --> Au[蛍光灯・窓]
+</div>
 <p>これに加えて、環境全体を包む <strong>IBL</strong>(HDR 環境マップ)があります。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 光源タイプと影</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを比較.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="光源タイプと影" /></noscript></div></figure>
 <hr />
 <h2 id="92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</h2>
 <p><strong>点光源</strong> (point light) は、位置 $\mathbf{L}_p$ に集中した無限小の光源です。立体角がゼロなので、影の境界はシャープになります(柔らかい影は作れない)。</p>
@@ -125,25 +140,32 @@ uv run marimo edit chapters/09_lighting/notebooks/02_gi.py</code></pre>
 <p>この積分も第 7 章と同じくモンテカルロ法で近似します。面上の点を一様サンプル(pdf = $1/A$)し、:</p>
 <p>$$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$</p>
 <p>これを<strong>直接光サンプリング</strong>または <strong>NEE</strong>(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 面光源 MC サンプリング</figcaption><p class="cg-viz-desc">面光源上のサンプル点からの寄与を可視化.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light_mc" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="面光源 MC サンプリング" /></noscript></div></figure>
 <h3 id="幾何項の中身">幾何項の中身</h3>
 <p>点 $\mathbf{x}$ 上の面から点 $\mathbf{y}$ 上の光源を見るとき:</p>
 <p>$$G(\mathbf{x}, \mathbf{y}) = \frac{(\mathbf{n}_x\cdot\omega)(\mathbf{n}_y\cdot(-\omega))}{\|\mathbf{x} - \mathbf{y}\|^2} V(\mathbf{x}, \mathbf{y})$$</p>
 <p>$V$ は可視性(1 か 0)で、シャドウレイで判定します。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: ペナンブラ (半影)</figcaption><p class="cg-viz-desc">面光源による本影と半影の形成.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="penumbra" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ペナンブラ (半影)" /></noscript></div></figure>
 <hr />
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: シャドウマップ</figcaption><p class="cg-viz-desc">2 パスのシャドウマッピング.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="shadow_map" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="シャドウマップ" /></noscript></div></figure>
 <h2 id="95-ibl-環境マップで照らす">9.5 IBL — 環境マップで照らす</h2>
 <p><strong>IBL</strong> (Image-Based Lighting) は、<strong>HDR 画像を光源として使う</strong>手法です。屋外写真や撮影現場の全方位 HDR パノラマを光源に仕立てることで、リアルな環境光を 1 枚の画像から引き出せます。</p>
-<pre><code class="lang-mermaid">flowchart LR
-    HDR[HDR 環境マップ&lt;br/&gt;球面 or 立方体] --&gt; Sample[方向 ω から色を読む]
-    Sample --&gt; Int[∫ BRDF * Li * cos dω]
-    Int --&gt; Pixel[画素の寄与]</code></pre>
+<div class="mermaid">
+flowchart LR
+    HDR[HDR 環境マップ<br/>球面 or 立方体] --> Sample[方向 ω から色を読む]
+    Sample --> Int["∫ BRDF * Li * cos dω"]
+    Int --> Pixel[画素の寄与]
+</div>
 <p>核心はレンダリング方程式の積分を $L_i(\omega)$ として環境マップから読み出すこと。事前計算フィルタリング(プレフィルタード環境マップ、BRDF LUT)によってリアルタイムでも実用的な品質が出せます(Split-sum approximation)。</p>
 <p>本章のスコープとしては「HDR 画像を半球で積分する」という基本ラインだけ押さえてください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: IBL</figcaption><p class="cg-viz-desc">環境マップからのライティング.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ibl" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="IBL" /></noscript></div></figure>
 <hr />
 <h2 id="96-環境光オクルージョン-ao">9.6 環境光オクルージョン (AO)</h2>
 <p><strong>環境光オクルージョン</strong> (Ambient Occlusion, AO) は、「各点がどれくらい開けた場所にあるか」を近似する局所的な手法です。角の奥まったところは暗くなる、という現象を安価に再現します。</p>
 <p>物理的には「半球全方向の開けさの平均」ですが、実装は:</p>
 <ul><li><strong>レイトレース AO</strong>: ヒット点から短い距離のレイを複数本飛ばし、当たった割合を暗さとして使う</li><li><strong>スクリーンスペース AO (SSAO)</strong>: 深度バッファだけを使う高速近似、ゲーム定番</li></ul>
 <p>SDF がある場合は、法線方向に一定距離進んだところで SDF の値を調べ、「近くに表面がある度合い」を暗さに変換する手法もあります。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: SSAO</figcaption><p class="cg-viz-desc">Screen-Space AO.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ssao" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="SSAO" /></noscript></div></figure>
 <hr />
 <h2 id="97-実装への対応">9.7 実装への対応</h2>
 <table><thead><tr><th>光源</th><th>クラス</th><th>意味</th></tr></thead><tbody><tr><td>PointLight</td><td><code>chapters/09_lighting/pytorch/lights.py:PointLight</code></td><td>位置 + 強度、逆二乗減衰</td></tr><tr><td>DirectionalLight</td><td>同上</td><td>方向 + radiance</td></tr><tr><td>AreaLight</td><td>同上</td><td>矩形 (corner, u, v) + radiance</td></tr><tr><td>ambient_occlusion</td><td>同上</td><td>SDF ベースの AO</td></tr></tbody></table>
@@ -156,6 +178,7 @@ uv run marimo edit chapters/09_lighting/notebooks/02_gi.py</code></pre>
 <hr />
 <h2 id="99-演習">9.9 演習</h2>
 <ol><li><strong>逆二乗則</strong>: 点光源の距離を 1, 2, 4 倍にしたときの明度比を計算し、コードで確認する(1, 1/4, 1/16 になるはず)。</li><li><strong>面光源の柔らかい影</strong>: 同じシーンを点光源(1 本影レイ)と面光源(多本影レイ)でレンダリングし、影の境界の違いを観察する。</li><li><strong>AO の効果</strong>: AO 有効と無効で同じシーンを比べ、隅のくぼみが暗くなっていることを確認する。</li></ol>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 間接照明</figcaption><p class="cg-viz-desc">直接光/1-bounce/2-bounce の寄与比率.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="indirect_lighting" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="間接照明" /></noscript></div></figure>
 <hr />
 <h2 id="次章へ">次章へ</h2>
 <p>ここまでで物理ベースレンダリングの 1 通りのパイプラインが揃いました。しかし「全プリミティブ × 全レイ」の計算量はまだ O(N) で、シーンが大きくなると破綻します。次章は<strong>空間加速構造</strong>で、これを O(log N) に改善する手法(AABB と BVH)に進みます。</p>
@@ -1299,16 +1322,10 @@ def shadow_rays(
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      });
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       });
       await mermaid.run();
     </script>

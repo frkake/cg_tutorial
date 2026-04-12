@@ -35,6 +35,17 @@ export default async function mount(ctx) {
   const FLOOR_Y = 320;
   const SAMPLE_COUNT = 80;
 
+  // 平行光源の「光へ向かう」方向ベクトル（全点共通）
+  function directionalLightDir() {
+    const refX = W * 0.5;
+    const refY = FLOOR_Y;
+    let dx = state.lightX - refX;
+    let dy = state.lightY - refY;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return { x: 0, y: -1 };
+    return { x: dx / len, y: dy / len };
+  }
+
   function isOccluded(x1, y1, x2, y2) {
     // 線分が障害物と交差するか（簡易 2D 判定）
     for (const ob of obstacles) {
@@ -67,18 +78,21 @@ export default async function mount(ctx) {
     const lx = state.lightX;
     const ly = state.lightY;
 
-    if (state.showShadows && isOccluded(px, py, lx, ly)) {
-      return 0;
-    }
-
     switch (state.lightType) {
       case "point": {
+        if (state.showShadows && isOccluded(px, py, lx, ly)) return 0;
         const dx = px - lx, dy = py - ly;
         const dist2 = dx * dx + dy * dy;
         return state.intensity / (1 + dist2 * 0.0001);
       }
       case "directional": {
-        // 平行光: Y 方向下向き
+        // 平行光: 全点から同一方向に遮蔽判定
+        const dir = directionalLightDir();
+        if (state.showShadows) {
+          const farX = px + dir.x * 2000;
+          const farY = py + dir.y * 2000;
+          if (isOccluded(px, py, farX, farY)) return 0;
+        }
         return state.intensity * 0.8;
       }
       case "area": {
@@ -123,13 +137,14 @@ export default async function mount(ctx) {
       g.fillStyle = grad;
       g.fillRect(0, 0, W, H);
     } else if (state.lightType === "directional") {
-      // 平行光線
+      // 平行光線（光の方向に沿った等間隔の平行線）
+      const dir = directionalLightDir();
       g.strokeStyle = "rgba(255,209,102,0.1)";
       g.lineWidth = 1;
       for (let x = 20; x < W; x += 40) {
         g.beginPath();
-        g.moveTo(x, 0);
-        g.lineTo(x, FLOOR_Y);
+        g.moveTo(x, FLOOR_Y);
+        g.lineTo(x + dir.x * 500, FLOOR_Y + dir.y * 500);
         g.stroke();
       }
     } else if (state.lightType === "area") {
@@ -140,15 +155,45 @@ export default async function mount(ctx) {
 
     // シャドウレイ表示
     if (state.showRays) {
+      const dir = state.lightType === "directional" ? directionalLightDir() : null;
+      const areaW = 80;
+      const areaNumSamples = 5;
       for (let i = 0; i < SAMPLE_COUNT; i += 4) {
         const px = (i + 0.5) / SAMPLE_COUNT * W;
-        const occluded = state.showShadows && isOccluded(px, FLOOR_Y, state.lightX, state.lightY);
-        g.strokeStyle = occluded ? "rgba(255,107,107,0.15)" : "rgba(125,226,201,0.12)";
-        g.lineWidth = 0.5;
-        g.beginPath();
-        g.moveTo(px, FLOOR_Y);
-        g.lineTo(state.lightX, state.lightY);
-        g.stroke();
+        if (dir) {
+          // 平行光: 全レイが同一方向（平行）
+          const targetX = px + dir.x * 500;
+          const targetY = FLOOR_Y + dir.y * 500;
+          const occluded = state.showShadows && isOccluded(px, FLOOR_Y, targetX, targetY);
+          g.strokeStyle = occluded ? "rgba(255,107,107,0.15)" : "rgba(125,226,201,0.12)";
+          g.lineWidth = 0.5;
+          g.beginPath();
+          g.moveTo(px, FLOOR_Y);
+          g.lineTo(targetX, targetY);
+          g.stroke();
+        } else if (state.lightType === "area") {
+          // 面光源: 各サンプル点へのレイを個別に描画
+          for (let j = 0; j < areaNumSamples; j++) {
+            const slx = state.lightX - areaW / 2 + (j / (areaNumSamples - 1)) * areaW;
+            const sly = state.lightY;
+            const occluded = state.showShadows && isOccluded(px, FLOOR_Y, slx, sly);
+            g.strokeStyle = occluded ? "rgba(255,107,107,0.10)" : "rgba(125,226,201,0.08)";
+            g.lineWidth = 0.5;
+            g.beginPath();
+            g.moveTo(px, FLOOR_Y);
+            g.lineTo(slx, sly);
+            g.stroke();
+          }
+        } else {
+          // 点光源
+          const occluded = state.showShadows && isOccluded(px, FLOOR_Y, state.lightX, state.lightY);
+          g.strokeStyle = occluded ? "rgba(255,107,107,0.15)" : "rgba(125,226,201,0.12)";
+          g.lineWidth = 0.5;
+          g.beginPath();
+          g.moveTo(px, FLOOR_Y);
+          g.lineTo(state.lightX, state.lightY);
+          g.stroke();
+        }
       }
     }
 
@@ -210,9 +255,10 @@ export default async function mount(ctx) {
     g.font = "10px sans-serif";
     g.fillText("← 地面の明るさ →", 10, FLOOR_Y + 44);
 
+    const dragHint = state.lightType === "directional" ? "ドラッグで方向を変更" : "光源をドラッグで移動可能";
     setStatus(
       `ライティング / ${state.lightType === "point" ? "点光源" : state.lightType === "directional" ? "平行光源" : "面光源"} / ` +
-      `強度=${state.intensity.toFixed(1)} / 光源をドラッグで移動可能`
+      `強度=${state.intensity.toFixed(1)} / ${dragHint}`
     );
   }
 

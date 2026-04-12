@@ -20,11 +20,28 @@
     <header class="navbar">
       <a class="brand" href="./index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="./curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="./chapters/01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="./chapters/02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="./chapters/03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="./chapters/04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="./chapters/05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="./chapters/06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="./chapters/07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="./chapters/08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="./chapters/09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="./chapters/10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="./chapters/11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="./chapters/12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="./chapters/13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="./chapters/14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="./curriculum.html">カリキュラム</a>
-        <a href="./compare.html">3 系統比較</a>
-        <a href="./setup.html">環境構築</a>
         <a href="./glossary.html">用語集</a>
-        <a href="./playground.html">プレイグラウンド</a>
+        <a href="./setup.html">環境構築</a>
       </nav>
     </header>
 
@@ -59,16 +76,10 @@
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      });
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       });
       await mermaid.run();
     </script>

@@ -2,23 +2,28 @@
 (function () {
   const page = document.body.dataset.page || "";
   // navbar のリンクをアクティブ化
-  document.querySelectorAll(".navbar nav a").forEach((a) => {
+  document.querySelectorAll(".navbar nav > a").forEach((a) => {
     const href = a.getAttribute("href") || "";
     if (
       (page === "curriculum" && href.endsWith("curriculum.html")) ||
-      (page === "compare" && href.endsWith("compare.html")) ||
       (page === "setup" && href.endsWith("setup.html")) ||
-      (page === "glossary" && href.endsWith("glossary.html")) ||
-      (page === "playground" && href.endsWith("playground.html"))
+      (page === "glossary" && href.endsWith("glossary.html"))
     ) {
       a.classList.add("active");
     }
   });
 
-  // 章ページなら「カリキュラム」をアクティブに
+  // 章ページなら「章一覧」ドロップダウントリガーをアクティブに + 現在章をハイライト
   if (/^\d{2}_/.test(page)) {
-    const link = document.querySelector('.navbar nav a[href$="curriculum.html"]');
-    if (link) link.classList.add("active");
+    const trigger = document.querySelector(".dd-trigger");
+    if (trigger) trigger.classList.add("active");
+    // ドロップダウン内の現在章リンクをハイライト
+    document.querySelectorAll(".dropdown-menu a").forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      if (href.includes(page + ".html")) {
+        a.classList.add("dd-current");
+      }
+    });
   }
 
   // TOC スクロールスパイ

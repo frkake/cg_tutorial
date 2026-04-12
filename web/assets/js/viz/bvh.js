@@ -153,7 +153,7 @@ export default async function mount(ctx) {
       kdNodes[idx].axis = axis;
       kdNodes[idx].value = primitives[sorted[mid]].center[axis];
       kdNodes[idx].left = recurse(sorted.slice(0, mid), depth + 1);
-      kdNodes[idx].right = recurse(sorted.slice(mid), depth + 1);
+      kdNodes[idx].right = recurse(sorted.slice(mid + 1), depth + 1);
       return idx;
     }
 

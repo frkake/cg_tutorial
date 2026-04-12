@@ -20,16 +20,33 @@
     <header class="navbar">
       <a class="brand" href="../index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="../curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="../curriculum.html">カリキュラム</a>
-        <a href="../compare.html">3 系統比較</a>
-        <a href="../setup.html">環境構築</a>
         <a href="../glossary.html">用語集</a>
-        <a href="../playground.html">プレイグラウンド</a>
+        <a href="../setup.html">環境構築</a>
       </nav>
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#optim-progress">最適化の進行</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#学習と推論の分担">学習と推論の分担</a></li><li class="lv3"><a href="#ネットワークサイズ">ネットワークサイズ</a></li><li class="lv3"><a href="#サンプル数-num_samples">サンプル数 (num_samples)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#イテレーション数-iters">イテレーション数 (iters)</a></li><li class="lv3"><a href="#レイバッチサイズ-rays_per_batch">レイバッチサイズ (rays_per_batch)</a></li><li class="lv3"><a href="#位置エンコーディングの周波数数-num_freqs">位置エンコーディングの周波数数 (num_freqs)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#学習と推論の分担">学習と推論の分担</a></li><li class="lv3"><a href="#ネットワークサイズ">ネットワークサイズ</a></li><li class="lv3"><a href="#サンプル数-num_samples">サンプル数 (num_samples)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#イテレーション数-iters">イテレーション数 (iters)</a></li><li class="lv3"><a href="#レイバッチサイズ-rays_per_batch">レイバッチサイズ (rays_per_batch)</a></li><li class="lv3"><a href="#位置エンコーディングの周波数数-num_freqs">位置エンコーディングの周波数数 (num_freqs)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第13章 NeRF</p>
         <section class="chapter-summary">
@@ -74,20 +91,17 @@ C   = Σ T_i α_i c_i</code></pre>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → dataset.py → render.py → train.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </section>
-<section class="viz-section" id="viz">
-<h2>インタラクティブ可視化</h2>
-<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: NeRF 階層サンプリング</figcaption><p class="cg-viz-desc">粗サンプル → 重み計算 → 細サンプル → 統合の 4 ステップを段階的に表示. ポジショナルエンコーディングの周波数可視化も収録.</p><div class="cg-viz" data-viz="nerf_march" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="nerf_march fallback" /></noscript></div></figure>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束</figcaption><p class="cg-viz-desc">ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.</p><div class="cg-viz" data-viz="ch13_diagrams" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams fallback" /></noscript></div></figure>
+
+
+<section class="textbook">
+<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。上の章サマリと実装ガイドで学習を進められます。コードは <code>chapters/13_nerf/</code> を参照してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: NeRF 階層サンプリング</figcaption><p class="cg-viz-desc">粗→細サンプル.</p><div class="cg-viz" data-viz="nerf_march" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="NeRF" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Positional Encoding</figcaption><p class="cg-viz-desc">PE なし vs あり.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="pe_effect" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="PE" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: NeRF MLP</figcaption><p class="cg-viz-desc">位置→σ / 位置+方向→RGB.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="mlp_structure" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="MLP" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 新視点合成</figcaption><p class="cg-viz-desc">訓練外視点レンダリング.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="novel_view" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="Novel View" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: View-Dependent Color</figcaption><p class="cg-viz-desc">視線方向依存の色変化.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="view_dependent_color" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="View-Dependent" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 訓練収束</figcaption><p class="cg-viz-desc">Loss/PSNR と品質変化.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="training_convergence" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="訓練収束" /></noscript></div></figure></blockquote>
 </section>
-<section class="viz-section" id="optim-progress">
-<h2>最適化の進行を見る</h2>
-<p>NeRF の学習が進むにつれ、ノベルビュー (訓練データにない視点) のレンダリング品質がどう変化するかを観察してください。初期状態ではランダムな色のノイズですが、MLP が密度場と色場を学習するにつれ球のシルエットと陰影が浮かび上がります。</p>
-<div class="cg-viz-wrap">
-  <div class="cg-viz" data-viz="optim_progress" data-chapter="13_nerf" data-fallback-png="../assets/outputs/13_nerf/novel_view.png">  </div>
-</div>
-</section>
-<section class="textbook"><p><em>docs/textbook/13_nerf.md は未執筆です. 実装は <code>chapters/13_nerf/</code> を参照してください.</em></p></section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第13章-nerf-実装ガイド">第13章 NeRF — 実装ガイド</h1>
 <h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
@@ -980,16 +994,10 @@ def build_pytorch3d_nerf() -&gt; NeRFImplicitFunction:
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      });
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       });
       await mermaid.run();
     </script>

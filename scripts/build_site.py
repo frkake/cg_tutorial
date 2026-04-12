@@ -151,9 +151,13 @@ def md_to_html(md: str) -> tuple[str, list[Heading]]:
                 buf.append(lines[i])
                 i += 1
             i += 1  # closing ```
-            code_html = html.escape("\n".join(buf))
-            cls = f' class="lang-{lang}"' if lang else ""
-            out.append(f"<pre><code{cls}>{code_html}</code></pre>")
+            if lang == "mermaid":
+                # Mermaid はエスケープせず <div class="mermaid"> に直接出力
+                out.append(f'<div class="mermaid">\n{chr(10).join(buf)}\n</div>')
+            else:
+                code_html = html.escape("\n".join(buf))
+                cls = f' class="lang-{lang}"' if lang else ""
+                out.append(f"<pre><code{cls}>{code_html}</code></pre>")
             continue
 
         # 水平線
@@ -268,11 +272,28 @@ PAGE_LAYOUT = """<!doctype html>
     <header class="navbar">
       <a class="brand" href="{root}index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="{root}curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="{chapters_root}01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="{chapters_root}02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="{chapters_root}03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="{chapters_root}04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="{chapters_root}05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="{chapters_root}06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="{chapters_root}07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="{chapters_root}08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="{chapters_root}09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="{chapters_root}10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="{chapters_root}11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="{chapters_root}12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="{chapters_root}13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="{chapters_root}14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="{root}curriculum.html">カリキュラム</a>
-        <a href="{root}compare.html">3 系統比較</a>
-        <a href="{root}setup.html">環境構築</a>
         <a href="{root}glossary.html">用語集</a>
-        <a href="{root}playground.html">プレイグラウンド</a>
+        <a href="{root}setup.html">環境構築</a>
       </nav>
     </header>
 
@@ -291,16 +312,10 @@ PAGE_LAYOUT = """<!doctype html>
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({{
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      }});
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {{
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       }});
       await mermaid.run();
     </script>
@@ -336,10 +351,12 @@ def render_page(
     in_subdir: bool = False,
 ) -> str:
     root = "../" if in_subdir else "./"
+    chapters_root = "" if in_subdir else "./chapters/"
     return PAGE_LAYOUT.format(
         title=title,
         slug=slug,
         root=root,
+        chapters_root=chapters_root,
         toc=render_toc(headings),
         breadcrumbs=breadcrumbs,
         body=body,
@@ -441,72 +458,72 @@ VIZ_META: dict[str, dict] = {
         "fallback_png": "14_gaussian_splatting/outputs/render.png",
     },
     "ch01_diagrams": {
-        "title": "追加図解: 内積・外積・同次座標・変換順序・クォータニオン",
+        "title": "図解: 内積・外積・同次座標・変換順序・クォータニオン",
         "desc": "内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.",
         "fallback_png": "01_math_basics/outputs/transforms_demo.png",
     },
     "ch02_diagrams": {
-        "title": "追加図解: ピンホールカメラ・座標パイプライン・ガンマ補正",
+        "title": "図解: ピンホールカメラ・座標パイプライン・ガンマ補正",
         "desc": "ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.",
         "fallback_png": "02_camera/outputs/wireframe.png",
     },
     "ch03_diagrams": {
-        "title": "追加図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル",
+        "title": "図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル",
         "desc": "メッシュ/点群/SDF/ボクセルの 4 表現比較、メッシュ構造、面 vs 頂点法線、点群密度、SDF レイマーチング、ボクセル解像度、SDF プリミティブの 7 つの図解.",
         "fallback_png": "03_scene_representation/outputs/sdf_boolean.png",
     },
     "ch04_diagrams": {
-        "title": "追加図解: レイパラメータ・球交差・平面交差・ε回避・属性補間",
+        "title": "図解: レイパラメータ・球交差・平面交差・ε回避・属性補間",
         "desc": "レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.",
         "fallback_png": "04_intersection/outputs/raycast.png",
     },
     "ch05_diagrams": {
-        "title": "追加図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA",
+        "title": "図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA",
         "desc": "Z バッファ深度競合、透視補正補間、テクスチャフィルタリング比較、バックフェースカリング、SSAA アンチエイリアス、ラスタライズパイプライン全体の 6 つの図解.",
         "fallback_png": "05_rasterization/outputs/rasterize_cube.png",
     },
     "ch06_diagrams": {
-        "title": "追加図解: 反射・屈折・レイツリー・再帰深度・フレネル",
+        "title": "図解: 反射・屈折・レイツリー・再帰深度・フレネル",
         "desc": "反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.",
         "fallback_png": "06_ray_tracing/outputs/whitted.png",
     },
     "ch07_diagrams": {
-        "title": "追加図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間",
+        "title": "図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間",
         "desc": "レンダリング方程式分解、パストレース 1 バウンス、重要度サンプリング比較、NEE vs ナイーブ、MIS 重み、SPP 収束、接空間構築の 7 つの図解.",
         "fallback_png": "07_monte_carlo/outputs/pathtracer_spp_comparison.png",
     },
     "ch08_diagrams": {
-        "title": "追加図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド",
+        "title": "図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド",
         "desc": "半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.",
         "fallback_png": "08_shading/outputs/brdf_comparison.png",
     },
     "ch09_diagrams": {
-        "title": "追加図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光",
+        "title": "図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光",
         "desc": "逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.",
         "fallback_png": "09_lighting/outputs/lighting_comparison.png",
     },
     "ch10_diagrams": {
-        "title": "追加図解: 計算量・BVH 構築・SAH・近傍優先・KD 軸・グリッド密度",
+        "title": "図解: 計算量・BVH 構築・SAH・近傍優先・KD 軸・グリッド密度",
         "desc": "O(N) vs O(log N) 計算量グラフ、BVH 構築ステップ、SAH 比較、近傍優先探索、KD-tree 軸サイクル、一様グリッド密度ヒートマップの 6 つの図解.",
         "fallback_png": "10_acceleration/outputs/bvh_benchmark.png",
     },
     "ch11_diagrams": {
-        "title": "追加図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較",
+        "title": "図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較",
         "desc": "Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.",
         "fallback_png": "11_volume_rendering/outputs/volume_render.png",
     },
     "ch12_diagrams": {
-        "title": "追加図解: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化",
+        "title": "図解: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化",
         "desc": "sigmoid sharpness τ の効果、勾配場の矢印可視化、カメラパラメータ最適化軌跡、テクスチャ逆レンダリング最適化の 4 つの図解.",
         "fallback_png": "12_differentiable/outputs/optimization.png",
     },
     "ch13_diagrams": {
-        "title": "追加図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束",
+        "title": "図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束",
         "desc": "ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.",
         "fallback_png": "13_nerf/outputs/novel_view.png",
     },
     "ch14_diagrams": {
-        "title": "追加図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線",
+        "title": "図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線",
         "desc": "3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.",
         "fallback_png": "14_gaussian_splatting/outputs/render.png",
     },
@@ -665,29 +682,98 @@ INDEX_INTRO = """
     PyTorch / Taichi / PyTorch3D の <strong>3 系統実装</strong>で同じアルゴリズムを見比べられます。
   </p>
   <p class="cta">
-    <a class="button primary" href="./curriculum.html">カリキュラムを見る</a>
-    <a class="button" href="./chapters/01_math_basics.html">第1章から始める</a>
+    <a class="button primary" href="./chapters/01_math_basics.html">第1章から始める</a>
+    <a class="button" href="./curriculum.html">カリキュラムを見る</a>
   </p>
 </section>
 """
 
+INDEX_DEPENDENCY_MAP = """
+<section class="dependency-map">
+<h2>章の依存関係</h2>
+<p class="dep-lead">各章の前提知識と学習パスを示します。矢印は「先に学ぶ必要がある」関係です。</p>
+<div class="mermaid">
+flowchart TD
+    C01["01 数学・幾何"]
+    C02["02 カメラ"]
+    C03["03 シーン表現"]
+    C04["04 交差判定"]
+    C05["05 ラスタライズ"]
+    C06["06 レイトレーシング"]
+    C07["07 モンテカルロ"]
+    C08["08 シェーディング"]
+    C09["09 ライティング"]
+    C10["10 加速構造"]
+    C11["11 ボリューム"]
+    C12["12 微分可能"]
+    C13["13 NeRF"]
+    C14["14 3DGS"]
+
+    C01 --> C02
+    C01 --> C03
+    C02 --> C05
+    C02 --> C04
+    C04 --> C06
+    C06 --> C07
+    C07 --> C09
+    C06 --> C08
+    C04 --> C10
+    C03 --> C11
+    C03 --> C12
+    C11 --> C13
+    C12 --> C13
+    C11 --> C14
+    C12 --> C14
+
+    click C01 href "./chapters/01_math_basics.html"
+    click C02 href "./chapters/02_camera.html"
+    click C03 href "./chapters/03_scene_representation.html"
+    click C04 href "./chapters/04_intersection.html"
+    click C05 href "./chapters/05_rasterization.html"
+    click C06 href "./chapters/06_ray_tracing.html"
+    click C07 href "./chapters/07_monte_carlo.html"
+    click C08 href "./chapters/08_shading.html"
+    click C09 href "./chapters/09_lighting.html"
+    click C10 href "./chapters/10_acceleration.html"
+    click C11 href "./chapters/11_volume_rendering.html"
+    click C12 href "./chapters/12_differentiable.html"
+    click C13 href "./chapters/13_nerf.html"
+    click C14 href "./chapters/14_gaussian_splatting.html"
+</div>
+</section>
+"""
+
+# フェーズ別グループ定義
+CARD_GROUPS: list[tuple[str, list[str]]] = [
+    ("基礎", ["01"]),
+    ("画像形成・可視性", ["02", "03", "04", "05"]),
+    ("光輸送", ["06", "07", "08", "09"]),
+    ("高速化", ["10"]),
+    ("表現と最適化", ["11", "12", "13", "14"]),
+]
+
 
 def build_index() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8") if (ROOT / "README.md").exists() else ""
-    readme_html, _ = md_to_html(readme)
-    body = INDEX_INTRO + '<section class="readme">' + readme_html + "</section>"
-    # 章カード
-    cards = ['<section class="cards"><h2>全 14 章</h2><div class="card-grid">']
-    for ch in CHAPTERS:
-        cards.append(
-            f'<a class="card" href="./chapters/{ch["slug"]}.html">'
-            f'<span class="nn">第{ch["nn"]}章</span>'
-            f'<span class="title">{html.escape(ch["title"])}</span>'
-            f'<span class="phase">{html.escape(ch["phase"])}</span>'
-            "</a>"
-        )
-    cards.append("</div></section>")
+    body = INDEX_INTRO
+    # 章カード (フェーズ別グループ)
+    cards = ['<section class="cards"><h2>全 14 章</h2>']
+    ch_by_nn = {ch["nn"]: ch for ch in CHAPTERS}
+    for group_title, nns in CARD_GROUPS:
+        cards.append(f'<h3 class="card-group-title">{html.escape(group_title)}</h3>')
+        cards.append('<div class="card-grid">')
+        for nn in nns:
+            ch = ch_by_nn[nn]
+            cards.append(
+                f'<a class="card" href="./chapters/{ch["slug"]}.html">'
+                f'<span class="nn">第{ch["nn"]}章</span>'
+                f'<span class="title">{html.escape(ch["title"])}</span>'
+                f'<span class="phase">{html.escape(ch["phase"])}</span>'
+                "</a>"
+            )
+        cards.append("</div>")
+    cards.append("</section>")
     body += "\n" + "\n".join(cards)
+    body += INDEX_DEPENDENCY_MAP
     html_doc = render_page(
         title="CG Tutorial", slug="index", body=body, headings=[]
     )
@@ -1093,10 +1179,11 @@ def build_chapter_page(idx: int, ch: dict) -> None:
             all_headings.append(h)
     else:
         parts.append(
-            '<section class="textbook"><p><em>'
-            f"docs/textbook/{ch['slug']}.md は未執筆です. "
-            f"実装は <code>chapters/{ch['slug']}/</code> を参照してください."
-            "</em></p></section>"
+            '<section class="textbook">\n'
+            "<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。"
+            "上の章サマリと実装ガイドで学習を進められます。コードは "
+            f"<code>chapters/{ch['slug']}/</code> を参照してください。"
+            "</p></blockquote>\n</section>"
         )
 
     # 実装ガイド (docs/textbook/{slug}_implementations.md)

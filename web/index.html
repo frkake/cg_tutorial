@@ -20,11 +20,28 @@
     <header class="navbar">
       <a class="brand" href="./index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="./curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="./chapters/01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="./chapters/02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="./chapters/03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="./chapters/04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="./chapters/05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="./chapters/06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="./chapters/07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="./chapters/08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="./chapters/09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="./chapters/10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="./chapters/11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="./chapters/12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="./chapters/13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="./chapters/14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="./curriculum.html">カリキュラム</a>
-        <a href="./compare.html">3 系統比較</a>
-        <a href="./setup.html">環境構築</a>
         <a href="./glossary.html">用語集</a>
-        <a href="./playground.html">プレイグラウンド</a>
+        <a href="./setup.html">環境構築</a>
       </nav>
     </header>
 
@@ -41,71 +58,95 @@
     PyTorch / Taichi / PyTorch3D の <strong>3 系統実装</strong>で同じアルゴリズムを見比べられます。
   </p>
   <p class="cta">
-    <a class="button primary" href="./curriculum.html">カリキュラムを見る</a>
-    <a class="button" href="./chapters/01_math_basics.html">第1章から始める</a>
+    <a class="button primary" href="./chapters/01_math_basics.html">第1章から始める</a>
+    <a class="button" href="./curriculum.html">カリキュラムを見る</a>
   </p>
 </section>
-<section class="readme"><h1 id="cg-tutorial-cg-レンダリング学習リポジトリ">CG Tutorial — CG レンダリング学習リポジトリ</h1>
-<p>CG レンダリングを体系的かつ実践的に学習できる自己完結型リポジトリです。古典的なラスタライズから 3D Gaussian Splatting まで、<strong>14 章構成のカリキュラム</strong> で段階的に学習できます。</p>
-<h2 id="特徴">特徴</h2>
-<ul><li><strong>3 系統実装</strong>: 同じアルゴリズムを <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> で実装し、パラダイムの違いを学べます。</li><li><strong>仕様駆動開発</strong>: 各章は「仕様定義 → テスト → 実装 → ドキュメント → 検証」の順で構築されています。</li><li><strong>marimo 原本</strong>: ノートブック教材は <code>marimo</code> (.py) を原本とし、必要に応じて Jupyter に変換します。</li><li><strong>画像で検証</strong>: すべての章は実行可能で、出力画像により正しさを確認できます。</li></ul>
-<h2 id="クイックスタート">クイックスタート</h2>
-<pre><code class="lang-bash"># 1. 環境構築（torch + taichi + pytorch3d + marimo + 開発ツール 全部入り）
-#    pytorch3d は git からソースビルドされます (初回のみ約 10-15 分)
-uv sync --all-extras
 
-# 2. 動作確認
-uv run pytest
-
-# 3. 章別サンプル実行
-uv run python chapters/01_math_basics/pytorch/demo.py
-uv run python scripts/run_all_chapters.py   # 全11章のデモを一括実行</code></pre>
-<p><strong>1 コマンド (<code>uv sync --all-extras</code>) で torch / taichi / pytorch3d / marimo / 開発ツールまで全てが揃います</strong>。pytorch3d は <code>pyproject.toml</code> の <code>[tool.uv.sources]</code> で git から自動ビルドされるので、追加の手作業は不要です。</p>
-<p>最小構成や個別 extras、CUDA 切替などの詳細は <a href="docs/setup.md"><code>docs/setup.md</code></a> を参照してください。</p>
-<h2 id="ディレクトリ構成">ディレクトリ構成</h2>
-<pre><code>cg_tutorial/
-├── src/cg_tutorial/       # 共通ライブラリ (全章で共有)
-├── chapters/NN_&lt;name&gt;/    # 各章の実装
-│   ├── pytorch/           # PyTorch 版
-│   ├── taichi/            # Taichi 版
-│   ├── pytorch3d/         # PyTorch3D 版
-│   ├── tests/             # 章別テスト
-│   ├── notebooks/         # marimo ノートブック
-│   ├── outputs/           # 実行結果 (画像)
-│   └── README.md          # 章の実装ガイド
-├── docs/                  # カリキュラム・学習ドキュメント
-├── assets/                # 共通アセット (メッシュ、テクスチャ)
-├── scripts/               # ユーティリティスクリプト
-├── tests/                 # 共通ライブラリのテスト
-└── web/                   # Web ページ設計</code></pre>
-<h2 id="カリキュラム">カリキュラム</h2>
-<table><thead><tr><th>章</th><th>タイトル</th><th>軸</th></tr></thead><tbody><tr><td>01</td><td>数学・幾何の基礎</td><td>基礎</td></tr><tr><td>02</td><td>カメラと画像形成</td><td>画像形成</td></tr><tr><td>03</td><td>シーン表現と幾何表現</td><td>表現</td></tr><tr><td>04</td><td>可視性判定と交差判定</td><td>可視性</td></tr><tr><td>05</td><td>ラスタライズ</td><td>画像形成</td></tr><tr><td>06</td><td>レイトレーシングの基礎</td><td>光輸送</td></tr><tr><td>07</td><td>モンテカルロレンダリング</td><td>光輸送</td></tr><tr><td>08</td><td>シェーディングと反射モデル</td><td>光輸送</td></tr><tr><td>09</td><td>ライティングと大域照明</td><td>光輸送</td></tr><tr><td>10</td><td>空間加速構造</td><td>高速化</td></tr><tr><td>11</td><td>ボリュームレンダリング</td><td>表現・光輸送</td></tr><tr><td>12</td><td>微分可能レンダリングと最適化</td><td>最適化</td></tr><tr><td>13</td><td>ニューラルレンダリング (NeRF)</td><td>表現・最適化</td></tr><tr><td>14</td><td>3D Gaussian Splatting</td><td>表現・最適化</td></tr></tbody></table>
-<p>詳細は <a href="docs/curriculum.md"><code>docs/curriculum.md</code></a> を参照してください。</p>
-<h2 id="開発コマンド">開発コマンド</h2>
-<pre><code class="lang-bash">uv run pytest                                      # 全テスト
-uv run pytest chapters/01_math_basics/tests/       # 章別テスト
-uv run ruff check .                                # lint
-uv run pyright                                     # 型チェック
-uv run python scripts/run_all_chapters.py          # 全章サンプル実行
-uv run python scripts/benchmark.py                 # 3 系統ベンチマーク</code></pre>
-<h2 id="ライセンス">ライセンス</h2>
-<p>MIT License</p></section>
-<section class="cards"><h2>全 14 章</h2><div class="card-grid">
+<section class="cards"><h2>全 14 章</h2>
+<h3 class="card-group-title">基礎</h3>
+<div class="card-grid">
 <a class="card" href="./chapters/01_math_basics.html"><span class="nn">第01章</span><span class="title">数学・幾何の基礎</span><span class="phase">基礎</span></a>
+</div>
+<h3 class="card-group-title">画像形成・可視性</h3>
+<div class="card-grid">
 <a class="card" href="./chapters/02_camera.html"><span class="nn">第02章</span><span class="title">カメラモデルと投影</span><span class="phase">画像形成</span></a>
 <a class="card" href="./chapters/03_scene_representation.html"><span class="nn">第03章</span><span class="title">シーン表現と幾何表現</span><span class="phase">表現</span></a>
 <a class="card" href="./chapters/04_intersection.html"><span class="nn">第04章</span><span class="title">可視性と交差判定</span><span class="phase">可視性</span></a>
 <a class="card" href="./chapters/05_rasterization.html"><span class="nn">第05章</span><span class="title">ラスタライズ</span><span class="phase">画像形成</span></a>
+</div>
+<h3 class="card-group-title">光輸送</h3>
+<div class="card-grid">
 <a class="card" href="./chapters/06_ray_tracing.html"><span class="nn">第06章</span><span class="title">レイトレーシングの基礎</span><span class="phase">光輸送</span></a>
 <a class="card" href="./chapters/07_monte_carlo.html"><span class="nn">第07章</span><span class="title">モンテカルロレンダリング</span><span class="phase">光輸送</span></a>
 <a class="card" href="./chapters/08_shading.html"><span class="nn">第08章</span><span class="title">シェーディングと反射モデル</span><span class="phase">光輸送</span></a>
 <a class="card" href="./chapters/09_lighting.html"><span class="nn">第09章</span><span class="title">ライティングと大域照明</span><span class="phase">光輸送</span></a>
+</div>
+<h3 class="card-group-title">高速化</h3>
+<div class="card-grid">
 <a class="card" href="./chapters/10_acceleration.html"><span class="nn">第10章</span><span class="title">空間加速構造</span><span class="phase">高速化</span></a>
+</div>
+<h3 class="card-group-title">表現と最適化</h3>
+<div class="card-grid">
 <a class="card" href="./chapters/11_volume_rendering.html"><span class="nn">第11章</span><span class="title">ボリュームレンダリング</span><span class="phase">表現</span></a>
 <a class="card" href="./chapters/12_differentiable.html"><span class="nn">第12章</span><span class="title">微分可能レンダリング</span><span class="phase">最適化</span></a>
 <a class="card" href="./chapters/13_nerf.html"><span class="nn">第13章</span><span class="title">NeRF</span><span class="phase">最適化</span></a>
 <a class="card" href="./chapters/14_gaussian_splatting.html"><span class="nn">第14章</span><span class="title">3D Gaussian Splatting</span><span class="phase">最適化</span></a>
-</div></section>
+</div>
+</section>
+<section class="dependency-map">
+<h2>章の依存関係</h2>
+<p class="dep-lead">各章の前提知識と学習パスを示します。矢印は「先に学ぶ必要がある」関係です。</p>
+<div class="mermaid">
+flowchart TD
+    C01["01 数学・幾何"]
+    C02["02 カメラ"]
+    C03["03 シーン表現"]
+    C04["04 交差判定"]
+    C05["05 ラスタライズ"]
+    C06["06 レイトレーシング"]
+    C07["07 モンテカルロ"]
+    C08["08 シェーディング"]
+    C09["09 ライティング"]
+    C10["10 加速構造"]
+    C11["11 ボリューム"]
+    C12["12 微分可能"]
+    C13["13 NeRF"]
+    C14["14 3DGS"]
+
+    C01 --> C02
+    C01 --> C03
+    C02 --> C05
+    C02 --> C04
+    C04 --> C06
+    C06 --> C07
+    C07 --> C09
+    C06 --> C08
+    C04 --> C10
+    C03 --> C11
+    C03 --> C12
+    C11 --> C13
+    C12 --> C13
+    C11 --> C14
+    C12 --> C14
+
+    click C01 href "./chapters/01_math_basics.html"
+    click C02 href "./chapters/02_camera.html"
+    click C03 href "./chapters/03_scene_representation.html"
+    click C04 href "./chapters/04_intersection.html"
+    click C05 href "./chapters/05_rasterization.html"
+    click C06 href "./chapters/06_ray_tracing.html"
+    click C07 href "./chapters/07_monte_carlo.html"
+    click C08 href "./chapters/08_shading.html"
+    click C09 href "./chapters/09_lighting.html"
+    click C10 href "./chapters/10_acceleration.html"
+    click C11 href "./chapters/11_volume_rendering.html"
+    click C12 href "./chapters/12_differentiable.html"
+    click C13 href "./chapters/13_nerf.html"
+    click C14 href "./chapters/14_gaussian_splatting.html"
+</div>
+</section>
+
         
       </main>
       <aside class="figures"></aside>
@@ -116,16 +157,10 @@ uv run python scripts/benchmark.py                 # 3 系統ベンチマーク<
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      });
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       });
       await mermaid.run();
     </script>

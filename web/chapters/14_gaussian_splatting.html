@@ -20,16 +20,33 @@
     <header class="navbar">
       <a class="brand" href="../index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="../curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="../curriculum.html">カリキュラム</a>
-        <a href="../compare.html">3 系統比較</a>
-        <a href="../setup.html">環境構築</a>
         <a href="../glossary.html">用語集</a>
-        <a href="../playground.html">プレイグラウンド</a>
+        <a href="../setup.html">環境構築</a>
       </nav>
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#optim-progress">最適化の進行</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#レンダリング方式">レンダリング方式</a></li><li class="lv3"><a href="#スケーラビリティ">スケーラビリティ</a></li><li class="lv3"><a href="#ガウシアンの初期数-num_gaussians">ガウシアンの初期数 (num_gaussians)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#不透明度のしきい値-opacity_threshold">不透明度のしきい値 (opacity_threshold)</a></li><li class="lv3"><a href="#密度制御-densification">密度制御 (densification)</a></li><li class="lv3"><a href="#正則化-共分散の数値安定化">正則化 (共分散の数値安定化)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#レンダリング方式">レンダリング方式</a></li><li class="lv3"><a href="#スケーラビリティ">スケーラビリティ</a></li><li class="lv3"><a href="#ガウシアンの初期数-num_gaussians">ガウシアンの初期数 (num_gaussians)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#不透明度のしきい値-opacity_threshold">不透明度のしきい値 (opacity_threshold)</a></li><li class="lv3"><a href="#密度制御-densification">密度制御 (densification)</a></li><li class="lv3"><a href="#正則化-共分散の数値安定化">正則化 (共分散の数値安定化)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第14章 3D Gaussian Splatting</p>
         <section class="chapter-summary">
@@ -79,20 +96,17 @@ C(p) = Σ_i T_i α_i(p) c_i ,   T_i = Π_{j&lt;i} (1 − α_j)</code></pre>
 <div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/14_gaussian_splatting/pytorch/demo.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </section>
-<section class="viz-section" id="viz">
-<h2>インタラクティブ可視化</h2>
-<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 3D Gaussian Splatting</figcaption><p class="cg-viz-desc">2D ガウシアン楕円のアルファブレンド合成を可視化. 深度ソート順、個別寄与と合成結果の切替、合成式 (T_i·α_i·c_i) の図解パネルを搭載.</p><div class="cg-viz" data-viz="gs_splat" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="gs_splat fallback" /></noscript></div></figure>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams fallback" /></noscript></div></figure>
+
+
+<section class="textbook">
+<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。上の章サマリと実装ガイドで学習を進められます。コードは <code>chapters/14_gaussian_splatting/</code> を参照してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 3D Gaussian Splatting</figcaption><p class="cg-viz-desc">ガウシアン楕円のアルファブレンド.</p><div class="cg-viz" data-viz="gs_splat" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="3DGS" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 固有値分解</figcaption><p class="cg-viz-desc">楕円の向きと大きさ.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="eigenvalue_decomposition" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="固有値分解" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Densification</figcaption><p class="cg-viz-desc">Clone/Split/Prune.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="densification" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="Densification" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 異方性比較</figcaption><p class="cg-viz-desc">等方性 vs 異方性.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="anisotropy_comparison" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="異方性比較" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Spherical Harmonics</figcaption><p class="cg-viz-desc">SH による色表現.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="sh_color" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="SH色" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 訓練曲線</figcaption><p class="cg-viz-desc">Gaussian 数変動と Loss.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="training_curve" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="訓練曲線" /></noscript></div></figure></blockquote>
 </section>
-<section class="viz-section" id="optim-progress">
-<h2>最適化の進行を見る</h2>
-<p>3D Gaussian が学習によって球シーンを再構成していく過程を観察してください。初期状態ではランダムに配置されたガウシアンが散らばっていますが、位置・スケール・色・不透明度が最適化され、100 イテレーションごとの densification で適応的にプリミティブ数が増えていきます。</p>
-<div class="cg-viz-wrap">
-  <div class="cg-viz" data-viz="optim_progress" data-chapter="14_gaussian_splatting" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png">  </div>
-</div>
-</section>
-<section class="textbook"><p><em>docs/textbook/14_gaussian_splatting.md は未執筆です. 実装は <code>chapters/14_gaussian_splatting/</code> を参照してください.</em></p></section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第14章-3d-gaussian-splatting-実装ガイド">第14章 3D Gaussian Splatting — 実装ガイド</h1>
 <h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
@@ -1130,16 +1144,10 @@ if __name__ == &quot;__main__&quot;:
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      });
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       });
       await mermaid.run();
     </script>

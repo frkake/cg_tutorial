@@ -73,6 +73,7 @@ async function mountOne(host, gpuDevice) {
   }
   const fallbackPng = host.dataset.fallbackPng || null;
   const interactive = host.dataset.interactive !== "false";
+  const vizMode = host.dataset.vizMode || null;
 
   // WebGPU が使えない場合は即フォールバック
   if (!gpuDevice && requiresWebGPU(vizId)) {
@@ -117,6 +118,7 @@ async function mountOne(host, gpuDevice) {
     gpu: gpuDevice,
     fallbackPng,
     interactive,
+    vizMode,
     ui,
     setStatus: (text) => {
       status.textContent = text || "";
@@ -219,6 +221,9 @@ function createUIHelpers(controlsEl, statusEl) {
     },
     setStatus(text) {
       statusEl.textContent = text || "";
+    },
+    clearControls() {
+      controlsEl.innerHTML = "";
     },
   };
 }

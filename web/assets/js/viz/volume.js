@@ -231,9 +231,9 @@ export default async function mount(ctx) {
       let accumSigma = 0;
       for (let px = 0; px <= steps; px++) {
         const t = px / steps;
+        const Tc = Math.exp(-accumSigma);
         const sigma = densityAt(t);
         accumSigma += sigma * (1.0 / steps);
-        const Tc = Math.exp(-accumSigma);
         const x = tToX(t);
         const y = TRANS_Y + TRANS_H - Tc * TRANS_H;
         if (px === 0) g.moveTo(x, y); else g.lineTo(x, y);

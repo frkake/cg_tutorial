@@ -107,7 +107,7 @@ $V$ は可視性(1 か 0)で、シャドウレイで判定します。
 ```mermaid
 flowchart LR
     HDR[HDR 環境マップ<br/>球面 or 立方体] --> Sample[方向 ω から色を読む]
-    Sample --> Int[∫ BRDF * Li * cos dω]
+    Sample --> Int["∫ BRDF * Li * cos dω"]
     Int --> Pixel[画素の寄与]
 ```
 

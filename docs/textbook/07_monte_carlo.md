@@ -66,9 +66,9 @@ $$L_o(\mathbf{x}, \omega_o) = L_e(\mathbf{x}, \omega_o) + \int_{\Omega} f_r(\mat
 flowchart TD
     H([ヒット点 x, 入射 wo]) --> Emit[L_e を加算]
     Emit --> Sample[ω_i を p から確率的に選ぶ]
-    Sample --> Eval[f_r * cos / p を計算]
-    Eval --> Recurse[新しいレイを追いかける]
-    Recurse --> Result[返す: L_e + 重み * L_i]
+    Sample --> Eval["f_r * cos / p を計算"]
+    Eval --> Recurse["新しいレイを追いかける"]
+    Recurse --> Result["返す: L_e + 重み * L_i"]
 ```
 
 擬似コード:

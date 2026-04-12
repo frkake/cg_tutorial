@@ -136,7 +136,7 @@ flowchart TD
     Hit -->|hit| Shade[shade: 直接光 + 影]
     Shade --> Refl[reflect_ray]
     Refl --> Recurse[trace ray', depth-1]
-    Recurse --> Mix[混合: 直接 * 1-k + 反射 * k]
+    Recurse --> Mix["混合: 直接*(1-k) + 反射*k"]
     Mix --> ReturnC[返す: 色]
 ```
 

@@ -138,14 +138,14 @@ $$\text{attr}(\mathbf{p}) = (1 - u - v)\,a_0 + u\,a_1 + v\,a_2$$
 
 ```mermaid
 flowchart TD
-    Start([レイ r = o + td]) --> Loop{シーンの<br/>全プリミティブ}
-    Loop --> Test[intersect_*(r, prim)]
-    Test --> Hit{ヒットか?}
-    Hit -->|Yes| Update[t* = min(t*, t)<br/>best = prim]
-    Hit -->|No| Next[次へ]
+    Start(["レイ r = o + td"]) --> Loop{"シーンの全プリミティブ"}
+    Loop --> Test["intersect(r, prim)"]
+    Test --> Hit{"ヒットか?"}
+    Hit -->|Yes| Update["t_min = min(t_min, t)"]
+    Hit -->|No| Next["次へ"]
     Update --> Next
     Next --> Loop
-    Loop -->|全部終わり| Done([最近接ヒット t*])
+    Loop -->|全部終わり| Done(["最近接ヒット t_min"])
 ```
 
 ナイーブには全プリミティブを試します。O(N) ですね。第 10 章の BVH で、ここを O(log N) にする話をします。

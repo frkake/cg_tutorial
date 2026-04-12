@@ -20,16 +20,33 @@
     <header class="navbar">
       <a class="brand" href="../index.html">CG Tutorial</a>
       <nav aria-label="メインナビ">
+        <div class="nav-dropdown">
+          <a href="../curriculum.html" class="dd-trigger">章一覧 ▾</a>
+          <div class="dropdown-menu">
+            <a href="01_math_basics.html"><span class="dd-nn">01</span>数学・幾何の基礎</a>
+            <a href="02_camera.html"><span class="dd-nn">02</span>カメラモデルと投影</a>
+            <a href="03_scene_representation.html"><span class="dd-nn">03</span>シーン表現と幾何表現</a>
+            <a href="04_intersection.html"><span class="dd-nn">04</span>可視性と交差判定</a>
+            <a href="05_rasterization.html"><span class="dd-nn">05</span>ラスタライズ</a>
+            <a href="06_ray_tracing.html"><span class="dd-nn">06</span>レイトレーシングの基礎</a>
+            <a href="07_monte_carlo.html"><span class="dd-nn">07</span>モンテカルロレンダリング</a>
+            <a href="08_shading.html"><span class="dd-nn">08</span>シェーディングと反射モデル</a>
+            <a href="09_lighting.html"><span class="dd-nn">09</span>ライティングと大域照明</a>
+            <a href="10_acceleration.html"><span class="dd-nn">10</span>空間加速構造</a>
+            <a href="11_volume_rendering.html"><span class="dd-nn">11</span>ボリュームレンダリング</a>
+            <a href="12_differentiable.html"><span class="dd-nn">12</span>微分可能レンダリング</a>
+            <a href="13_nerf.html"><span class="dd-nn">13</span>NeRF</a>
+            <a href="14_gaussian_splatting.html"><span class="dd-nn">14</span>3D Gaussian Splatting</a>
+          </div>
+        </div>
         <a href="../curriculum.html">カリキュラム</a>
-        <a href="../compare.html">3 系統比較</a>
-        <a href="../setup.html">環境構築</a>
         <a href="../glossary.html">用語集</a>
-        <a href="../playground.html">プレイグラウンド</a>
+        <a href="../setup.html">環境構築</a>
       </nav>
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#11-なぜ-cg-に数学が必要なのか">1.1 なぜ CG に数学が必要なのか</a></li><li class="lv2"><a href="#12-点とベクトル-同じ3-つの数の別の読み方">1.2 点とベクトル — 同じ「3 つの数」の別の読み方</a></li><li class="lv3"><a href="#長さ-ノルム">長さ (ノルム)</a></li><li class="lv2"><a href="#13-内積-どれくらい同じ向きかを-1-つの数にする">1.3 内積 — 「どれくらい同じ向きか」を 1 つの数にする</a></li><li class="lv3"><a href="#cg-ではどこで使うのか">CG ではどこで使うのか</a></li><li class="lv2"><a href="#14-外積-2-本の矢印から直交する-3-本目を作る">1.4 外積 — 「2 本の矢印から直交する 3 本目を作る」</a></li><li class="lv3"><a href="#なぜ-cg-で重要か-三角形の法線">なぜ CG で重要か: 三角形の法線</a></li><li class="lv2"><a href="#15-行列とはベクトルを変換する機械">1.5 行列とは「ベクトルを変換する機械」</a></li><li class="lv3"><a href="#行列の掛け算の順序は交換できない">行列の掛け算の順序は交換できない</a></li><li class="lv2"><a href="#16-基本の変換-拡大縮小回転平行移動">1.6 基本の変換 — 拡大縮小・回転・平行移動</a></li><li class="lv3"><a href="#スケール-scale">スケール (Scale)</a></li><li class="lv3"><a href="#回転-rotate">回転 (Rotate)</a></li><li class="lv3"><a href="#平行移動-translate">平行移動 (Translate)</a></li><li class="lv2"><a href="#17-同次座標-3d-点を4-つめの-1で水増しする">1.7 同次座標 — 3D 点を「4 つめの 1」で水増しする</a></li><li class="lv3"><a href="#方向ベクトル-xyz0-の振る舞い">方向ベクトル $(x,y,z,0)$ の振る舞い</a></li><li class="lv2"><a href="#18-変換の合成-拡大してから回してから動かす">1.8 変換の合成 — 「拡大してから回してから動かす」</a></li><li class="lv3"><a href="#逆変換">逆変換</a></li><li class="lv2"><a href="#19-少しだけ先を覗く-視点変換と射影">1.9 少しだけ先を覗く: 視点変換と射影</a></li><li class="lv2"><a href="#110-回転のもう-1-つの表し方-クォータニオン">1.10 回転のもう 1 つの表し方: クォータニオン</a></li><li class="lv3"><a href="#問題-1-ジンバルロック">問題 1: ジンバルロック</a></li><li class="lv3"><a href="#問題-2-補間が自然にできない">問題 2: 補間が自然にできない</a></li><li class="lv3"><a href="#軸と角度から作る">軸と角度から作る</a></li><li class="lv3"><a href="#合成と補間">合成と補間</a></li><li class="lv2"><a href="#111-まとめ-つまずきポイント一覧">1.11 まとめ: つまずきポイント一覧</a></li><li class="lv2"><a href="#112-実装への対応">1.12 実装への対応</a></li><li class="lv3"><a href="#手を動かして確認する">手を動かして確認する</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv2"><a href="#113-演習">1.13 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#ベクトル正規化">ベクトル正規化</a></li><li class="lv3"><a href="#変換行列の合成">変換行列の合成</a></li><li class="lv3"><a href="#正規化のイプシロン-eps">正規化のイプシロン (eps)</a></li><li class="lv3"><a href="#変換の合成順序">変換の合成順序</a></li><li class="lv3"><a href="#demopy-でより見やすい結果を得るには">demo.py でより見やすい結果を得るには</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#11-なぜ-cg-に数学が必要なのか">1.1 なぜ CG に数学が必要なのか</a></li><li class="lv2"><a href="#12-点とベクトル-同じ3-つの数の別の読み方">1.2 点とベクトル — 同じ「3 つの数」の別の読み方</a></li><li class="lv3"><a href="#長さ-ノルム">長さ (ノルム)</a></li><li class="lv2"><a href="#13-内積-どれくらい同じ向きかを-1-つの数にする">1.3 内積 — 「どれくらい同じ向きか」を 1 つの数にする</a></li><li class="lv3"><a href="#cg-ではどこで使うのか">CG ではどこで使うのか</a></li><li class="lv2"><a href="#14-外積-2-本の矢印から直交する-3-本目を作る">1.4 外積 — 「2 本の矢印から直交する 3 本目を作る」</a></li><li class="lv3"><a href="#なぜ-cg-で重要か-三角形の法線">なぜ CG で重要か: 三角形の法線</a></li><li class="lv2"><a href="#15-行列とはベクトルを変換する機械">1.5 行列とは「ベクトルを変換する機械」</a></li><li class="lv3"><a href="#行列の掛け算の順序は交換できない">行列の掛け算の順序は交換できない</a></li><li class="lv2"><a href="#16-基本の変換-拡大縮小回転平行移動">1.6 基本の変換 — 拡大縮小・回転・平行移動</a></li><li class="lv3"><a href="#スケール-scale">スケール (Scale)</a></li><li class="lv3"><a href="#回転-rotate">回転 (Rotate)</a></li><li class="lv3"><a href="#平行移動-translate">平行移動 (Translate)</a></li><li class="lv2"><a href="#17-同次座標-3d-点を4-つめの-1で水増しする">1.7 同次座標 — 3D 点を「4 つめの 1」で水増しする</a></li><li class="lv3"><a href="#方向ベクトル-xyz0-の振る舞い">方向ベクトル $(x,y,z,0)$ の振る舞い</a></li><li class="lv2"><a href="#18-変換の合成-拡大してから回してから動かす">1.8 変換の合成 — 「拡大してから回してから動かす」</a></li><li class="lv3"><a href="#逆変換">逆変換</a></li><li class="lv2"><a href="#19-少しだけ先を覗く-視点変換と射影">1.9 少しだけ先を覗く: 視点変換と射影</a></li><li class="lv2"><a href="#110-回転のもう-1-つの表し方-クォータニオン">1.10 回転のもう 1 つの表し方: クォータニオン</a></li><li class="lv3"><a href="#問題-1-ジンバルロック">問題 1: ジンバルロック</a></li><li class="lv3"><a href="#問題-2-補間が自然にできない">問題 2: 補間が自然にできない</a></li><li class="lv3"><a href="#軸と角度から作る">軸と角度から作る</a></li><li class="lv3"><a href="#合成と補間">合成と補間</a></li><li class="lv2"><a href="#111-まとめ-つまずきポイント一覧">1.11 まとめ: つまずきポイント一覧</a></li><li class="lv2"><a href="#112-実装への対応">1.12 実装への対応</a></li><li class="lv3"><a href="#手を動かして確認する">手を動かして確認する</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv2"><a href="#113-演習">1.13 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#ベクトル正規化">ベクトル正規化</a></li><li class="lv3"><a href="#変換行列の合成">変換行列の合成</a></li><li class="lv3"><a href="#正規化のイプシロン-eps">正規化のイプシロン (eps)</a></li><li class="lv3"><a href="#変換の合成順序">変換の合成順序</a></li><li class="lv3"><a href="#demopy-でより見やすい結果を得るには">demo.py でより見やすい結果を得るには</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">基礎</a><span>/</span>第01章 数学・幾何の基礎</p>
         <section class="chapter-summary">
@@ -75,12 +92,6 @@ def apply(M, p):
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → transforms.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </section>
-<section class="viz-section" id="viz">
-<h2>インタラクティブ可視化</h2>
-<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 回転・スケール行列</figcaption><p class="cg-viz-desc">スライダーで回転角とスケールを変え、単位立方体がリアルタイムで変形する様子を確認できます. WebGPU 非対応環境では生成済みの PNG を表示します.</p><div class="cg-viz" data-viz="transform" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="transform fallback" /></noscript></div></figure>
-<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams fallback" /></noscript></div></figure>
-</section>
 <section class="textbook">
 <h1 id="第1章-数学幾何の基礎-cg-の世界の座標を手に入れる">第1章 数学・幾何の基礎 — CG の「世界の座標」を手に入れる</h1>
 <blockquote><p><strong>この章のゴール</strong></p>
@@ -122,6 +133,7 @@ def apply(M, p):
 <h3 id="cg-ではどこで使うのか">CG ではどこで使うのか</h3>
 <ul><li><strong>ランバート反射</strong> (拡散光): 面の法線 $\mathbf{n}$ と光の方向 $\mathbf{l}$ の内積 $\max(0, \mathbf{n}\cdot\mathbf{l})$ が、その面の明るさになる。内積が 0 以下なら「光が裏から当たっている」ので真っ暗。</li><li><strong>背面カリング</strong>: カメラから見て裏を向いている三角形は描画しない。面法線とカメラ視線方向の内積で判定する。</li><li><strong>射影</strong>: あるベクトルを別のベクトルの方向に「影として落とす」計算。</li></ul>
 <p>単位ベクトル同士の内積はちょうど $\cos\theta$ そのものです。<strong>コードで「なす角を知りたい」と思ったら、まず内積</strong>だと覚えてください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 内積と角度の関係</figcaption><p class="cg-viz-desc">スライダーで 2 つのベクトルの角度を変え、内積値 (cos θ) がどう変化するかを確認できます.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="dot_product" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="内積と角度の関係" /></noscript></div></figure>
 <hr />
 <h2 id="14-外積-2-本の矢印から直交する-3-本目を作る">1.4 外積 — 「2 本の矢印から直交する 3 本目を作る」</h2>
 <p>外積 (cross product) は、2 つのベクトル $\mathbf{a}, \mathbf{b}$ から<strong>両方に直交する</strong>新しいベクトルを作ります:</p>
@@ -133,11 +145,13 @@ def apply(M, p):
         +---&gt; b  (中指)
        /
       ↙ a  (人差し指)</code></pre>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 外積と右手の法則</figcaption><p class="cg-viz-desc">スライダーでベクトル b の角度を変え、外積ベクトル (a × b) の方向と大きさがどう変わるか確認できます.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="cross_product" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="外積と右手の法則" /></noscript></div></figure>
 <h3 id="なぜ-cg-で重要か-三角形の法線">なぜ CG で重要か: 三角形の法線</h3>
 <p>三角形の頂点を $\mathbf{v}_0, \mathbf{v}_1, \mathbf{v}_2$ とすると、辺 $\mathbf{e}_1 = \mathbf{v}_1 - \mathbf{v}_0$ と $\mathbf{e}_2 = \mathbf{v}_2 - \mathbf{v}_0$ は三角形の面の中にあります。その外積は、面に対して垂直(=面の法線)です:</p>
 <p>$$\mathbf{n} = \widehat{\mathbf{e}_1 \times \mathbf{e}_2}$$</p>
 <p>ハットは正規化を意味します。法線は後の章で<strong>シェーディング</strong>(1.3 節で触れた $\mathbf{n}\cdot\mathbf{l}$)に必須になります。</p>
 <blockquote><p><strong>順序に注意</strong>: $\mathbf{a}\times\mathbf{b} = -(\mathbf{b}\times\mathbf{a})$ です。頂点の並び順 (時計回り / 反時計回り) で法線が内向きになったり外向きになったりします。CG の世界ではたいてい「反時計回りに並んだ頂点から外側を向く法線が得られる」(右手系) という規約を使います。</p></blockquote>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 三角形の面法線</figcaption><p class="cg-viz-desc">三角形の 2 辺 E₁, E₂ から外積で法線ベクトル n を求める過程を図示しています.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="face_normal" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="三角形の面法線" /></noscript></div></figure>
 <hr />
 <h2 id="15-行列とはベクトルを変換する機械">1.5 行列とは「ベクトルを変換する機械」</h2>
 <p>行列 (matrix) は、数字を長方形に並べたものです。本章で必要なのは主に $3\times 3$ と $4\times 4$ の正方行列です。CG では行列を<strong>「ベクトルを入れると別のベクトルが出てくる機械」</strong>として使います。</p>
@@ -163,6 +177,7 @@ def apply(M, p):
 <p>$$\mathbf{p}' = \mathbf{p} + \mathbf{t}$$</p>
 <p>ところが、$3\times 3$ 行列との積では足し算を表現できません。「機械(行列)に入れたら勝手に $\mathbf{t}$ が足される」ような $3\times 3$ 行列は作れないのです。</p>
 <p>スケール・回転は行列で書けるのに、平行移動だけ足し算。これは不便です。全部同じ形式で書きたい。<strong>この欲求から生まれたのが同次座標です。</strong></p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 回転・スケール行列の効果</figcaption><p class="cg-viz-desc">スライダーで回転角 (θ_x, θ_y) とスケールを変え、単位立方体がリアルタイムで変形する様子を確認できます.</p><div class="cg-viz" data-viz="transform" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="回転・スケール行列" /></noscript></div></figure>
 <hr />
 <h2 id="17-同次座標-3d-点を4-つめの-1で水増しする">1.7 同次座標 — 3D 点を「4 つめの 1」で水増しする</h2>
 <p>トリックは単純です。3D 点 $(x,y,z)$ を、4 次元の $(x, y, z, 1)$ として持ちます。最後の 1 は飾りではなく、<strong>「これは点である」という標識</strong>です。方向ベクトル(平行移動で動かしてはいけないもの)は $(x,y,z,0)$ と書きます。</p>
@@ -175,6 +190,7 @@ def apply(M, p):
 <p><strong>これで 3 種類の変換がすべて $4\times 4$ 行列の積</strong>になりました。CG ライブラリがあまねく $4\times 4$ 行列を使うのは、この統一性のためです。</p>
 <h3 id="方向ベクトル-xyz0-の振る舞い">方向ベクトル $(x,y,z,0)$ の振る舞い</h3>
 <p>方向ベクトルの末尾を 0 にしておくと、$T\mathbf{d}$ は $(d_x, d_y, d_z, 0)$ のまま変わりません(自分で計算してみてください)。つまり<strong>平行移動は方向に影響を与えない</strong>という欲しい性質が自動的に満たされます。点と方向の区別は、この「末尾の 1/0」で行っています。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 同次座標 — w=1 (点) と w=0 (方向) の違い</figcaption><p class="cg-viz-desc">平行移動行列を適用したとき、w=1 の点は移動するが w=0 の方向ベクトルは不変であることを図示しています.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="homogeneous" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="同次座標" /></noscript></div></figure>
 <hr />
 <h2 id="18-変換の合成-拡大してから回してから動かす">1.8 変換の合成 — 「拡大してから回してから動かす」</h2>
 <p>オブジェクトに複数の変換を順に適用したいとき、対応する行列を掛け算すれば 1 本の変換行列になります。ここで<strong>順序</strong>が重要です。</p>
@@ -187,6 +203,7 @@ def apply(M, p):
 <blockquote><p><strong>ローカル座標系とワールド座標系</strong>: オブジェクト側から見た「回転の中心」を原点とする座標系を<strong>モデル座標系</strong> (または local space)、最終的な共通の座標系を<strong>ワールド座標系</strong> (world space) と呼びます。$M = TRS$ は「モデル座標のベクトルをワールド座標に持ってくる変換」という解釈になります。</p></blockquote>
 <h3 id="逆変換">逆変換</h3>
 <p>$M = TRS$ の逆行列 $M^{-1}$ は、$S^{-1}R^{-1}T^{-1}$ です。<strong>順序が逆になる</strong>ことに注意してください(靴を履いてから靴紐を結んだら、脱ぐときは逆の順)。逆行列はカメラ変換(1.9 節)と法線変換で必要になります。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 変換合成の順序依存性</figcaption><p class="cg-viz-desc">S→R→T (正しい順) と T→R→S (逆順) で結果がどう異なるか比較しています. 行列の積は非可換です.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="transform_order" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="変換合成の順序" /></noscript></div></figure>
 <hr />
 <h2 id="19-少しだけ先を覗く-視点変換と射影">1.9 少しだけ先を覗く: 視点変換と射影</h2>
 <p>次章 (第2章) の予告編として、カメラ関連の変換にも同じ $4\times 4$ 行列が使われます:</p>
@@ -197,13 +214,16 @@ def apply(M, p):
 <p>回転行列 (1.6 節の $R_x, R_y, R_z$) で CG の回転はすべて表現できる…はずなのですが、実用上 2 つ問題があります。</p>
 <h3 id="問題-1-ジンバルロック">問題 1: ジンバルロック</h3>
 <p>「$x$ 軸まわりに $\alpha$、$y$ 軸まわりに $\beta$、$z$ 軸まわりに $\gamma$ 回す」という<strong>オイラー角</strong> (Euler angles) での表現は直感的ですが、3 つの軸のうち 2 つが平行になる特定の配置で<strong>自由度が 1 つ失われる</strong>現象が起きます。これがジンバルロックです。一度ロックに入ると、どれだけ角度を動かしても、ある方向には絶対に回せなくなります。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: ジンバルロック</figcaption><p class="cg-viz-desc">Pitch 角を 90° 付近に動かすと、Yaw と Roll が同一軸上に縮退する様子を確認できます.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="gimbal_lock" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ジンバルロック" /></noscript></div></figure>
 <h3 id="問題-2-補間が自然にできない">問題 2: 補間が自然にできない</h3>
 <p>キャラクターの向きを 0.5 秒かけて向きAから向きBに滑らかに回したい、という補間をオイラー角で素朴にやると、経路がぐねぐねしたり、最短経路を通らなかったりします。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: SLERP vs 線形補間</figcaption><p class="cg-viz-desc">補間パラメータ t を動かして、SLERP (大円上の等速補間) と Lerp (直線の不等速補間) の違いを比較できます.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="slerp" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="SLERP vs Lerp" /></noscript></div></figure>
 <p><strong>クォータニオン</strong> (quaternion) は、これらの問題を両方解決する回転の表現です。4 つの実数 $(w, x, y, z)$ で 1 つの回転を表し、ノルムが 1 の<strong>単位クォータニオン</strong>だけが回転と 1 対 1 に対応します。</p>
 <h3 id="軸と角度から作る">軸と角度から作る</h3>
 <p>「単位ベクトル $\hat{\mathbf{a}}$ を軸として角度 $\theta$ だけ回す」というクォータニオンは:</p>
 <p>$$q = \left(\cos\frac{\theta}{2},\ \sin\frac{\theta}{2}\,\hat{\mathbf{a}}\right)$$</p>
 <p>覚えるポイントは $\theta/2$(半分の角度を使う)です。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 軸-角度表現と Rodrigues の公式</figcaption><p class="cg-viz-desc">回転角 θ を変え、回転軸 k̂ の周りに点 p が回転する様子と Rodrigues の公式を確認できます.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="axis_angle" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="軸-角度表現" /></noscript></div></figure>
 <h3 id="合成と補間">合成と補間</h3>
 <ul><li>2 つの回転の合成: $q_{\text{total}} = q_1 \otimes q_2$(クォータニオン積)</li><li>滑らかな補間: <strong>slerp</strong> (spherical linear interpolation) で、4 次元単位球の上を最短経路で動く:</li></ul>
 <p>$$q(t) = \frac{\sin((1-t)\Omega)}{\sin\Omega}q_0 + \frac{\sin(t\Omega)}{\sin\Omega}q_1$$</p>
@@ -777,16 +797,10 @@ def normalize_numpy(arr):
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
       mermaid.initialize({
-        startOnLoad: false,
+        startOnLoad: true,
         theme: 'dark',
         fontFamily: 'inherit',
-      });
-      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
-        const pre = code.parentElement;
-        const div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
+        securityLevel: 'loose',
       });
       await mermaid.run();
     </script>

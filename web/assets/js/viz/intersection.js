@@ -32,7 +32,11 @@ export default async function mount(ctx) {
   let dragging = null; // "a"|"b"|"c"|"ray"
 
   // --- 2D レイ交差 (Möller–Trumbore 的) ---
-  // 2D 版: レイ (O + t*D) と線分 AB の交差パラメータ
+  // 2D 版: レイ P(t) = O + tD と三角形 A + u*E1 + v*E2 の交差
+  // レイ上の点のバリセントリック座標 u(t), v(t) は t の一次関数:
+  //   u(t) = (1/det) * (S×E2 + t·D×E2)
+  //   v(t) = (1/det) * (E1×S + t·E1×D)
+  // u≥0, v≥0, u+v≤1 を満たす t の範囲が交差区間
   function rayTriangle2D() {
     const ox = state.rayOriginX;
     const oy = state.rayOriginY;
@@ -43,38 +47,53 @@ export default async function mount(ctx) {
     const e1x = tri.b.x - tri.a.x, e1y = tri.b.y - tri.a.y;
     const e2x = tri.c.x - tri.a.x, e2y = tri.c.y - tri.a.y;
 
-    // 2D での行列式: det = D × E2 (cross product の z 成分)
-    // [t, u, v] = (1/det) * [S × E1, D × S, ...] (3D の 2D 投影)
-    // 簡略化: 2D で O + tD = A + u*E1 + v*E2 を解く
-    // | dx  -e1x  -e2x | | t |   | ax-ox |
-    // | dy  -e1y  -e2y | | u | = | ay-oy |
-    //                     | v |
-    // 2変数2方程式なので u, v は別途求める
-
-    const det = dx * (-e2y) - dy * (-e2x);
-    // = -(dx * e2y - dy * e2x)
-
-    const sx = tri.a.x - ox;
-    const sy = tri.a.y - oy;
+    // 三角形の行列式: E1 × E2
+    const det = e1x * e2y - e1y * e2x;
 
     if (Math.abs(det) < 1e-6) {
-      return { hit: false, det, t: 0, u: 0, v: 0, msg: "det ≈ 0 (平行)" };
+      return { hit: false, det, t: 0, u: 0, v: 0, msg: "det ≈ 0 (縮退)" };
     }
 
+    // S = O - A
+    const sx = ox - tri.a.x;
+    const sy = oy - tri.a.y;
+
+    // 2D 外積 (z 成分)
+    const sXe2  = sx * e2y - sy * e2x;
+    const dXe2  = dx * e2y - dy * e2x;
+    const e1Xs  = e1x * sy - e1y * sx;
+    const e1Xd  = e1x * dy - e1y * dx;
+
+    // u(t), v(t) の各制約 (sign*(a + b·t) >= 0) から t の範囲を求める
+    const sign = det > 0 ? 1 : -1;
+    let tEnter = -Infinity;
+    let tExit  = Infinity;
+
+    function clip(a, b) {
+      const sb = sign * b;
+      if (Math.abs(sb) < 1e-10) {
+        if (sign * a < -1e-10) tEnter = Infinity; // 解なし
+        return;
+      }
+      const bound = -a / b;
+      if (sb > 0) tEnter = Math.max(tEnter, bound);
+      else        tExit  = Math.min(tExit,  bound);
+    }
+
+    clip(sXe2, dXe2);                                        // u >= 0
+    clip(e1Xs, e1Xd);                                        // v >= 0
+    clip(det - sXe2 - e1Xs, -(dXe2 + e1Xd));                // u+v <= 1
+
+    tEnter = Math.max(tEnter, 0);                             // t >= 0
+
+    const hit = tEnter <= tExit + 1e-6 && isFinite(tEnter);
+    const t = hit ? tEnter : 0;
     const invDet = 1.0 / det;
-
-    // u = invDet * (S × (-E2)) ... 2D cross
-    const u = invDet * (sx * (-e2y) - sy * (-e2x));
-
-    // v = invDet * (D × S)
-    const v = invDet * (dx * sy - dy * sx);
-
-    const t = invDet * (sx * (-e1y) - sy * (-e1x));
-
-    const hit = u >= 0 && v >= 0 && (u + v) <= 1 && t >= 0;
+    const u = invDet * (sXe2 + t * dXe2);
+    const v = invDet * (e1Xs + t * e1Xd);
     const w = 1 - u - v;
 
-    return { hit, det, t, u, v, w, msg: "" };
+    return { hit, det, t, u, v, w, msg: hit ? "" : "交差なし" };
   }
 
   function draw() {
