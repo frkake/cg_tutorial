@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第03章 シーン表現と幾何表現 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="03_scene_representation">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#31-シーンとは何か">3.1 「シーン」とは何か</a></li><li class="lv2"><a href="#32-4-つの流派を並べる">3.2 4 つの流派を並べる</a></li><li class="lv2"><a href="#33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</a></li><li class="lv3"><a href="#なぜ三角形なのか">なぜ三角形なのか</a></li><li class="lv3"><a href="#面法線-face-normal">面法線 (face normal)</a></li><li class="lv3"><a href="#頂点法線-vertex-normal">頂点法線 (vertex normal)</a></li><li class="lv3"><a href="#obj-ローダの落とし穴">OBJ ローダの落とし穴</a></li><li class="lv2"><a href="#34-点群-もっとも素朴な表現">3.4 点群 — もっとも素朴な表現</a></li><li class="lv3"><a href="#メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</a></li><li class="lv2"><a href="#35-sdf-最も近い表面までの距離で形を表す">3.5 SDF — 「最も近い表面までの距離」で形を表す</a></li><li class="lv3"><a href="#基本プリミティブの-sdf">基本プリミティブの SDF</a></li><li class="lv3"><a href="#sdf-の何が嬉しいのか">SDF の何が嬉しいのか</a></li><li class="lv2"><a href="#36-ボクセル-3d-のピクセル">3.6 ボクセル — 3D のピクセル</a></li><li class="lv3"><a href="#sdf-からのボクセル化">SDF からのボクセル化</a></li><li class="lv2"><a href="#37-どの表現を選ぶ">3.7 どの表現を選ぶ?</a></li><li class="lv2"><a href="#38-実装への対応">3.8 実装への対応</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#39-つまずきポイント">3.9 つまずきポイント</a></li><li class="lv2"><a href="#310-演習">3.10 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#法線計算">法線計算</a></li><li class="lv3"><a href="#データ構造">データ構造</a></li><li class="lv3"><a href="#メッシュ解像度">メッシュ解像度</a></li><li class="lv3"><a href="#点群のサンプル数">点群のサンプル数</a></li><li class="lv3"><a href="#sdf-のボクセル化解像度">SDF のボクセル化解像度</a></li><li class="lv3"><a href="#より綺麗な結果のために">より綺麗な結果のために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">表現</a><span>/</span>第03章 シーン表現と幾何表現</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第03章-シーン表現と幾何表現">第03章 シーン表現と幾何表現</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>3D シーンはどう表現するのが適切か? 同じ「球」を表すのにも、メッシュ・点群・SDF・ボクセルなど複数の表現があり、それぞれ得意な用途が違う。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<ul><li><strong>三角形メッシュ</strong>: 頂点と面インデックスで表す。GPU ラスタライズに最適。</li><li><strong>点群</strong>: 離散サンプル点の集合。スキャナ出力や 3DGS で使う。</li><li><strong>SDF (暗黙表現)</strong>: 各点までの符号付距離を返す関数。ray marching と相性が良い。</li><li><strong>ボクセル</strong>: 3D の格子ブール/密度。NeRF の古典的前駆、ゲーム向けの密度場。</li></ul>
+<h2 id="数式処理手順の要点">数式・処理手順の要点</h2>
+<ul><li>面法線: <code>n = normalize((v1-v0) × (v2-v0))</code></li><li>頂点法線: 隣接面法線の面積加重平均</li><li>球 SDF: <code>d(p) = ||p - c|| - r</code></li><li>ボックス SDF: <code>q = |p-c| - h; d = ||max(q,0)|| + min(max(q.x,q.y,q.z), 0)</code></li></ul>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>Mesh / OBJ ローダ</td><td><code>chapters/03_scene_representation/pytorch/mesh.py</code></td></tr><tr><td>面法線・頂点法線</td><td><code>mesh.Mesh.face_normals</code>, <code>vertex_normals</code></td></tr><tr><td>点群サンプリング</td><td><code>chapters/03_scene_representation/pytorch/point_cloud.py:mesh_to_point_cloud</code></td></tr><tr><td>SDF (球/ボックス/トーラス)</td><td><code>chapters/03_scene_representation/pytorch/sdf.py</code></td></tr><tr><td>ボクセル化</td><td><code>chapters/03_scene_representation/pytorch/voxel.py:voxelize_sdf</code></td></tr></tbody></table>
+<h2 id="データ形状">データ形状</h2>
+<ul><li><code>vertices</code>: <code>(V, 3)</code> float32</li><li><code>faces</code>: <code>(F, 3)</code> int64</li><li><code>uvs</code>: <code>(V, 2)</code> float32</li><li><code>point cloud</code>: <code>(N, 3)</code> float32</li><li><code>voxel grid</code>: <code>(D, H, W)</code> bool</li></ul>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>OBJ の 1-indexed</strong>: OBJ は頂点インデックスを 1 から始めるので <code>-1</code> して 0-indexed に変換する。</li><li><strong>法線向き</strong>: 頂点順序 (CCW / CW) で法線が反転する。右手系 CCW を徹底。</li><li><strong>SDF の定義域</strong>: 距離関数は連続でなければ ray marching が破綻する。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run python chapters/03_scene_representation/pytorch/demo.py</code> で <code>outputs/</code> に下記の解説図一式を生成:</li><li><code>representations.png</code> — 4 表現の並置</li><li><code>mesh_face_normals.png</code> / <code>mesh_vertex_normals.png</code> — 面法線と頂点法線</li><li><code>pointcloud_density.png</code> — 点群サンプリング密度の比較</li><li><code>sdf_boolean.png</code> / <code>sdf_slices.png</code> — SDF のブーリアン演算と断面</li><li><code>voxel_resolution.png</code> — ボクセル化解像度の比較</li><li><code>uv run pytest chapters/03_scene_representation/tests/</code> で</li><li>PyTorch / Taichi / PyTorch3D の 3 系統で同一結果を確認</li><li>メッシュ→点群→ボクセル化の整合性と球体積の ±15% を検証</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/03_scene_representation/mesh_face_normals.png" alt="mesh_face_normals" loading="lazy" /><figcaption>mesh_face_normals.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/03_scene_representation/mesh_vertex_normals.png" alt="mesh_vertex_normals" loading="lazy" /><figcaption>mesh_vertex_normals.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/03_scene_representation/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → mesh.py → point_cloud.py → sdf.py → visualize.py → voxel.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: SDF ブーリアン演算</figcaption><p class="cg-viz-desc">2D 距離場をヒートマップで表示し、円とボックスにブーリアン演算 (和/積/差) を適用した結果をリアルタイムで確認できます. プリミティブをドラッグで移動可能.</p><div class="cg-viz" data-viz="sdf_2d" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="sdf_2d fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現比較、メッシュ構造、面 vs 頂点法線、点群密度、SDF レイマーチング、ボクセル解像度、SDF プリミティブの 7 つの図解.</p><div class="cg-viz" data-viz="ch03_diagrams" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第3章-シーン表現-同じ球をどう表すか">第3章 シーン表現 — 同じ球をどう表すか</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>3D のシーンを表現する 4 大流派(メッシュ・点群・SDF・ボクセル)の違いと得意不得意を語れる。</li><li>三角形メッシュの頂点/面インデックス構造と、面法線・頂点法線の作り方を理解する。</li><li>SDF(符号付距離関数)が連続関数であることの意味と、その便利さを説明できる。</li></ul></blockquote>
+<p>前章までで、カメラと座標変換という「描画するための道具」を手に入れました。本章では<strong>描画対象</strong>の話、つまり 3D のシーンをコンピュータの中でどう表現するか、という問題に向き合います。</p>
+<hr />
+<h2 id="31-シーンとは何か">3.1 「シーン」とは何か</h2>
+<p>CG の文脈で「シーン」と言ったときに含まれるものは、おおよそこんな要素です:</p>
+<ul><li><strong>幾何 (geometry)</strong>: 形そのもの。立方体、球、ウサギのメッシュ、点群スキャン、雲…</li><li><strong>マテリアル</strong>: 表面の性質。色、粗さ、金属度、透過度。</li><li><strong>ライト</strong>: 光源。点、平行光、面光源、環境マップ。</li><li><strong>カメラ</strong>: 前章で扱いました。</li></ul>
+<p>本章は幾何表現に集中します。同じ「球」という対象を表現するのにも、4 つの大きく異なる流派があり、それぞれ<strong>得意な処理がまったく違う</strong>のです。</p>
+<hr />
+<h2 id="32-4-つの流派を並べる">3.2 4 つの流派を並べる</h2>
+<pre><code class="lang-mermaid">flowchart LR
+    Obj[球という対象]
+    Obj --&gt; M[&quot;三角形メッシュ&lt;br/&gt;(頂点 + 面)&quot;]
+    Obj --&gt; P[&quot;点群&lt;br/&gt;(離散サンプル点)&quot;]
+    Obj --&gt; S[&quot;SDF&lt;br/&gt;(暗黙関数)&quot;]
+    Obj --&gt; V[&quot;ボクセル&lt;br/&gt;(3D 格子)&quot;]
+    M --&gt; Mu[ラスタライズ高速&lt;br/&gt;GPU と相性◎]
+    P --&gt; Pu[スキャナ出力&lt;br/&gt;3DGS]
+    S --&gt; Su[ブーリアン演算&lt;br/&gt;ray marching]
+    V --&gt; Vu[体積データ&lt;br/&gt;シミュレーション]</code></pre>
+<p>どれか 1 つが偉いわけではなく、<strong>目的に応じて最適な表現を選ぶ</strong>のが実務の姿です。以下、順番に見ていきましょう。</p>
+<p><img src="../assets/outputs/03_scene_representation/representations.png" alt="同じ球を 4 表現で並べた図" loading="lazy" /></p>
+<p><em>同じ単位球を Mesh / 点群 / SDF 断面 / ボクセルの 4 通りで描画したもの。見た目は似ていても、得意な処理とデータ量はまったく違う。</em></p>
+<hr />
+<h2 id="33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</h2>
+<p><strong>三角形メッシュ</strong> (triangle mesh) は CG で最もよく使われる表現です。次の 2 つの配列で定義されます:</p>
+<ul><li><strong>頂点</strong> <code>vertices</code>: 3D 座標の配列。形状 <code>(V, 3)</code>。</li><li><strong>面</strong> <code>faces</code>: 三角形 1 つにつき 3 つの頂点インデックスを持つ配列。形状 <code>(F, 3)</code>。</li></ul>
+<p>例えば四面体(tetrahedron)は 4 つの頂点と 4 つの三角形で表せます:</p>
+<pre><code>vertices = [
+    (0, 0, 0),   # v0
+    (1, 0, 0),   # v1
+    (0, 1, 0),   # v2
+    (0, 0, 1),   # v3
+]
+faces = [
+    (0, 1, 2),
+    (0, 1, 3),
+    (0, 2, 3),
+    (1, 2, 3),
+]</code></pre>
+<h3 id="なぜ三角形なのか">なぜ三角形なのか</h3>
+<p>四角形でも多角形でも表現はできますが、三角形が選ばれる理由は:</p>
+<ol><li><strong>常に平面</strong>: 3 点が決めるのは 1 枚の平面。四角形以上は「ねじれ面」になり得て、補間や法線計算が複雑になる。</li><li><strong>GPU が専用回路を持つ</strong>: 現代 GPU のラスタライザは三角形専用に設計されていて、とにかく速い。</li></ol>
+<h3 id="面法線-face-normal">面法線 (face normal)</h3>
+<p>三角形 $(v_0, v_1, v_2)$ の面法線は、前章で習った外積で求めます:</p>
+<p>$$\mathbf{n}_\text{face} = \widehat{(v_1 - v_0) \times (v_2 - v_0)}$$</p>
+<p>頂点の順序(CCW か CW か)で法線の向きが反転することに注意してください。本リポジトリは<strong>右手系の CCW(反時計回り) = 外向き</strong>の慣習です。</p>
+<h3 id="頂点法線-vertex-normal">頂点法線 (vertex normal)</h3>
+<p>ライティングを滑らかにするには、面単位の法線では粗すぎます。1 つの頂点を共有する複数の面の法線を平均した<strong>頂点法線</strong>を使うと、面の境目が目立たずツルッとした陰影になります:</p>
+<p>$$\mathbf{n}_\text{vertex} = \widehat{\sum_{f \in \text{adj}(v)} A_f \cdot \mathbf{n}_f}$$</p>
+<p>面積 $A_f$ で重み付き平均することで、大きな面の影響を強くしています。</p>
+<p><img src="../assets/outputs/03_scene_representation/mesh_face_normals.png" alt="面法線を可視化した図" loading="lazy" /></p>
+<p><em>赤い矢印は各三角形の面法線。球のシルエットが多角形のままである一方、各面が外向きにそろっていることが確認できる。</em></p>
+<p><img src="../assets/outputs/03_scene_representation/mesh_vertex_normals.png" alt="頂点法線を可視化した図" loading="lazy" /></p>
+<p><em>頂点から伸びる緑の矢印が頂点法線。隣接面の面積加重平均で計算されるため、境界をまたいで連続的に変化する。</em></p>
+<blockquote><p><strong>Flat vs Smooth</strong>: 面法線だけを使うのがフラットシェーディング、頂点法線を補間するのがスムースシェーディングです。球体を粗いメッシュで表してもスムースシェーディングなら丸く見えます(錯視を使っているだけで、シルエットは多角形のままですが)。</p></blockquote>
+<h3 id="obj-ローダの落とし穴">OBJ ローダの落とし穴</h3>
+<p>メッシュのファイル形式で広く使われる <code>.obj</code> は、<strong>頂点インデックスを 1 から始めます</strong>。Python の 0 始まり配列に読み込むときは <code>-1</code> しないと全てが 1 つずれます。古き良き Wavefront 社の Fortran 系慣習の名残ですね。</p>
+<hr />
+<h2 id="34-点群-もっとも素朴な表現">3.4 点群 — もっとも素朴な表現</h2>
+<p><strong>点群</strong> (point cloud) は、3D 空間に散らばった点の集合というだけの、究極に単純な表現です。形状は <code>(N, 3)</code> の配列。</p>
+<p>点群が使われる場面:</p>
+<ul><li><strong>LiDAR / フォトグラメトリのスキャン出力</strong>: 現実世界を計測したデータは最初点群として得られます。</li><li><strong>3D Gaussian Splatting (第 14 章)</strong>: 点ごとに色・不透明度・楕円体の広がりを持たせてレンダリングする新しい表現。</li><li><strong>メッシュからのサンプリング</strong>: 学習用に均一サンプリングした点群を作る。</li></ul>
+<h3 id="メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</h3>
+<p>三角形メッシュから面積に比例して点をサンプリングするアルゴリズム:</p>
+<ol><li>各三角形の面積 $A_f$ を計算</li><li>累積分布 $\text{cdf}_f = \sum_{g \le f} A_f$ を作る</li><li><code>N</code> 回、$[0, \text{total area}]$ の一様乱数で三角形を選ぶ(逆関数法)</li><li>選ばれた三角形内で一様サンプリング。バリセントリック座標 $(u, v)$ を $u + v \le 1$ を満たすように引く。具体的には $u_0, v_0 \sim U[0, 1)$ を引いて、$u_0 + v_0 > 1$ なら $(u, v) = (1 - u_0, 1 - v_0)$、さもなくば $(u, v) = (u_0, v_0)$。</li><li>点を $\mathbf{v}_0 + u(\mathbf{v}_1 - \mathbf{v}_0) + v(\mathbf{v}_2 - \mathbf{v}_0)$ に置く。</li></ol>
+<p><img src="../assets/outputs/03_scene_representation/pointcloud_density.png" alt="点群サンプリング密度の比較" loading="lazy" /></p>
+<p><em>同じメッシュから <code>N = 100 / 600 / 3000</code> でサンプリングした点群。点数と密度は線形、情報量とメモリも線形に増えていく。</em></p>
+<hr />
+<h2 id="35-sdf-最も近い表面までの距離で形を表す">3.5 SDF — 「最も近い表面までの距離」で形を表す</h2>
+<p><strong>SDF</strong> (Signed Distance Function、符号付距離関数) は、幾何を<strong>関数</strong>として表現する流派です。空間の任意の点 $\mathbf{p}$ に対して、次のようなスカラ値を返す関数 $d(\mathbf{p})$ を定めます:</p>
+<ul><li>$d(\mathbf{p}) > 0$: 点は物体の外側にある。値は最も近い表面までの距離。</li><li>$d(\mathbf{p}) = 0$: 点は表面上にある。</li><li>$d(\mathbf{p}) < 0$: 点は物体の内側にある。値は最も近い表面までの距離(負の符号付き)。</li></ul>
+<h3 id="基本プリミティブの-sdf">基本プリミティブの SDF</h3>
+<p>中心 $\mathbf{c}$ 半径 $r$ の<strong>球</strong>:</p>
+<p>$$d_\text{sphere}(\mathbf{p}) = \|\mathbf{p} - \mathbf{c}\| - r$$</p>
+<p>この式、読めば「原点までの距離から半径を引く」以外の何物でもなく、美しいほど単純です。</p>
+<p>中心 $\mathbf{c}$、半寸 $\mathbf{h}$ の<strong>軸平行ボックス</strong>:</p>
+<p>$$\mathbf{q} = |\mathbf{p} - \mathbf{c}| - \mathbf{h}$$ $$d_\text{box}(\mathbf{p}) = \|\max(\mathbf{q}, 0)\| + \min(\max(q_x, q_y, q_z), 0)$$</p>
+<p>少しトリッキーに見えますが、箱の外側では「各軸のはみ出し量のノルム」、内側では「最も近い壁までの距離(負号付き)」を返しています。</p>
+<h3 id="sdf-の何が嬉しいのか">SDF の何が嬉しいのか</h3>
+<ol><li><strong>ブーリアン演算が簡単</strong>: 2 つの物体 $A, B$ の和集合は $\min(d_A, d_B)$、交わりは $\max(d_A, d_B)$、差は $\max(d_A, -d_B)$。たった 1 行です。</li><li><strong>ray marching との相性</strong>: レイが進むべき最低距離が $d(\mathbf{p})$ そのもの、という事実(球面トレースの原理)を使って、レイと表面の交差を反復で求められる。第 4 章の三角形交差よりもずっとシンプル。</li><li><strong>任意位置で法線が取れる</strong>: 勾配 $\nabla d(\mathbf{p})$ を数値微分で計算すれば、それがそのまま法線。</li><li><strong>連続でなめらかな変形</strong>: スムーズユニオン <code>smin(a, b)</code> を使うと 2 つの物体が有機的に融合する絵が簡単に作れる(クリエイティブコーダーに人気)。</li></ol>
+<p><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="SDF ブーリアン演算の可視化" loading="lazy" /></p>
+<p><em>左から順に「球 ∪ 箱」「球 ∩ 箱」「球 − トーラス」の $z = 0$ 断面。黒い曲線が表面 ($d = 0$) で、1 行の式を書き換えるだけで形が変わる。</em></p>
+<p><img src="../assets/outputs/03_scene_representation/sdf_slices.png" alt="球 SDF の断面スライス" loading="lazy" /></p>
+<p><em>単位球 SDF の $z = -0.7 / 0 / 0.7$ の断面。外側 (青) から内側 (赤) へ連続的に変化しており、等値線 $d = 0$ が小さくなっていくことが ray marching の足がかりになる。</em></p>
+<blockquote><p><strong>重要な前提</strong>: SDF は<strong>連続関数</strong>でなければなりません。距離が場所によって不連続にジャンプするような定義では ray marching が破綻します。</p></blockquote>
+<hr />
+<h2 id="36-ボクセル-3d-のピクセル">3.6 ボクセル — 3D のピクセル</h2>
+<p><strong>ボクセル</strong> (voxel) は「3D のピクセル」で、空間を立方体の格子に区切り、各セルに値を持たせる表現です。形状は <code>(D, H, W)</code> の 3D 配列。</p>
+<p>用途:</p>
+<ul><li><strong>体積データ</strong>: 医療の CT/MRI、流体シミュレーションの密度場。</li><li><strong>マインクラフト型ゲーム</strong>: 立方体セルの集合としてワールドを表現。</li><li><strong>NeRF 系の前駆</strong>: 学習された密度場を 3D グリッドとして保持する手法もあります (Plenoxels, Instant-NGP のハッシュグリッドなど)。</li></ul>
+<h3 id="sdf-からのボクセル化">SDF からのボクセル化</h3>
+<p>SDF は任意の点で値を取れるので、ボクセルへの変換は単に格子点で SDF を評価するだけです:</p>
+<pre><code class="lang-python">for i, j, k in voxel_indices:
+    p = grid_origin + (i, j, k) * voxel_size
+    voxel[k, j, i] = (sdf(p) &lt;= 0)   # 内側なら True</code></pre>
+<p>逆にボクセルから表面を抽出するのが <strong>Marching Cubes</strong> アルゴリズムですが、これは本章のスコープ外です。</p>
+<p><img src="../assets/outputs/03_scene_representation/voxel_resolution.png" alt="ボクセル解像度による見た目の違い" loading="lazy" /></p>
+<p><em>同じ単位球を <code>res = 10 / 16 / 24</code> でボクセル化したもの。解像度を倍にするとメモリは 8 倍になることに注意。</em></p>
+<hr />
+<h2 id="37-どの表現を選ぶ">3.7 どの表現を選ぶ?</h2>
+<table><thead><tr><th></th><th>メッシュ</th><th>点群</th><th>SDF</th><th>ボクセル</th></tr></thead><tbody><tr><td>GPU ラスタライズ</td><td>◎</td><td>△</td><td>×</td><td>×</td></tr><tr><td>レイトレース</td><td>◯(BVH必要)</td><td>△</td><td>◎</td><td>◯</td></tr><tr><td>ブーリアン演算</td><td>× (難)</td><td>×</td><td>◎</td><td>◯</td></tr><tr><td>表面情報(法線・UV)</td><td>◎</td><td>△</td><td>◯ (数値微分)</td><td>△</td></tr><tr><td>メモリ効率</td><td>◎</td><td>◎</td><td>◎ (関数)</td><td>×</td></tr><tr><td>アニメーション/変形</td><td>◯</td><td>◯</td><td>△ (関数を作り直し)</td><td>×</td></tr></tbody></table>
+<p>「雲を描きたい」→ SDF かボクセル。「ウサギをゲームに出したい」→ メッシュ。「LiDAR スキャンを使いたい」→ 点群。目的先行で選ぶのが正解です。</p>
+<hr />
+<h2 id="38-実装への対応">3.8 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>Mesh / OBJ ローダ</td><td><code>chapters/03_scene_representation/pytorch/mesh.py</code></td><td><code>Mesh.load_obj</code></td></tr><tr><td>面法線・頂点法線</td><td>同上</td><td><code>Mesh.face_normals</code>, <code>vertex_normals</code></td></tr><tr><td>点群サンプリング</td><td><code>point_cloud.py</code></td><td><code>mesh_to_point_cloud</code></td></tr><tr><td>SDF プリミティブ</td><td><code>sdf.py</code></td><td><code>sdf_sphere</code>, <code>sdf_box</code>, <code>sdf_torus</code></td></tr><tr><td>ボクセル化</td><td><code>voxel.py</code></td><td><code>voxelize_sdf</code></td></tr></tbody></table>
+<h3 id="データ構造の約束">データ構造の約束</h3>
+<ul><li><code>vertices</code>: <code>(V, 3)</code> float32</li><li><code>faces</code>: <code>(F, 3)</code> int64</li><li><code>uvs</code>: <code>(V, 2)</code> float32</li><li>点群: <code>(N, 3)</code> float32</li><li>ボクセルグリッド: <code>(D, H, W)</code> bool</li></ul>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/03_scene_representation/pytorch/demo.py</code></pre>
+<p>メッシュ・点群・SDF 断面の 3 枚組画像が出力されます。</p>
+<hr />
+<h2 id="39-つまずきポイント">3.9 つまずきポイント</h2>
+<ol><li><strong>OBJ の 1-indexed</strong>: ロード時に必ず <code>-1</code> して 0-indexed に変換。</li><li><strong>頂点順序で法線が反転</strong>: CCW/CW を混ぜない。右手系 CCW を徹底。</li><li><strong>SDF の連続性</strong>: 自作の SDF が不連続だと ray marching が破綻する。プリミティブの合成は $\min / \max$ を使い、独自の場合分けを避ける。</li><li><strong>ボクセルのメモリ爆発</strong>: $256^3$ で float32 だと 64 MB。$1024^3$ なら 4 GB。解像度を上げる前に目的を再考する。</li></ol>
+<hr />
+<h2 id="310-演習">3.10 演習</h2>
+<ol><li><strong>立方体メッシュの構築</strong>: 8 頂点・12 三角形で立方体を手書きし、<code>face_normals</code> が 6 面それぞれ $\pm x, \pm y, \pm z$ 方向を指すことを確認する。</li><li><strong>SDF の合成</strong>: <code>sdf_sphere</code> と <code>sdf_box</code> の $\min$ を取って、球と箱の和集合を作り、適当な断面を可視化する。</li><li><strong>法線の数値微分</strong>: SDF の勾配を $\nabla d \approx (d(p + h\hat{x}) - d(p - h\hat{x})) / (2h)$ で計算し、球の表面の点で $\nabla d$ がおおよそ外向き単位ベクトルになることを確認する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>シーンの表現方法が揃ったので、次章は<strong>レイ(半直線)とジオメトリの交差</strong>という、レイトレーシングの心臓部に進みます。球・平面・三角形それぞれの交差判定を、数式とコードの両面で扱います。</p>
+<p>→ 第 4 章 交差判定</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第3章-シーン表現-実装ガイド">第3章 シーン表現 — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>3D シーンを表現する 4 つの方法 — <strong>メッシュ</strong> (三角形の集合)、<strong>SDF</strong> (符号付き距離関数)、<strong>点群</strong>、<strong>ボクセル</strong> — を実装しています。各フレームワークで「同じ幾何形状をどう保持し操作するか」が異なり、データ構造の設計思想の違いが見えます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は 4 種すべてを独立モジュールとして実装しており、最も網羅的です。<code>Mesh</code> データクラスは <code>(V, 3)</code> の頂点と <code>(F, 3)</code> の面インデックスを持ち、法線計算は <code>index_add_</code> で面法線を頂点に集約する面積加重平均です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>mesh.py</code></strong> — <code>Mesh</code> データクラス、OBJ ローダー、面法線・頂点法線の計算</li><li><strong><code>sdf.py</code></strong> — 球・ボックス・トーラスの SDF とブーリアン演算 (union / intersect / subtract)</li><li><strong><code>point_cloud.py</code></strong> — 球面上の一様サンプリング、メッシュから面積加重サンプリング</li><li><strong><code>voxel.py</code></strong> — SDF からのボクセル化 (<code>meshgrid</code> で格子点を生成 → SDF 評価)</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>面積加重の頂点法線</strong> (<code>mesh.py</code>):</p>
+<pre><code class="lang-python">normals = torch.zeros(V, 3)
+for k in range(3):
+    normals.index_add_(0, faces[:, k], fn_unnorm)  # 面法線を頂点に集約</code></pre>
+<p><code>index_add_</code> は面法線 <code>fn_unnorm</code>（面積に比例する大きさ）を各頂点に足し込みます。大きな面ほど頂点法線への寄与が大きくなり、自然な重み付けになります。</p>
+<p><strong>SDF のブーリアン演算</strong> (<code>sdf.py</code>):</p>
+<pre><code class="lang-python">def union(a, b):     return torch.minimum(a, b)
+def intersect(a, b): return torch.maximum(a, b)
+def subtract(a, b):  return torch.maximum(a, -b)</code></pre>
+<p>SDF の値は「表面までの距離」なので、<code>min</code> で和集合、<code>max</code> で積集合が表現できます。</p>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>mesh.py</code> と <code>sdf.py</code> のみで、法線計算と SDF 評価をカーネル化しています。点群・ボクセルは PyTorch に任せています。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>mesh.py</code></strong> — <code>_face_normals_kernel</code> (1 スレッド = 1 面) + <code>_accumulate_weighted_vn_kernel</code> (頂点への集約) + <code>_normalize_rows_kernel</code></li><li><strong><code>sdf.py</code></strong> — 各プリミティブの SDF 評価カーネル</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def _face_normals_kernel(verts, faces, out_fn):
+    for f in range(faces.shape[0]):       # 各面が 1 スレッド
+        nx = e1y * e2z - e1z * e2y        # 外積を手動展開</code></pre>
+<p>PyTorch 版の <code>torch.cross</code> が Taichi 版では 3 行のスカラー演算になります。GPU カーネルでは組み込み関数より手動展開のほうが最適化されやすい場合があります。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>Meshes</code> と <code>Pointclouds</code> のデータ構造を活用します。<code>Meshes</code> はバッチ処理が標準で、複数メッシュを 1 オブジェクトで扱えます。法線計算は <code>.verts_normals_list()</code> で自動です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>mesh.py</code></strong> — <code>Meshes(verts=[...], faces=[...])</code> の構築と OBJ ロード (<code>pytorch3d.io.load_obj</code>)</li><li><strong><code>point_cloud.py</code></strong> — <code>sample_points_from_meshes</code> でメッシュから点群をサンプリング</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">mesh = Meshes(verts=[verts], faces=[faces])
+normals = mesh.verts_normals_list()[0]  # 自動計算</code></pre>
+<p>PyTorch 版で <code>index_add_</code> + 正規化を手書きした頂点法線が 1 行で完了します。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="法線計算">法線計算</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>面法線</td><td><code>cross(e1, e2)</code> + normalize</td><td>カーネル内で手動外積</td><td>自動 (内部で計算)</td></tr><tr><td>頂点法線</td><td><code>index_add_</code> で面積加重集約</td><td>集約カーネル + 正規化カーネル</td><td><code>.verts_normals_list()</code></td></tr><tr><td>コード量</td><td>~30 行</td><td>~50 行 (3 カーネル)</td><td>1 行</td></tr></tbody></table>
+<h3 id="データ構造">データ構造</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>メッシュ</td><td><code>@dataclass Mesh</code></td><td>numpy 配列</td><td><code>Meshes</code> (バッチ対応)</td></tr><tr><td>点群</td><td><code>@dataclass PointCloud</code></td><td>N/A</td><td><code>Pointclouds</code> (バッチ対応)</td></tr><tr><td>SDF</td><td>関数として定義</td><td>カーネル関数</td><td>サポートなし</td></tr><tr><td>ボクセル</td><td><code>@dataclass VoxelGrid</code></td><td>N/A</td><td>N/A</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="メッシュ解像度">メッシュ解像度</h3>
+<ul><li><strong>cube.obj</strong>: 12 面。学習用には十分だが、曲面の近似は粗い</li><li><strong>sphere.obj</strong>: 320 面程度。滑らかな球を表現</li><li>頂点法線を使えば低ポリゴンでも滑らかなシェーディングが可能</li></ul>
+<h3 id="点群のサンプル数">点群のサンプル数</h3>
+<ul><li><strong>少 (100-500)</strong>: 形状の概要のみ。疎でスカスカに見える</li><li><strong>多 (10000+)</strong>: 表面を密にカバー。メッシュに近い見た目</li><li><code>mesh_to_point_cloud(vertices, faces, n=5000)</code> で調整</li></ul>
+<h3 id="sdf-のボクセル化解像度">SDF のボクセル化解像度</h3>
+<ul><li><strong>低 (32³)</strong>: 32,768 ボクセル。角が丸い</li><li><strong>中 (64³)</strong>: 262,144 ボクセル。多くの形状を十分表現</li><li><strong>高 (128³)</strong>: 2M ボクセル。メモリ 8 倍だが精細</li></ul>
+<h3 id="より綺麗な結果のために">より綺麗な結果のために</h3>
+<ol><li><strong>頂点法線を使う</strong> — フラットシェーディングよりスムーズシェーディングが滑らか</li><li><strong>点群は 5000 点以上</strong> — 表面のカバー率が上がる</li><li><strong>SDF ブーリアンで複雑形状を作る</strong> — <code>union</code>, <code>subtract</code> の組み合わせ</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は 4 種の表現を全て手書きしており、データ構造の設計を学べます。Taichi 版は法線計算のカーネル化で「面単位の並列処理」を体験できます。PyTorch3D 版は <code>Meshes</code> / <code>Pointclouds</code> の高レベル API で「ライブラリがデータ構造をどう抽象化するか」を示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-03_scene_representation-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-03_scene_representation-1"><span class="role-badge">モジュール</span><span class="tab-filename">mesh.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-03_scene_representation-2"><span class="role-badge">モジュール</span><span class="tab-filename">point_cloud.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-03_scene_representation-3"><span class="role-badge">モジュール</span><span class="tab-filename">sdf.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-03_scene_representation-4"><span class="role-badge">モジュール</span><span class="tab-filename">visualize.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-03_scene_representation-5"><span class="role-badge">モジュール</span><span class="tab-filename">voxel.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-03_scene_representation-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/03_scene_representation/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章 デモ: 4 表現 (メッシュ / 点群 / SDF / ボクセル) の解説図をまとめて保存.
+
+`visualize.py` の plot_* を呼び出して ``chapters/03_scene_representation/outputs/``
+以下に PNG を一括生成する. marimo ノートブックからも同じ関数群を使う.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+
+import mesh as M  # noqa: E402
+import point_cloud as PC  # noqa: E402
+import sdf as S  # noqa: E402
+import visualize as V  # noqa: E402
+import voxel as VX  # noqa: E402
+
+ROOT = _HERE.parents[2]
+OUT = _HERE.parent / &quot;outputs&quot;
+
+
+def _sphere_sdf(p: torch.Tensor) -&gt; torch.Tensor:
+    return S.sphere(p, torch.zeros(3), 1.0)
+
+
+def _build_demo_scene():
+    sphere_mesh = M.load_obj(ROOT / &quot;assets&quot; / &quot;meshes&quot; / &quot;sphere.obj&quot;)
+    pc = PC.mesh_to_point_cloud(sphere_mesh.vertices, sphere_mesh.faces, n=1500)
+    grid = VX.voxelize_sdf(
+        _sphere_sdf,
+        origin=torch.tensor([-1.1, -1.1, -1.1]),
+        resolution=20,
+        voxel_size=2.2 / 20,
+    )
+    return sphere_mesh, pc, grid
+
+
+def figure_representations(mesh, pc, grid) -&gt; Path:
+    fig = V.plot_all_representations(mesh, pc, _sphere_sdf, grid)
+    return V.save_figure(fig, OUT / &quot;representations.png&quot;)
+
+
+def figure_face_normals(mesh) -&gt; Path:
+    fig = plt.figure(figsize=(6, 5))
+    ax = fig.add_subplot(1, 1, 1, projection=&quot;3d&quot;)
+    V.plot_mesh(mesh, ax, show_normals=True, title=&quot;Face normals&quot;)
+    fig.tight_layout()
+    return V.save_figure(fig, OUT / &quot;mesh_face_normals.png&quot;)
+
+
+def figure_vertex_normals(mesh) -&gt; Path:
+    fig = plt.figure(figsize=(6, 5))
+    ax = fig.add_subplot(1, 1, 1, projection=&quot;3d&quot;)
+    V.plot_mesh(mesh, ax, color=&quot;#a3c9ff&quot;, alpha=0.85, title=&quot;Vertex normals (smooth shading)&quot;)
+    vn = mesh.vertex_normals().detach().cpu().numpy() * 0.2
+    v = mesh.vertices.detach().cpu().numpy()
+    ax.quiver(
+        v[:, 0], v[:, 1], v[:, 2], vn[:, 0], vn[:, 1], vn[:, 2],
+        color=&quot;seagreen&quot;, linewidth=0.5, arrow_length_ratio=0.3,
+    )
+    fig.tight_layout()
+    return V.save_figure(fig, OUT / &quot;mesh_vertex_normals.png&quot;)
+
+
+def figure_pointcloud_density() -&gt; Path:
+    sphere_mesh = M.load_obj(ROOT / &quot;assets&quot; / &quot;meshes&quot; / &quot;sphere.obj&quot;)
+    fig = plt.figure(figsize=(12, 4))
+    for i, n in enumerate([100, 600, 3000], start=1):
+        pc_n = PC.mesh_to_point_cloud(sphere_mesh.vertices, sphere_mesh.faces, n=n, seed=i)
+        ax = fig.add_subplot(1, 3, i, projection=&quot;3d&quot;)
+        V.plot_point_cloud(pc_n, ax, size=1.5, title=f&quot;N = {n}&quot;)
+    fig.suptitle(&quot;Mesh to point cloud sampling density&quot;, fontsize=12)
+    fig.tight_layout()
+    return V.save_figure(fig, OUT / &quot;pointcloud_density.png&quot;)
+
+
+def figure_voxel_resolution() -&gt; Path:
+    fig = plt.figure(figsize=(12, 4))
+    for i, res in enumerate([10, 16, 24], start=1):
+        grid = VX.voxelize_sdf(
+            _sphere_sdf,
+            origin=torch.tensor([-1.1, -1.1, -1.1]),
+            resolution=res,
+            voxel_size=2.2 / res,
+        )
+        ax = fig.add_subplot(1, 3, i, projection=&quot;3d&quot;)
+        V.plot_voxel_grid(grid, ax, title=f&quot;res = {res}&quot;)
+    fig.suptitle(&quot;Voxelization resolution comparison&quot;, fontsize=12)
+    fig.tight_layout()
+    return V.save_figure(fig, OUT / &quot;voxel_resolution.png&quot;)
+
+
+def figure_sdf_boolean() -&gt; Path:
+    def sphere_fn(p):
+        return S.sphere(p, torch.zeros(3), 0.9)
+
+    def box_fn(p):
+        return S.box(p, torch.tensor([0.4, 0.0, 0.0]), torch.tensor([0.7, 0.5, 0.5]))
+
+    def torus_fn(p):
+        return S.torus(p, torch.zeros(3), 0.7, 0.25)
+
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+    V.plot_sdf_slice(lambda p: S.union(sphere_fn(p), box_fn(p)), axes[0], title=&quot;sphere ∪ box&quot;)
+    V.plot_sdf_slice(lambda p: S.intersect(sphere_fn(p), box_fn(p)), axes[1], title=&quot;sphere ∩ box&quot;)
+    V.plot_sdf_slice(lambda p: S.subtract(sphere_fn(p), torus_fn(p)), axes[2], title=&quot;sphere − torus&quot;)
+    fig.suptitle(&quot;SDF boolean operations (z=0 slice)&quot;, fontsize=12)
+    fig.tight_layout()
+    return V.save_figure(fig, OUT / &quot;sdf_boolean.png&quot;)
+
+
+def figure_sdf_slices() -&gt; Path:
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+    for ax, z in zip(axes, [-0.7, 0.0, 0.7], strict=True):
+        V.plot_sdf_slice(_sphere_sdf, ax, z=z, title=f&quot;z = {z:+.1f}&quot;)
+    fig.suptitle(&quot;Sphere SDF slices at various z&quot;, fontsize=12)
+    fig.tight_layout()
+    return V.save_figure(fig, OUT / &quot;sdf_slices.png&quot;)
+
+
+def main() -&gt; None:
+    sphere_mesh, pc, grid = _build_demo_scene()
+    figures = [
+        figure_representations(sphere_mesh, pc, grid),
+        figure_face_normals(sphere_mesh),
+        figure_vertex_normals(sphere_mesh),
+        figure_pointcloud_density(),
+        figure_voxel_resolution(),
+        figure_sdf_boolean(),
+        figure_sdf_slices(),
+    ]
+    for p in figures:
+        print(f&quot;✓ saved {p.relative_to(ROOT)}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-03_scene_representation-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/03_scene_representation/pytorch/mesh.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: 三角形メッシュ (PyTorch 版).
+
+完全なコード: chapters/03_scene_representation/pytorch/mesh.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+
+
+@dataclass
+class Mesh:
+    &quot;&quot;&quot;三角形メッシュ. 頂点 (V, 3)、面 (F, 3) インデックス.&quot;&quot;&quot;
+
+    vertices: torch.Tensor  # (V, 3) float
+    faces: torch.Tensor  # (F, 3) int64
+    uvs: torch.Tensor | None = None  # (V, 2) float, optional
+
+    @property
+    def num_vertices(self) -&gt; int:
+        return int(self.vertices.shape[0])
+
+    @property
+    def num_faces(self) -&gt; int:
+        return int(self.faces.shape[0])
+
+    def face_vertices(self) -&gt; torch.Tensor:
+        &quot;&quot;&quot;(F, 3, 3) の頂点テンソルを返す. 添字の意味: (face, corner, xyz).&quot;&quot;&quot;
+        return self.vertices[self.faces]
+
+    def face_normals(self) -&gt; torch.Tensor:
+        &quot;&quot;&quot;外向き法線 (F, 3). 隣接する 2 辺の外積を正規化.&quot;&quot;&quot;
+        fv = self.face_vertices()  # (F, 3, 3)
+        e1 = fv[:, 1] - fv[:, 0]
+        e2 = fv[:, 2] - fv[:, 0]
+        n = torch.cross(e1, e2, dim=-1)
+        return n / n.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+
+    def vertex_normals(self) -&gt; torch.Tensor:
+        &quot;&quot;&quot;頂点法線 (V, 3). 面法線の面積加重平均.&quot;&quot;&quot;
+        fv = self.face_vertices()
+        e1 = fv[:, 1] - fv[:, 0]
+        e2 = fv[:, 2] - fv[:, 0]
+        face_n = torch.cross(e1, e2, dim=-1)  # 未正規化 = 面積 * 単位法線 * 2
+        vn = torch.zeros_like(self.vertices)
+        for c in range(3):
+            vn.index_add_(0, self.faces[:, c], face_n)
+        return vn / vn.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+
+
+def load_obj(path: Path | str) -&gt; Mesh:
+    &quot;&quot;&quot;シンプルな OBJ ローダ (v, vt, f のみ).&quot;&quot;&quot;
+    path = Path(path)
+    verts: list[list[float]] = []
+    uvs: list[list[float]] = []
+    faces: list[list[int]] = []
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith(&quot;#&quot;):
+            continue
+        tok = line.split()
+        tag = tok[0]
+        if tag == &quot;v&quot;:
+            verts.append([float(x) for x in tok[1:4]])
+        elif tag == &quot;vt&quot;:
+            uvs.append([float(x) for x in tok[1:3]])
+        elif tag == &quot;f&quot;:
+            # サポート: &quot;a&quot;, &quot;a/b&quot;, &quot;a/b/c&quot;, &quot;a//c&quot;
+            idx = []
+            for t in tok[1:4]:
+                idx.append(int(t.split(&quot;/&quot;)[0]) - 1)
+            faces.append(idx)
+    v = torch.tensor(verts, dtype=torch.float32)
+    f = torch.tensor(faces, dtype=torch.int64)
+    uv = torch.tensor(uvs, dtype=torch.float32) if uvs else None
+    return Mesh(vertices=v, faces=f, uvs=uv)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/03_scene_representation/taichi/mesh.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: メッシュの法線計算 (Taichi 版).
+
+面法線と頂点法線 (面積加重平均) を Taichi カーネルで並列計算する.
+PyTorch 版 (mesh.Mesh.face_normals / vertex_normals) と同一の結果が得られることを
+test_representations.py で検証する.
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def _face_normals_kernel(
+    verts: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    faces: ti.types.ndarray(dtype=ti.i32, ndim=2),
+    out_fn: ti.types.ndarray(dtype=ti.f32, ndim=2),
+):
+    for f in range(faces.shape[0]):
+        i0, i1, i2 = faces[f, 0], faces[f, 1], faces[f, 2]
+        e1x = verts[i1, 0] - verts[i0, 0]
+        e1y = verts[i1, 1] - verts[i0, 1]
+        e1z = verts[i1, 2] - verts[i0, 2]
+        e2x = verts[i2, 0] - verts[i0, 0]
+        e2y = verts[i2, 1] - verts[i0, 1]
+        e2z = verts[i2, 2] - verts[i0, 2]
+        nx = e1y * e2z - e1z * e2y
+        ny = e1z * e2x - e1x * e2z
+        nz = e1x * e2y - e1y * e2x
+        s = ti.sqrt(nx * nx + ny * ny + nz * nz) + 1e-12
+        out_fn[f, 0] = nx / s
+        out_fn[f, 1] = ny / s
+        out_fn[f, 2] = nz / s
+
+
+@ti.kernel
+def _accumulate_weighted_vn_kernel(
+    verts: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    faces: ti.types.ndarray(dtype=ti.i32, ndim=2),
+    out_vn: ti.types.ndarray(dtype=ti.f32, ndim=2),
+):
+    # PyTorch 版と同じ &quot;未正規化 face normal = 面積 * 2 * 単位法線&quot; を頂点に積む.
+    for f in range(faces.shape[0]):
+        i0, i1, i2 = faces[f, 0], faces[f, 1], faces[f, 2]
+        e1x = verts[i1, 0] - verts[i0, 0]
+        e1y = verts[i1, 1] - verts[i0, 1]
+        e1z = verts[i1, 2] - verts[i0, 2]
+        e2x = verts[i2, 0] - verts[i0, 0]
+        e2y = verts[i2, 1] - verts[i0, 1]
+        e2z = verts[i2, 2] - verts[i0, 2]
+        nx = e1y * e2z - e1z * e2y
+        ny = e1z * e2x - e1x * e2z
+        nz = e1x * e2y - e1y * e2x
+        for k in ti.static(range(3)):
+            vi = faces[f, k]
+            out_vn[vi, 0] += nx
+            out_vn[vi, 1] += ny
+            out_vn[vi, 2] += nz
+
+
+@ti.kernel
+def _normalize_rows_kernel(a: ti.types.ndarray(dtype=ti.f32, ndim=2)):
+    for i in range(a.shape[0]):
+        s = ti.sqrt(a[i, 0] ** 2 + a[i, 1] ** 2 + a[i, 2] ** 2) + 1e-12
+        a[i, 0] /= s
+        a[i, 1] /= s
+        a[i, 2] /= s
+
+
+def _as_numpy(vertices, faces):
+    v = np.ascontiguousarray(np.asarray(vertices, dtype=np.float32))
+    f = np.ascontiguousarray(np.asarray(faces, dtype=np.int32))
+    if v.ndim != 2 or v.shape[1] != 3:
+        raise ValueError(f&quot;vertices must be (V, 3), got {v.shape}&quot;)
+    if f.ndim != 2 or f.shape[1] != 3:
+        raise ValueError(f&quot;faces must be (F, 3), got {f.shape}&quot;)
+    return v, f
+
+
+def compute_face_normals(vertices, faces) -&gt; np.ndarray:
+    v, f = _as_numpy(vertices, faces)
+    out = np.zeros((f.shape[0], 3), dtype=np.float32)
+    _face_normals_kernel(v, f, out)
+    return out
+
+
+def compute_vertex_normals(vertices, faces) -&gt; np.ndarray:
+    v, f = _as_numpy(vertices, faces)
+    vn = np.zeros_like(v)
+    _accumulate_weighted_vn_kernel(v, f, vn)
+    _normalize_rows_kernel(vn)
+    return vn</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/03_scene_representation/pytorch3d/mesh.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: メッシュ (PyTorch3D 版).
+
+`pytorch3d.structures.Meshes` を使うと、頂点・面・法線・テクスチャをバッチ単位で
+統一的に扱えます. PyTorch3D がライブラリとして何を抽象化しているかを学ぶ材料.
+
+完全なコード: chapters/03_scene_representation/pytorch3d/mesh.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from pathlib import Path
+
+import torch
+
+try:
+    from pytorch3d.io import load_obj
+    from pytorch3d.structures import Meshes
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def load_mesh(path: str | Path) -&gt; Meshes:
+    &quot;&quot;&quot;OBJ を読み込み PyTorch3D の Meshes に変換.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    verts, faces, _ = load_obj(str(path))
+    return Meshes(verts=[verts], faces=[faces.verts_idx])
+
+
+def vertex_normals(mesh: Meshes) -&gt; torch.Tensor:
+    &quot;&quot;&quot;頂点法線. PyTorch3D 側が計算してくれる.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    return mesh.verts_normals_list()[0]</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-03_scene_representation-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/03_scene_representation/pytorch/point_cloud.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: 点群 (PyTorch 版).
+
+完全なコード: chapters/03_scene_representation/pytorch/point_cloud.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class PointCloud:
+    points: torch.Tensor  # (N, 3)
+    colors: torch.Tensor | None = None  # (N, 3) optional, in [0, 1]
+
+    @property
+    def size(self) -&gt; int:
+        return int(self.points.shape[0])
+
+
+def sample_sphere_surface(n: int, radius: float = 1.0, seed: int = 0) -&gt; PointCloud:
+    g = torch.Generator().manual_seed(seed)
+    u = torch.rand(n, generator=g)
+    v = torch.rand(n, generator=g)
+    theta = 2.0 * torch.pi * u
+    phi = torch.acos(2.0 * v - 1.0)
+    x = radius * torch.sin(phi) * torch.cos(theta)
+    y = radius * torch.sin(phi) * torch.sin(theta)
+    z = radius * torch.cos(phi)
+    return PointCloud(points=torch.stack([x, y, z], dim=1))
+
+
+def mesh_to_point_cloud(vertices: torch.Tensor, faces: torch.Tensor, n: int, seed: int = 0) -&gt; PointCloud:
+    &quot;&quot;&quot;面積加重で面上に点をサンプリングする.&quot;&quot;&quot;
+    fv = vertices[faces]  # (F, 3, 3)
+    e1 = fv[:, 1] - fv[:, 0]
+    e2 = fv[:, 2] - fv[:, 0]
+    face_area = 0.5 * torch.linalg.norm(torch.cross(e1, e2, dim=-1), dim=-1)
+    probs = face_area / face_area.sum()
+    g = torch.Generator().manual_seed(seed)
+    idx = torch.multinomial(probs, n, replacement=True, generator=g)
+    # バリセントリック座標をランダムサンプリング
+    u = torch.rand(n, generator=g)
+    v = torch.rand(n, generator=g)
+    mask = (u + v) &gt; 1.0
+    u[mask] = 1.0 - u[mask]
+    v[mask] = 1.0 - v[mask]
+    w = 1.0 - u - v
+    tris = fv[idx]  # (n, 3, 3)
+    points = w.unsqueeze(-1) * tris[:, 0] + u.unsqueeze(-1) * tris[:, 1] + v.unsqueeze(-1) * tris[:, 2]
+    return PointCloud(points=points)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/03_scene_representation/pytorch3d/point_cloud.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: 点群 (PyTorch3D 版).
+
+`pytorch3d.structures.Pointclouds` をラップし、メッシュ → 点群の変換と
+法線推定を PyTorch3D の ops で行う. 未インストール環境でも import 自体は
+成功するよう遅延インポートにしている (関数呼び出し時のみ pytorch3d を要求).
+
+完全なコード: chapters/03_scene_representation/pytorch3d/point_cloud.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+try:
+    from pytorch3d.ops import sample_points_from_meshes
+    from pytorch3d.structures import Meshes, Pointclouds
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def _require() -&gt; None:
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required (docs/setup.md 参照)&quot;)
+
+
+def to_pointclouds(points: torch.Tensor, colors: torch.Tensor | None = None) -&gt; &quot;Pointclouds&quot;:
+    &quot;&quot;&quot;(N, 3) [+ (N, 3) 色] から PyTorch3D Pointclouds (バッチサイズ 1) を作る.&quot;&quot;&quot;
+    _require()
+    return Pointclouds(
+        points=[points],
+        features=[colors] if colors is not None else None,
+    )
+
+
+def from_mesh(mesh: &quot;Meshes&quot;, n: int, *, return_normals: bool = False) -&gt; &quot;Pointclouds&quot;:
+    &quot;&quot;&quot;メッシュ上から一様 (面積加重) に n 点サンプリングして Pointclouds にする.&quot;&quot;&quot;
+    _require()
+    if return_normals:
+        samples, normals = sample_points_from_meshes(mesh, num_samples=n, return_normals=True)
+        # normals: (B, N, 3) を features として格納
+        return Pointclouds(points=list(samples), normals=list(normals))
+    samples = sample_points_from_meshes(mesh, num_samples=n)
+    return Pointclouds(points=list(samples))
+
+
+def get_points(pc: &quot;Pointclouds&quot;, batch_index: int = 0) -&gt; torch.Tensor:
+    &quot;&quot;&quot;バッチ 1 件の (N, 3) テンソルを取得する.&quot;&quot;&quot;
+    _require()
+    return pc.points_list()[batch_index]</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-03_scene_representation-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/03_scene_representation/pytorch/sdf.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: SDF (Signed Distance Function) 評価 (PyTorch 版).
+
+完全なコード: chapters/03_scene_representation/pytorch/sdf.py
+SDF は内側で負、外側で正、表面で 0 の符号付距離関数.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def sphere(p: torch.Tensor, center: torch.Tensor, radius: float) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(..., 3) の点に対し、球の SDF (...,).&quot;&quot;&quot;
+    return torch.linalg.norm(p - center, dim=-1) - radius
+
+
+def box(p: torch.Tensor, center: torch.Tensor, half_extents: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;軸平行ボックスの SDF.&quot;&quot;&quot;
+    q = torch.abs(p - center) - half_extents
+    outside = torch.linalg.norm(torch.clamp(q, min=0.0), dim=-1)
+    inside = torch.clamp(q.max(dim=-1).values, max=0.0)
+    return outside + inside
+
+
+def torus(p: torch.Tensor, center: torch.Tensor, major_r: float, minor_r: float) -&gt; torch.Tensor:
+    d = p - center
+    q = torch.stack([torch.linalg.norm(d[..., [0, 2]], dim=-1) - major_r, d[..., 1]], dim=-1)
+    return torch.linalg.norm(q, dim=-1) - minor_r
+
+
+def union(a: torch.Tensor, b: torch.Tensor) -&gt; torch.Tensor:
+    return torch.minimum(a, b)
+
+
+def intersect(a: torch.Tensor, b: torch.Tensor) -&gt; torch.Tensor:
+    return torch.maximum(a, b)
+
+
+def subtract(a: torch.Tensor, b: torch.Tensor) -&gt; torch.Tensor:
+    return torch.maximum(a, -b)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/03_scene_representation/taichi/sdf.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: SDF 評価 (Taichi 版).
+
+PyTorch 版 (chapters/03_scene_representation/pytorch/sdf.py) と
+同じ数式を Taichi カーネルで並列評価する. 公開関数は numpy 入出力で、
+PyTorch 版との数値比較テストに使う.
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def _sphere_kernel(
+    points: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    cx: ti.f32, cy: ti.f32, cz: ti.f32,
+    radius: ti.f32,
+    out: ti.types.ndarray(dtype=ti.f32, ndim=1),
+):
+    for i in range(points.shape[0]):
+        dx = points[i, 0] - cx
+        dy = points[i, 1] - cy
+        dz = points[i, 2] - cz
+        out[i] = ti.sqrt(dx * dx + dy * dy + dz * dz) - radius
+
+
+@ti.kernel
+def _box_kernel(
+    points: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    cx: ti.f32, cy: ti.f32, cz: ti.f32,
+    hx: ti.f32, hy: ti.f32, hz: ti.f32,
+    out: ti.types.ndarray(dtype=ti.f32, ndim=1),
+):
+    for i in range(points.shape[0]):
+        qx = ti.abs(points[i, 0] - cx) - hx
+        qy = ti.abs(points[i, 1] - cy) - hy
+        qz = ti.abs(points[i, 2] - cz) - hz
+        ox = ti.max(qx, 0.0)
+        oy = ti.max(qy, 0.0)
+        oz = ti.max(qz, 0.0)
+        outside = ti.sqrt(ox * ox + oy * oy + oz * oz)
+        inside = ti.min(ti.max(qx, ti.max(qy, qz)), 0.0)
+        out[i] = outside + inside
+
+
+@ti.kernel
+def _torus_kernel(
+    points: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    cx: ti.f32, cy: ti.f32, cz: ti.f32,
+    major_r: ti.f32, minor_r: ti.f32,
+    out: ti.types.ndarray(dtype=ti.f32, ndim=1),
+):
+    for i in range(points.shape[0]):
+        dx = points[i, 0] - cx
+        dy = points[i, 1] - cy
+        dz = points[i, 2] - cz
+        radial = ti.sqrt(dx * dx + dz * dz) - major_r
+        out[i] = ti.sqrt(radial * radial + dy * dy) - minor_r
+
+
+def _prep(points):
+    arr = np.ascontiguousarray(np.asarray(points, dtype=np.float32))
+    if arr.ndim != 2 or arr.shape[1] != 3:
+        raise ValueError(f&quot;points must be (N, 3), got {arr.shape}&quot;)
+    out = np.empty(arr.shape[0], dtype=np.float32)
+    return arr, out
+
+
+def sphere(points, center, radius: float) -&gt; np.ndarray:
+    arr, out = _prep(points)
+    cx, cy, cz = [float(x) for x in np.asarray(center).reshape(-1)[:3]]
+    _sphere_kernel(arr, cx, cy, cz, float(radius), out)
+    return out
+
+
+def box(points, center, half_extents) -&gt; np.ndarray:
+    arr, out = _prep(points)
+    cx, cy, cz = [float(x) for x in np.asarray(center).reshape(-1)[:3]]
+    hx, hy, hz = [float(x) for x in np.asarray(half_extents).reshape(-1)[:3]]
+    _box_kernel(arr, cx, cy, cz, hx, hy, hz, out)
+    return out
+
+
+def torus(points, center, major_r: float, minor_r: float) -&gt; np.ndarray:
+    arr, out = _prep(points)
+    cx, cy, cz = [float(x) for x in np.asarray(center).reshape(-1)[:3]]
+    _torus_kernel(arr, cx, cy, cz, float(major_r), float(minor_r), out)
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-03_scene_representation-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/03_scene_representation/pytorch/visualize.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: シーン表現の可視化ヘルパ (PyTorch 版).
+
+`plot_*` 関数は既存の matplotlib `ax` に描画する純粋関数. ノートブックと
+`demo.py` / `generate_figures.py` の両方から呼ばれ、同じ図を再利用できる.
+
+完全なコード: chapters/03_scene_representation/pytorch/visualize.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Callable
+
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from matplotlib.figure import Figure
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+from mesh import Mesh  # noqa: E402
+from point_cloud import PointCloud  # noqa: E402
+from voxel import VoxelGrid  # noqa: E402
+
+SdfFn = Callable[[torch.Tensor], torch.Tensor]
+
+
+def plot_mesh(
+    mesh: Mesh,
+    ax,
+    *,
+    show_normals: bool = False,
+    color: str = &quot;steelblue&quot;,
+    alpha: float = 0.6,
+    title: str | None = None,
+) -&gt; None:
+    &quot;&quot;&quot;3D axes に三角形メッシュを描画する. 必要に応じて面法線も矢印表示.&quot;&quot;&quot;
+    v = mesh.vertices.detach().cpu().numpy()
+    f = mesh.faces.detach().cpu().numpy()
+    ax.plot_trisurf(v[:, 0], v[:, 1], f, v[:, 2], color=color, alpha=alpha, edgecolor=&quot;k&quot;, linewidth=0.1)
+    if show_normals:
+        fv = mesh.face_vertices().detach().cpu().numpy()
+        centers = fv.mean(axis=1)  # (F, 3)
+        normals = mesh.face_normals().detach().cpu().numpy() * 0.25
+        ax.quiver(
+            centers[:, 0], centers[:, 1], centers[:, 2],
+            normals[:, 0], normals[:, 1], normals[:, 2],
+            color=&quot;crimson&quot;, linewidth=0.7, arrow_length_ratio=0.3,
+        )
+    if title:
+        ax.set_title(title)
+    _equalize_3d(ax, v)
+
+
+def plot_point_cloud(
+    pc: PointCloud,
+    ax,
+    *,
+    size: float = 2.0,
+    color: str = &quot;darkorange&quot;,
+    title: str | None = None,
+) -&gt; None:
+    p = pc.points.detach().cpu().numpy()
+    c = pc.colors.detach().cpu().numpy() if pc.colors is not None else color
+    ax.scatter(p[:, 0], p[:, 1], p[:, 2], s=size, c=c, depthshade=True)
+    if title:
+        ax.set_title(title)
+    _equalize_3d(ax, p)
+
+
+def plot_voxel_grid(
+    grid: VoxelGrid,
+    ax,
+    *,
+    color: str = &quot;#4a90e2&quot;,
+    edgecolor: str = &quot;#244e78&quot;,
+    alpha: float = 0.7,
+    title: str | None = None,
+) -&gt; None:
+    &quot;&quot;&quot;ax.voxels でブーリアン占有を直接描画. 大きめの解像度は遅いので注意.&quot;&quot;&quot;
+    occ = grid.occupancy.detach().cpu().numpy().astype(bool)
+    ax.voxels(occ, facecolors=color, edgecolor=edgecolor, alpha=alpha, linewidth=0.2)
+    if title:
+        ax.set_title(title)
+    ax.set_box_aspect((1, 1, 1))
+
+
+def plot_sdf_slice(
+    sdf_fn: SdfFn,
+    ax,
+    *,
+    z: float = 0.0,
+    extent: float = 1.5,
+    resolution: int = 200,
+    cmap: str = &quot;RdBu&quot;,
+    title: str | None = None,
+) -&gt; None:
+    &quot;&quot;&quot;SDF の z=const 断面を heatmap + 0 等高線で描画.&quot;&quot;&quot;
+    xs = torch.linspace(-extent, extent, resolution)
+    ys = torch.linspace(-extent, extent, resolution)
+    Y, X = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    p = torch.stack([X, Y, torch.full_like(X, z)], dim=-1).reshape(-1, 3)
+    d = sdf_fn(p).reshape(resolution, resolution).detach().cpu().numpy()
+    vmax = float(np.abs(d).max())
+    ax.imshow(
+        d, cmap=cmap, origin=&quot;lower&quot;,
+        extent=(-extent, extent, -extent, extent),
+        vmin=-vmax, vmax=vmax,
+    )
+    ax.contour(
+        d, levels=[0], colors=&quot;k&quot;, linewidths=1.3,
+        extent=(-extent, extent, -extent, extent),
+    )
+    ax.set_aspect(&quot;equal&quot;)
+    if title:
+        ax.set_title(title)
+
+
+def plot_all_representations(
+    mesh: Mesh,
+    pc: PointCloud,
+    sdf_fn: SdfFn,
+    grid: VoxelGrid,
+    *,
+    suptitle: str = &quot;Four representations of the same sphere&quot;,
+) -&gt; Figure:
+    &quot;&quot;&quot;Mesh / PointCloud / SDF slice / Voxel の 4 パネル統合図を返す.&quot;&quot;&quot;
+    fig = plt.figure(figsize=(11, 9))
+    ax1 = fig.add_subplot(2, 2, 1, projection=&quot;3d&quot;)
+    plot_mesh(mesh, ax1, title=&quot;mesh (triangles)&quot;)
+    ax2 = fig.add_subplot(2, 2, 2, projection=&quot;3d&quot;)
+    plot_point_cloud(pc, ax2, title=f&quot;point cloud (N={pc.size})&quot;)
+    ax3 = fig.add_subplot(2, 2, 3)
+    plot_sdf_slice(sdf_fn, ax3, title=&quot;SDF slice (z=0)&quot;)
+    ax4 = fig.add_subplot(2, 2, 4, projection=&quot;3d&quot;)
+    plot_voxel_grid(grid, ax4, title=f&quot;voxel grid (res={grid.shape[0]})&quot;)
+    fig.suptitle(suptitle, fontsize=13)
+    fig.tight_layout()
+    return fig
+
+
+def save_figure(fig: Figure, path: str | Path, *, dpi: int = 130) -&gt; Path:
+    &quot;&quot;&quot;親ディレクトリを自動作成して PNG 保存する.&quot;&quot;&quot;
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=dpi, bbox_inches=&quot;tight&quot;)
+    plt.close(fig)
+    return path
+
+
+def _equalize_3d(ax, pts: np.ndarray) -&gt; None:
+    &quot;&quot;&quot;3D axes の各軸を等しいスケールに揃える.&quot;&quot;&quot;
+    mn = pts.min(axis=0)
+    mx = pts.max(axis=0)
+    c = (mn + mx) / 2
+    r = float((mx - mn).max()) * 0.55 + 1e-6
+    ax.set_xlim(c[0] - r, c[0] + r)
+    ax.set_ylim(c[1] - r, c[1] + r)
+    ax.set_zlim(c[2] - r, c[2] + r)
+    ax.set_box_aspect((1, 1, 1))</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-03_scene_representation-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/03_scene_representation/pytorch/voxel.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: ボクセルグリッド (PyTorch 版).
+
+完全なコード: chapters/03_scene_representation/pytorch/voxel.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class VoxelGrid:
+    occupancy: torch.Tensor  # (D, H, W) bool or float
+    origin: torch.Tensor  # (3,) 世界座標の原点 (grid[0,0,0] の位置)
+    voxel_size: float
+
+    @property
+    def shape(self) -&gt; tuple[int, int, int]:
+        D, H, W = self.occupancy.shape
+        return int(D), int(H), int(W)
+
+
+def voxelize_sdf(sdf_fn, origin: torch.Tensor, resolution: int, voxel_size: float) -&gt; VoxelGrid:
+    &quot;&quot;&quot;SDF 関数 (points -&gt; distances) を評価してボクセル化.&quot;&quot;&quot;
+    D = H = W = resolution
+    zs = torch.linspace(0, (D - 1) * voxel_size, D) + origin[2]
+    ys = torch.linspace(0, (H - 1) * voxel_size, H) + origin[1]
+    xs = torch.linspace(0, (W - 1) * voxel_size, W) + origin[0]
+    grid_x, grid_y, grid_z = torch.meshgrid(xs, ys, zs, indexing=&quot;ij&quot;)
+    p = torch.stack([grid_x, grid_y, grid_z], dim=-1).reshape(-1, 3)
+    d = sdf_fn(p).reshape(W, H, D)
+    return VoxelGrid(occupancy=(d &lt;= 0).permute(2, 1, 0), origin=origin, voxel_size=voxel_size)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/03_scene_representation/taichi/voxel.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第03章: ボクセル化 (Taichi 版).
+
+Taichi カーネルで格子点を直接評価し球 SDF からボクセル占有を作る.
+PyTorch 版 (voxel.voxelize_sdf) と同じ `(D, H, W)` 形状を返す.
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def _voxelize_sphere_kernel(
+    occ: ti.types.ndarray(dtype=ti.i32, ndim=3),
+    ox: ti.f32, oy: ti.f32, oz: ti.f32,
+    voxel_size: ti.f32,
+    cx: ti.f32, cy: ti.f32, cz: ti.f32,
+    radius: ti.f32,
+):
+    # occ は (D, H, W). インデックスは (k, j, i) で世界座標 = origin + (i,j,k)*voxel_size.
+    for k, j, i in ti.ndrange(occ.shape[0], occ.shape[1], occ.shape[2]):
+        x = ox + i * voxel_size
+        y = oy + j * voxel_size
+        z = oz + k * voxel_size
+        dx = x - cx
+        dy = y - cy
+        dz = z - cz
+        d = ti.sqrt(dx * dx + dy * dy + dz * dz) - radius
+        occ[k, j, i] = 1 if d &lt;= 0.0 else 0
+
+
+def voxelize_sphere(origin, resolution: int, voxel_size: float, center, radius: float) -&gt; np.ndarray:
+    &quot;&quot;&quot;球 SDF のボクセル占有 (D=H=W=resolution) を bool 配列で返す.&quot;&quot;&quot;
+    ox, oy, oz = [float(x) for x in np.asarray(origin).reshape(-1)[:3]]
+    cx, cy, cz = [float(x) for x in np.asarray(center).reshape(-1)[:3]]
+    occ = np.zeros((resolution, resolution, resolution), dtype=np.int32)
+    _voxelize_sphere_kernel(occ, ox, oy, oz, float(voxel_size), cx, cy, cz, float(radius))
+    return occ.astype(bool)</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./02_camera.html">← 第02章 カメラモデルと投影</a>
+<a class="next" href="./04_intersection.html">第04章 可視性と交差判定 →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

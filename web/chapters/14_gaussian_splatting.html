@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第14章 3D Gaussian Splatting — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="14_gaussian_splatting">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#optim-progress">最適化の進行</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#レンダリング方式">レンダリング方式</a></li><li class="lv3"><a href="#スケーラビリティ">スケーラビリティ</a></li><li class="lv3"><a href="#ガウシアンの初期数-num_gaussians">ガウシアンの初期数 (num_gaussians)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#不透明度のしきい値-opacity_threshold">不透明度のしきい値 (opacity_threshold)</a></li><li class="lv3"><a href="#密度制御-densification">密度制御 (densification)</a></li><li class="lv3"><a href="#正則化-共分散の数値安定化">正則化 (共分散の数値安定化)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第14章 3D Gaussian Splatting</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第14章-3d-gaussian-splatting">第14章 3D Gaussian Splatting</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>NeRF のような暗黙表現ではなく、<strong>3D 空間に多数の異方性 Gaussian をばらまき、 各 Gaussian を画像平面にスプラットして合成する</strong>ことで、学習可能かつ リアルタイムに描画できる放射輝度場を得る (Kerbl et al., 2023)。</p>
+<h2 id="考え方">考え方</h2>
+<ul><li><strong>プリミティブ</strong>: 各 Gaussian は <code>(μ, Σ_3d, α, c)</code> をもつ。Σ_3d = R S Sᵀ Rᵀ で</li></ul>
+<p>回転 R とスケール S の分解表現を使うと勾配降下で扱いやすい。</p>
+<ul><li><strong>スプラット</strong>: 3D 共分散を画像平面に射影する <code>Σ_2d = J W Σ_3d Wᵀ Jᵀ</code>。</li></ul>
+<p>J は透視投影のヤコビ行列。</p>
+<ul><li><strong>合成</strong>: 画像平面では 2D Gaussian を評価し、深度順にソートして</li></ul>
+<p>front-to-back のアルファ合成 <code>C = Σ T_i α_i c_i</code> で画素色を得る。</p>
+<ul><li><strong>Densification</strong>: 視錐台内の位置勾配が大きい Gaussian を clone / split し、</li></ul>
+<p>不透明度が低いものを prune することで適応的にプリミティブ数を増やす。</p>
+<h2 id="数式">数式</h2>
+<pre><code>Σ_3d = R S Sᵀ Rᵀ,    S = diag(exp(log_scale))
+μ_cam = W μ + t
+(u, v) = (fx μ_cam.x / z + cx,  fy μ_cam.y / z + cy)
+Σ_2d  = J W Σ_3d Wᵀ Jᵀ + ε I
+g(p)  = exp(-½ (p − (u,v))ᵀ Σ_2d⁻¹ (p − (u,v)))
+α_i(p) = opacity_i · g_i(p)
+C(p) = Σ_i T_i α_i(p) c_i ,   T_i = Π_{j&lt;i} (1 − α_j)</code></pre>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>関数</th></tr></thead><tbody><tr><td>3D 共分散構築</td><td><code>gaussian.build_covariance_3d</code></td></tr><tr><td>画面空間投影</td><td><code>projection.project_gaussians</code></td></tr><tr><td>ラスタライズ</td><td><code>splatting.rasterize</code></td></tr><tr><td>密度化 / 剪定</td><td><code>densification.densify</code>, <code>densification.prune</code></td></tr><tr><td>学習ループ</td><td><code>train.train</code></td></tr><tr><td>Taichi 版</td><td><code>taichi/splatting.splat_kernel</code></td></tr><tr><td>PyTorch3D 近似</td><td><code>pytorch3d/splatting.rasterize_points</code> (点群ラスタライザで代用)</td></tr></tbody></table>
+<p>完全なコード: <code>chapters/14_gaussian_splatting/</code></p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>異方性を潰さない</strong>: log_scale と quaternion は別々に最適化する。</li></ul>
+<p>等方的な球としてスタートし勾配で歪ませるのがコツ。</p>
+<ul><li><strong>深度ソートの勾配</strong>: argsort は微分不可能だが、ソート後の各重みへは勾配が流れる。</li></ul>
+<p>並び替え自体は forward のみで決める。</p>
+<ul><li><strong>数値安定</strong>: Σ_2d に小さな I を足さないと投影で潰れて逆行列が発散する。</li><li><strong>FPS は実装依存</strong>: 純 PyTorch の密行列実装はタイルベースに比べ桁違いに遅い。</li></ul>
+<p>Taichi 版でもタイル分割なしなので、真の 3DGS の速度比較には使えない点に注意。</p>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>pytest chapters/14_gaussian_splatting/tests/</code> で 11 件のユニットテスト</li><li><code>python chapters/14_gaussian_splatting/pytorch/train.py</code> → <code>outputs/</code> に loss 曲線、</li></ul>
+<p>レンダリング結果、<code>fps.txt</code> が保存される</p>
+<ul><li>投影テスト: world 原点を principal point に正しく落とすか</li><li>スプラット合成テスト: 近い赤 Gaussian が遠い青 Gaussian を覆うこと</li><li>ソート順依存テスト: 深度順を入れ替えると出力が変わる</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/14_gaussian_splatting/loss_curve.png" alt="loss_curve" loading="lazy" /><figcaption>loss_curve.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="render" loading="lazy" /><figcaption>render.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/14_gaussian_splatting/pytorch/demo.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 3D Gaussian Splatting</figcaption><p class="cg-viz-desc">2D ガウシアン楕円のアルファブレンド合成を可視化. 深度ソート順、個別寄与と合成結果の切替、合成式 (T_i·α_i·c_i) の図解パネルを搭載.</p><div class="cg-viz" data-viz="gs_splat" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="gs_splat fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="viz-section" id="optim-progress">
+<h2>最適化の進行を見る</h2>
+<p>3D Gaussian が学習によって球シーンを再構成していく過程を観察してください。初期状態ではランダムに配置されたガウシアンが散らばっていますが、位置・スケール・色・不透明度が最適化され、100 イテレーションごとの densification で適応的にプリミティブ数が増えていきます。</p>
+<div class="cg-viz-wrap">
+  <div class="cg-viz" data-viz="optim_progress" data-chapter="14_gaussian_splatting" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png">  </div>
+</div>
+</section>
+<section class="textbook"><p><em>docs/textbook/14_gaussian_splatting.md は未執筆です. 実装は <code>chapters/14_gaussian_splatting/</code> を参照してください.</em></p></section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第14章-3d-gaussian-splatting-実装ガイド">第14章 3D Gaussian Splatting — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>3D Gaussian Splatting (3DGS) はシーンを大量の 3D ガウシアン関数の集合で表現し、それらを 2D に投影・合成してレンダリングする手法です。NeRF と同じく微分可能レンダリングで学習しますが、MLP を使わず<strong>陽にパラメータ (位置・スケール・回転・不透明度・色)</strong> を持つため、推論が高速です。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は <code>GaussianModel</code> (<code>nn.Module</code>) で全パラメータを管理し、3D → 2D 投影 (ヤコビアン射影) → 前方-後方アルファ合成のパイプラインを実装しています。密度制御 (prune / densify) も含まれます。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>gaussian.py</code></strong> — <code>GaussianModel</code>: パラメータ定義、<code>quaternion_to_rotation</code>, <code>build_covariance_3d</code></li><li><strong><code>projection.py</code></strong> — <code>PinholeCamera</code>, <code>project_gaussians</code>: ヤコビアン行列で 3D 共分散を 2D に射影</li><li><strong><code>splatting.py</code></strong> — <code>rasterize</code>: 深度ソート → 前方-後方のアルファ合成</li><li><strong><code>densification.py</code></strong> ��� <code>prune</code> (低不透明度の除去), <code>densify</code> (クローン / スプリット)</li><li><strong><code>render.py</code></strong> — 統合パイプライン</li><li><strong><code>train.py</code></strong> — <code>TrainConfig</code> と学習ループ</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>3D 共分散から 2D 共分散への射影</strong> (<code>projection.py</code>):</p>
+<pre><code class="lang-python">def project_gaussians(means_w, cov3d, cam):
+    # ヤコビアン: J = [[fx/z, 0, -fx*x/z²], [0, fy/z, -fy*y/z²]]
+    # 2D 共分散: Σ_2d = J @ R @ Σ_3d @ (J @ R)^T
+    cov2d += 0.3 * eye(2)   # 数値安定化</code></pre>
+<p>3D の楕円体が 2D の楕円に射影される過程がヤコビアン行列で記述されます。正則化項 <code>0.3 * I</code> がないと行列が特異になる場合があります。</p>
+<p><strong>前方-後方アルファ合成</strong> (<code>splatting.py</code>):</p>
+<pre><code class="lang-python">def rasterize(uv, cov2d, depth, opacity, color, height, width):
+    order = torch.argsort(depth)           # 深度ソート (近→遠)
+    # マハラノビス距離: m² = (p-μ)^T Σ⁻¹ (p-μ)
+    g = torch.exp(-0.5 * m2.clamp_max(60))  # ガウシアン値
+    alpha = opacity * g
+    # exclusive cumprod: T[i] = Π_{j&lt;i} (1-α_j)
+    weights = T * alpha
+    rgb = (weights.unsqueeze(-1) * color).sum(dim=0)</code></pre>
+<p><strong>パラメータの制約</strong> (<code>gaussian.py</code>):</p>
+<pre><code class="lang-python">class GaussianModel(nn.Module):
+    log_scale: Parameter      # exp() でスケールを正に保証
+    quat: Parameter           # 正規化で単位クォータニオンに
+    logit_opacity: Parameter  # sigmoid() で [0, 1] に制約</code></pre>
+<p>スケール・不透明度を直接最適化すると負になりうるため、<code>log</code> / <code>logit</code> 空間で最適化します。</p>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <strong>推論のみ</strong> を対象とし、画素並列のスプラッティングカーネルを実装しています。学習は PyTorch で行い、学習済みパラメータを Taichi に渡して高速レンダリングします。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>splatting.py</code></strong> — <code>splat_kernel</code>: 1 画素 = 1 スレッド、全ガウシアンをループ</li><li><strong><code>render.py</code></strong> — <code>render_numpy</code>: PyTorch モデルから numpy に変換してカーネル呼び出し</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def splat_kernel(uv, inv_cov2d, opacity, color, depth_order, out):
+    for y, x in ti.ndrange(H, W):
+        T = 1.0
+        for k in range(N):
+            i = depth_order[k]
+            # マハラノビス距離をスカラー計算
+            # alpha = opacity[i] * exp(-0.5 * m2)
+            out[y, x, c] += T * alpha * color[i, c]
+            T *= (1.0 - alpha)</code></pre>
+<p>PyTorch 版の行列演算が、Taichi 版では 2×2 逆行列のスカラー展開になっています。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>PointsRasterizer</code> + <code>AlphaCompositor</code> で点スプライトベースのレンダリングを行います。3D ガウシアンの異方性 (回転・スケール) は近似的にしか表現されません。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>splatting.py</code></strong> — <code>rasterize_points</code>: <code>Pointclouds</code> を作成し <code>PointsRasterizer</code> で描画。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="レンダリング方式">レンダリング方式</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>共分散射影</td><td>ヤコビアン (正確)</td><td>PyTorch 出力を使用</td><td>N/A (等方的点スプライト)</td></tr><tr><td>ソート</td><td><code>torch.argsort</code></td><td>事前ソート済み配列</td><td>内蔵</td></tr><tr><td>合成</td><td>行列演算 (dense N×P)</td><td>画素並列ループ</td><td><code>AlphaCompositor</code></td></tr><tr><td>学習</td><td><code>torch.autograd</code></td><td>推論のみ</td><td>非対応</td></tr></tbody></table>
+<h3 id="スケーラビリティ">スケーラビリティ</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>教材版</td><td>N=200, 64×64</td><td>同規模</td><td>同規模</td></tr><tr><td>実用版</td><td>数万ガウシアン</td><td>高速推論向き</td><td>点スプライトのみ</td></tr><tr><td>ボトルネック</td><td>dense N×(H×W) 行列</td><td>全ガウシアンを画素ごとにスキャン</td><td>異方性なし</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="ガウシアンの初期数-num_gaussians">ガウシアンの初期数 (num_gaussians)</h3>
+<ul><li><strong>少 (50-100)</strong>: 粗い近似。大きなガウシアンでカバー</li><li><strong>中 (200-500)</strong>: 教材の標準。基本的な形状を表現</li><li><strong>多 (1000+)</strong>: 細部まで表現可能。学習時間が長い</li></ul>
+<h3 id="学習率-lr">学習率 (lr)</h3>
+<ul><li><strong>位置</strong>: 1e-3 〜 5e-2。大きすぎるとガウシアンが飛び散る</li><li><strong>log_scale</strong>: 5e-3 〜 5e-2。スケールの変化は緩やかが良い</li><li><strong>色</strong>: 1e-2 〜 5e-2。比較的安定</li></ul>
+<h3 id="不透明度のしきい値-opacity_threshold">不透明度のしきい値 (opacity_threshold)</h3>
+<ul><li><strong>prune 時</strong>: 0.02-0.1。sigmoid(logit) がこの値を下回るガウシアンを削除</li><li><strong>低すぎる</strong>: ゴーストが残る</li><li><strong>高すぎる</strong>: 有用なガウシアンも削除される</li></ul>
+<h3 id="密度制御-densification">密度制御 (densification)</h3>
+<ul><li><strong>grad_threshold</strong>: 1e-3。位置勾配がこれを超えると clone/split の候補</li><li><strong>split_scale_threshold</strong>: 0.05。大きいガウシアンは split、小さいのは clone</li><li><strong>タイミング</strong>: 学習の中盤 (500-5000 iter) で実行</li></ul>
+<h3 id="正則化-共分散の数値安定化">正則化 (共分散の数値安定化)</h3>
+<ul><li><strong>デフォルト</strong>: <code>cov2d += 0.3 * I</code></li><li><strong>効果</strong>: 特異行列を防ぐ。小さすぎるとアーティファクト、大きすぎるとぼける</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>ガウシアン数を増やす</strong> — 最も直接的な品質向上</li><li><strong>密度制御を有効にする</strong> — 勾配が大きい領域にガウシアンを追加</li><li><strong>不透明度の prune を定期的に</strong> — 不要なガウシアンを削除して効率化</li><li><strong>学習率を下げて長く学習</strong> — 後半は lr を 0.1 倍にすると安定</li><li><strong>解像度を上げる</strong> — 64→256 で出力品質が大幅に向上 (ただし学習時間も増加)</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は 3DGS の全パイプライン — ガウシアン表現・ヤコビアン射影・前方-後方合成・密度制御 — を独立モジュールで実装しており、各ステップの数学的な意味を追えます。Taichi 版は画素並列のスプラッティングカーネルで推論の高速化を示しています。PyTorch3D 版は点スプライトベースの近似で「ライブラリの既存機能で 3DGS をどこまで模倣できるか」の限界を示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-14_gaussian_splatting-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-14_gaussian_splatting-1"><span class="role-badge">モジュール</span><span class="tab-filename">densification.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-14_gaussian_splatting-2"><span class="role-badge">モジュール</span><span class="tab-filename">gaussian.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-14_gaussian_splatting-3"><span class="role-badge">モジュール</span><span class="tab-filename">projection.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-14_gaussian_splatting-4"><span class="role-badge">モジュール</span><span class="tab-filename">render.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-14_gaussian_splatting-5"><span class="role-badge">モジュール</span><span class="tab-filename">splatting.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-14_gaussian_splatting-6"><span class="role-badge">モジュール</span><span class="tab-filename">train.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 3D Gaussian Splatting エンドツーエンドデモ.
+
+合成球シーンを 3DGS でフィッティングし、学習曲線と比較画像を ``outputs/`` に書き出す.
+実行コスト: CPU で ~10 秒.
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/demo.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import matplotlib
+import torch
+
+matplotlib.use(&quot;Agg&quot;)
+import matplotlib.pyplot as plt  # noqa: E402
+
+from cg_tutorial.loader import load_chapter_module
+
+_g = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;gaussian&quot;)
+_proj = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;projection&quot;)
+_render_mod = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;render&quot;)
+
+_OUT = Path(__file__).resolve().parents[1] / &quot;outputs&quot;
+
+
+# ---------- カメラ・シーン生成 ----------
+
+
+def orbit_camera(
+    angle: float, y_offset: float, distance: float, image_size: int
+) -&gt; _proj.PinholeCamera:
+    &quot;&quot;&quot;原点を見下ろす軌道カメラを返す (+z forward 規約).&quot;&quot;&quot;
+    eye = torch.tensor(
+        [distance * math.sin(angle), y_offset, distance * math.cos(angle)]
+    )
+    target = torch.zeros(3)
+    up = torch.tensor([0.0, 1.0, 0.0])
+    f = target - eye
+    f = f / torch.linalg.norm(f)
+    r = torch.linalg.cross(up, f)
+    r = r / torch.linalg.norm(r)
+    u = torch.linalg.cross(f, r)
+    R = torch.stack([r, u, f], dim=0)
+    t = -(R @ eye)
+    focal = float(image_size) * 1.2
+    return _proj.PinholeCamera(
+        R=R, t=t, fx=focal, fy=focal,
+        cx=image_size / 2.0, cy=image_size / 2.0,
+        width=image_size, height=image_size,
+    )
+
+
+def render_sphere(cam: _proj.PinholeCamera, radius: float = 0.6) -&gt; torch.Tensor:
+    &quot;&quot;&quot;解析的にシェーディングした球画像 (H, W, 3) を返す.&quot;&quot;&quot;
+    H, W = cam.height, cam.width
+    eye = cam.R.T @ (-cam.t)
+
+    ys = torch.arange(H, dtype=torch.float32) + 0.5
+    xs = torch.arange(W, dtype=torch.float32) + 0.5
+    vv, uu = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    dx = (uu - cam.cx) / cam.fx
+    dy = (vv - cam.cy) / cam.fy
+    dirs_cam = torch.stack([dx, dy, torch.ones_like(dx)], dim=-1)
+    dirs_world = dirs_cam @ cam.R
+    dirs_world = dirs_world / torch.linalg.norm(dirs_world, dim=-1, keepdim=True)
+    origins = eye.expand_as(dirs_world)
+
+    b = (origins * dirs_world).sum(dim=-1)
+    c = (origins * origins).sum(dim=-1) - radius**2
+    disc = b * b - c
+    hit = disc &gt; 0.0
+    t_hit = -b - torch.sqrt(torch.clamp(disc, min=0.0))
+    hit = hit &amp; (t_hit &gt; 0.0)
+
+    p = origins + t_hit.unsqueeze(-1) * dirs_world
+    n = p / (torch.linalg.norm(p, dim=-1, keepdim=True) + 1e-8)
+    light = torch.tensor([0.6, 0.8, 0.5])
+    light = light / torch.linalg.norm(light)
+    diffuse = torch.clamp((n * light).sum(dim=-1), min=0.0)
+    base_color = 0.5 + 0.5 * n
+    shaded = base_color * diffuse.unsqueeze(-1) + 0.1
+
+    bg = torch.ones_like(shaded)
+    img = torch.where(hit.unsqueeze(-1), shaded, bg)
+    return torch.clamp(img, 0.0, 1.0)
+
+
+# ---------- 学習 ----------
+
+
+def _init_on_sphere(
+    num: int, radius: float = 0.6, spread: float = 0.15, seed: int = 0
+) -&gt; _g.GaussianModel:
+    &quot;&quot;&quot;球面付近にガウシアンを初期化.&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(seed)
+    z = torch.rand(num, generator=g) * 2 - 1
+    phi = torch.rand(num, generator=g) * 2 * math.pi
+    r_xy = torch.sqrt(1 - z**2)
+    pos = torch.stack([r_xy * torch.cos(phi), r_xy * torch.sin(phi), z], dim=-1)
+    pos = pos * (radius + (torch.rand(num, 1, generator=g) - 0.5) * spread)
+    log_scale = torch.full((num, 3), -2.5)
+    quat = torch.zeros(num, 4)
+    quat[:, 0] = 1.0
+    logit_opacity = torch.full((num,), 2.0)
+    color = 0.5 + 0.5 * pos / (pos.norm(dim=-1, keepdim=True) + 1e-8)
+    return _g.GaussianModel(pos, log_scale, quat, logit_opacity, color)
+
+
+def train(
+    target: torch.Tensor,
+    cam: _proj.PinholeCamera,
+    num_gaussians: int = 500,
+    num_iters: int = 200,
+    lr: float = 5e-2,
+    seed: int = 0,
+) -&gt; tuple[_g.GaussianModel, list[float]]:
+    torch.manual_seed(seed)
+    model = _init_on_sphere(num_gaussians, seed=seed)
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+
+    losses: list[float] = []
+    for _ in range(num_iters):
+        opt.zero_grad()
+        img = _render_mod.render(model, cam, bg=(1.0, 1.0, 1.0))
+        loss = torch.mean((img - target) ** 2)
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    return model, losses
+
+
+# ---------- メイン ----------
+
+
+def main() -&gt; None:
+    _OUT.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(0)
+
+    image_size = 64
+    cam = orbit_camera(angle=0.5, y_offset=0.3, distance=2.5, image_size=image_size)
+    target = render_sphere(cam)
+
+    model, losses = train(target, cam)
+
+    # 学習曲線
+    fig, ax = plt.subplots(figsize=(4, 3))
+    ax.plot(losses)
+    ax.set_xlabel(&quot;iter&quot;)
+    ax.set_ylabel(&quot;MSE&quot;)
+    ax.set_title(&quot;3DGS training loss&quot;)
+    fig.tight_layout()
+    fig.savefig(_OUT / &quot;loss_curve.png&quot;, dpi=120)
+    plt.close(fig)
+
+    # ターゲット vs 3DGS 比較
+    with torch.no_grad():
+        final = _render_mod.render(model, cam, bg=(1.0, 1.0, 1.0)).clamp(0, 1)
+
+    fig2, axes = plt.subplots(1, 2, figsize=(6, 3))
+    axes[0].imshow(target.numpy())
+    axes[0].set_title(&quot;target&quot;)
+    axes[0].axis(&quot;off&quot;)
+    axes[1].imshow(final.numpy())
+    axes[1].set_title(&quot;3DGS&quot;)
+    axes[1].axis(&quot;off&quot;)
+    fig2.tight_layout()
+    fig2.savefig(_OUT / &quot;render.png&quot;, dpi=120)
+    plt.close(fig2)
+
+    print(f&quot;saved outputs to {_OUT}&quot;)
+    print(f&quot;final loss: {losses[-1]:.4f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/densification.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 密度化 (densification) と剪定 (pruning) — 概念版.
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/densification.py
+
+実 3DGS 実装では視錐台内の勾配蓄積量と 2D 面積から split/clone を判定するが、
+ここでは学習トイモデルとして以下だけを行う:
+
+    - prune   : 不透明度が閾値未満 → 削除
+    - clone   : 位置勾配ノルムが閾値以上 &amp; スケール小 → 同じパラメータで複製
+    - split   : 位置勾配ノルムが閾値以上 &amp; スケール大 → 中心を摂動して 2 つに分割
+
+本関数は新しい GaussianModel を返す (in-place ではない).
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_g = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;gaussian&quot;)
+
+
+def _concat_params(
+    a: _g.GaussianModel, extras: dict[str, torch.Tensor]
+) -&gt; _g.GaussianModel:
+    position = torch.cat([a.position.detach(), extras[&quot;position&quot;]], dim=0)
+    log_scale = torch.cat([a.log_scale.detach(), extras[&quot;log_scale&quot;]], dim=0)
+    quat = torch.cat([a.quat.detach(), extras[&quot;quat&quot;]], dim=0)
+    logit_opacity = torch.cat([a.logit_opacity.detach(), extras[&quot;logit_opacity&quot;]], dim=0)
+    color = torch.cat([a.color.detach(), extras[&quot;color&quot;]], dim=0)
+    return _g.GaussianModel(position, log_scale, quat, logit_opacity, color)
+
+
+def prune(model: _g.GaussianModel, opacity_threshold: float = 0.02) -&gt; _g.GaussianModel:
+    keep = model.opacity().detach() &gt; opacity_threshold
+    if keep.all():
+        return model
+    return _g.GaussianModel(
+        model.position.detach()[keep].clone(),
+        model.log_scale.detach()[keep].clone(),
+        model.quat.detach()[keep].clone(),
+        model.logit_opacity.detach()[keep].clone(),
+        model.color.detach()[keep].clone(),
+    )
+
+
+def densify(
+    model: _g.GaussianModel,
+    grad_norm: torch.Tensor,                 # (N,) 位置勾配ノルム
+    grad_threshold: float = 1e-3,
+    split_scale_threshold: float = 0.05,
+) -&gt; _g.GaussianModel:
+    &quot;&quot;&quot;grad が閾値以上の Gaussian を clone/split する概念実装.&quot;&quot;&quot;
+    scale = torch.exp(model.log_scale.detach()).mean(dim=-1)   # (N,)
+    need = grad_norm &gt; grad_threshold
+    if not need.any():
+        return model
+    is_large = scale &gt; split_scale_threshold
+    clone_mask = need &amp; (~is_large)
+    split_mask = need &amp; is_large
+
+    extras: dict[str, torch.Tensor] = {
+        &quot;position&quot;: torch.empty(0, 3),
+        &quot;log_scale&quot;: torch.empty(0, 3),
+        &quot;quat&quot;: torch.empty(0, 4),
+        &quot;logit_opacity&quot;: torch.empty(0),
+        &quot;color&quot;: torch.empty(0, 3),
+    }
+
+    def _take(mask: torch.Tensor, perturb: float = 0.0) -&gt; dict[str, torch.Tensor]:
+        pos = model.position.detach()[mask].clone()
+        if perturb &gt; 0:
+            pos = pos + torch.randn_like(pos) * perturb
+        return {
+            &quot;position&quot;: pos,
+            &quot;log_scale&quot;: model.log_scale.detach()[mask].clone(),
+            &quot;quat&quot;: model.quat.detach()[mask].clone(),
+            &quot;logit_opacity&quot;: model.logit_opacity.detach()[mask].clone(),
+            &quot;color&quot;: model.color.detach()[mask].clone(),
+        }
+
+    if clone_mask.any():
+        extras = {k: torch.cat([extras[k], v], dim=0) for k, v in _take(clone_mask).items()}
+    if split_mask.any():
+        extras = {k: torch.cat([extras[k], v], dim=0) for k, v in _take(split_mask, perturb=0.02).items()}
+
+    return _concat_params(model, extras)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/gaussian.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 3D Gaussian のデータ構造 (PyTorch 版).
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/gaussian.py
+
+学習可能パラメータ:
+    - position  (N, 3)   : 中心 μ
+    - log_scale (N, 3)   : スケール s  (exp をとって s&gt;0 を担保)
+    - quat      (N, 4)   : 回転 (wxyz) — 正規化して R を得る
+    - logit_opacity (N,) : 不透明度 α = sigmoid(logit)
+    - color     (N, 3)   : RGB (0..1 にクランプ)
+
+3D 共分散は Σ = R S Sᵀ Rᵀ. S = diag(exp(log_scale)).
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+import torch.nn as nn
+
+
+def quaternion_to_rotation(quat: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(N, 4) wxyz クォータニオンを (N, 3, 3) 回転行列に変換.&quot;&quot;&quot;
+    q = quat / quat.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    w, x, y, z = q.unbind(-1)
+    N = q.shape[0]
+    R = torch.empty(N, 3, 3, device=q.device, dtype=q.dtype)
+    R[:, 0, 0] = 1 - 2 * (y * y + z * z)
+    R[:, 0, 1] = 2 * (x * y - w * z)
+    R[:, 0, 2] = 2 * (x * z + w * y)
+    R[:, 1, 0] = 2 * (x * y + w * z)
+    R[:, 1, 1] = 1 - 2 * (x * x + z * z)
+    R[:, 1, 2] = 2 * (y * z - w * x)
+    R[:, 2, 0] = 2 * (x * z - w * y)
+    R[:, 2, 1] = 2 * (y * z + w * x)
+    R[:, 2, 2] = 1 - 2 * (x * x + y * y)
+    return R
+
+
+def build_covariance_3d(log_scale: torch.Tensor, quat: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;Σ = R S Sᵀ Rᵀ, S = diag(exp(log_scale)). 戻り値 (N, 3, 3).&quot;&quot;&quot;
+    s = torch.exp(log_scale)                                  # (N, 3)
+    R = quaternion_to_rotation(quat)                          # (N, 3, 3)
+    S = torch.diag_embed(s)                                   # (N, 3, 3)
+    M = R @ S                                                 # (N, 3, 3)
+    return M @ M.transpose(-1, -2)
+
+
+class GaussianModel(nn.Module):
+    &quot;&quot;&quot;3D Gaussian の集合. nn.Module を継承して optimizer に登録可能にする.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        position: torch.Tensor,
+        log_scale: torch.Tensor,
+        quat: torch.Tensor,
+        logit_opacity: torch.Tensor,
+        color: torch.Tensor,
+    ) -&gt; None:
+        nn.Module.__init__(self)
+        self.position = nn.Parameter(position)
+        self.log_scale = nn.Parameter(log_scale)
+        self.quat = nn.Parameter(quat)
+        self.logit_opacity = nn.Parameter(logit_opacity)
+        self.color = nn.Parameter(color)
+
+    @classmethod
+    def random_init(cls, num: int, bounds: float = 1.0, seed: int = 0) -&gt; GaussianModel:
+        g = torch.Generator().manual_seed(seed)
+        position = (torch.rand(num, 3, generator=g) * 2 - 1) * bounds
+        log_scale = torch.full((num, 3), -2.0)
+        quat = torch.zeros(num, 4)
+        quat[:, 0] = 1.0
+        logit_opacity = torch.full((num,), 0.0)
+        color = torch.rand(num, 3, generator=g)
+        return cls(position, log_scale, quat, logit_opacity, color)
+
+    @property
+    def num_gaussians(self) -&gt; int:
+        return int(self.position.shape[0])
+
+    def opacity(self) -&gt; torch.Tensor:
+        return torch.sigmoid(self.logit_opacity)
+
+    def covariance_3d(self) -&gt; torch.Tensor:
+        return build_covariance_3d(self.log_scale, self.quat)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/projection.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 3D→2D ガウシアン投影 (PyTorch 版).
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/projection.py
+
+透視投影の Jacobian を用いて 3D 共分散を画像平面に写す.
+
+    μ_cam = R_wc μ + t_wc                  # カメラ座標
+    x = fx * μ_cam.x / μ_cam.z + cx        # ピクセル座標 (u)
+    y = fy * μ_cam.y / μ_cam.z + cy        # ピクセル座標 (v)
+    Σ_2d = J W Σ_3d Wᵀ Jᵀ
+        W = カメラ回転 (3, 3)
+        J = [[fx/z,  0,   -fx*x/z²],
+             [0,   fy/z, -fy*y/z²]]
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class PinholeCamera:
+    &quot;&quot;&quot;簡易ピンホールカメラ. 回転 R (3,3), 並進 t (3,), fx/fy/cx/cy.&quot;&quot;&quot;
+
+    R: torch.Tensor
+    t: torch.Tensor
+    fx: float
+    fy: float
+    cx: float
+    cy: float
+    width: int
+    height: int
+
+    def world_to_camera(self, points_w: torch.Tensor) -&gt; torch.Tensor:
+        &quot;&quot;&quot;(N, 3) world → (N, 3) camera.&quot;&quot;&quot;
+        return points_w @ self.R.T + self.t
+
+
+def project_gaussians(
+    means_w: torch.Tensor,     # (N, 3)
+    cov3d: torch.Tensor,       # (N, 3, 3)
+    cam: PinholeCamera,
+) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;3D ガウシアンをスクリーン空間 (u, v, Σ_2d) に投影.
+
+    戻り値:
+        uv    : (N, 2)   ピクセル座標
+        cov2d : (N, 2, 2) 2D 共分散
+        depth : (N,)     z (カメラ座標)
+    &quot;&quot;&quot;
+    means_c = means_w @ cam.R.T + cam.t                       # (N, 3)
+    z = means_c[:, 2].clamp_min(1e-4)
+    u = cam.fx * means_c[:, 0] / z + cam.cx
+    v = cam.fy * means_c[:, 1] / z + cam.cy
+    uv = torch.stack([u, v], dim=-1)                          # (N, 2)
+
+    N = means_w.shape[0]
+    J = torch.zeros(N, 2, 3, device=means_w.device, dtype=means_w.dtype)
+    J[:, 0, 0] = cam.fx / z
+    J[:, 0, 2] = -cam.fx * means_c[:, 0] / (z * z)
+    J[:, 1, 1] = cam.fy / z
+    J[:, 1, 2] = -cam.fy * means_c[:, 1] / (z * z)
+
+    W = cam.R.unsqueeze(0).expand(N, 3, 3)                    # (N, 3, 3)
+    JW = J @ W                                                # (N, 2, 3)
+    cov2d = JW @ cov3d @ JW.transpose(-1, -2)                 # (N, 2, 2)
+    # 数値安定のためちいさな対角レギュラライザを加える
+    eye = torch.eye(2, device=cov2d.device, dtype=cov2d.dtype)
+    cov2d = cov2d + 0.3 * eye
+    return uv, cov2d, means_c[:, 2]</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: レンダラ統合 (PyTorch 版).
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/render.py
+
+GaussianModel + カメラ → 画像 (H, W, 3) を作るフロントエンド.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_g = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;gaussian&quot;)
+_proj = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;projection&quot;)
+_spl = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;splatting&quot;)
+
+
+def render(
+    model: _g.GaussianModel,
+    cam: _proj.PinholeCamera,
+    bg: tuple[float, float, float] = (0.0, 0.0, 0.0),
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H, W, 3) を返す. autograd を通す.&quot;&quot;&quot;
+    cov3d = model.covariance_3d()
+    uv, cov2d, depth = _proj.project_gaussians(model.position, cov3d, cam)
+    color = model.color.clamp(0.0, 1.0)
+    return _spl.rasterize(
+        uv, cov2d, depth, model.opacity(), color, cam.height, cam.width, bg=bg
+    )</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/14_gaussian_splatting/taichi/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 3DGS レンダラ (Taichi 版).
+
+完全なコード: chapters/14_gaussian_splatting/taichi/render.py
+
+PyTorch 版と同じ projection を使って 3D Gaussian をスクリーンに落とし,
+Taichi カーネルでラスタライズする橋渡しモジュール.
+&quot;&quot;&quot;
+import numpy as np
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_g = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;gaussian&quot;)
+_proj = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;projection&quot;)
+_ti_spl = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;taichi&quot;, &quot;splatting&quot;)
+
+
+def render_numpy(model, cam) -&gt; np.ndarray:
+    &quot;&quot;&quot;GaussianModel と PinholeCamera を受け取り numpy 画像を返す (推論のみ).&quot;&quot;&quot;
+    with torch.no_grad():
+        cov3d = model.covariance_3d()
+        uv, cov2d, depth = _proj.project_gaussians(model.position, cov3d, cam)
+    return _ti_spl.rasterize_numpy(
+        uv.cpu().numpy(),
+        cov2d.cpu().numpy(),
+        depth.cpu().numpy(),
+        model.opacity().detach().cpu().numpy(),
+        model.color.detach().clamp(0, 1).cpu().numpy(),
+        cam.height,
+        cam.width,
+    )</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/splatting.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: スプラッティング (PyTorch 版).
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/splatting.py
+
+手順:
+    1. 深度順にソート (近 → 遠)
+    2. 画素ごとに各 Gaussian の 2D PDF を評価  g(p) = exp(-0.5 (p-μ)ᵀ Σ⁻¹ (p-μ))
+    3. α_i = opacity_i * g_i(p) として front-to-back アルファコンポジット
+
+純 PyTorch なので、タイル分割ではなく (G, H*W) の密な重み行列で計算する.
+学習用の小規模デモ向けの素朴な実装.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def _pixel_grid(height: int, width: int, device: torch.device) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H*W, 2) ピクセル中心座標. 原点は左上, 軸は (u, v).&quot;&quot;&quot;
+    ys = torch.arange(height, device=device, dtype=torch.float32) + 0.5
+    xs = torch.arange(width, device=device, dtype=torch.float32) + 0.5
+    vv, uu = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    return torch.stack([uu.reshape(-1), vv.reshape(-1)], dim=-1)
+
+
+def rasterize(
+    uv: torch.Tensor,          # (N, 2)
+    cov2d: torch.Tensor,       # (N, 2, 2)
+    depth: torch.Tensor,       # (N,)
+    opacity: torch.Tensor,     # (N,)
+    color: torch.Tensor,       # (N, 3)
+    height: int,
+    width: int,
+    bg: tuple[float, float, float] = (0.0, 0.0, 0.0),
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H, W, 3) 画像を返す. 深度でソートして front-to-back 合成.&quot;&quot;&quot;
+    device = uv.device
+    # 可視な (z&gt;0) のみ
+    mask = depth &gt; 0
+    uv = uv[mask]
+    cov2d = cov2d[mask]
+    depth = depth[mask]
+    opacity = opacity[mask]
+    color = color[mask]
+    if uv.shape[0] == 0:
+        return torch.tensor(bg, device=device).expand(height, width, 3).clone()
+
+    order = torch.argsort(depth)
+    uv = uv[order]
+    cov2d = cov2d[order]
+    opacity = opacity[order]
+    color = color[order]
+
+    # 逆共分散 (G, 2, 2)
+    inv_cov = torch.linalg.inv(cov2d)
+
+    grid = _pixel_grid(height, width, device)                 # (P, 2)
+    # diff: (G, P, 2)
+    diff = grid.unsqueeze(0) - uv.unsqueeze(1)
+    # mahalanobis² = diff · (Σ⁻¹ diff)
+    tmp = torch.einsum(&quot;gij,gpj-&gt;gpi&quot;, inv_cov, diff)
+    m2 = (diff * tmp).sum(-1)                                 # (G, P)
+    # 数値安定のため大きすぎる値はクリップ
+    g = torch.exp(-0.5 * m2.clamp_max(60.0))                  # (G, P)
+
+    alpha = (opacity.unsqueeze(-1) * g).clamp(0.0, 0.999)     # (G, P)
+    # front-to-back: T_i = Π_{j&lt;i}(1-α_j)
+    one_minus = 1.0 - alpha
+    # exclusive cumprod
+    cp = torch.cumprod(one_minus, dim=0)
+    T = torch.ones_like(cp)
+    T[1:] = cp[:-1]
+    weights = T * alpha                                       # (G, P)
+
+    rgb = torch.einsum(&quot;gp,gc-&gt;pc&quot;, weights, color)           # (P, 3)
+    remainder = 1.0 - weights.sum(dim=0, keepdim=True).T      # (P, 1)
+    bg_t = torch.tensor(bg, device=device, dtype=rgb.dtype)
+    rgb = rgb + remainder * bg_t
+
+    return rgb.reshape(height, width, 3)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/14_gaussian_splatting/taichi/splatting.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 3DGS スプラッティング (Taichi 版).
+
+完全なコード: chapters/14_gaussian_splatting/taichi/splatting.py
+
+PyTorch 版と同じ数式を 1 スレッド 1 画素の粒度で Taichi カーネル化.
+入力は事前に深度でソート済みを仮定する (PyTorch 側で sort).
+&quot;&quot;&quot;
+# NOTE: taichi 1.6 では `from __future__ import annotations` と併用すると
+# カーネル引数注釈が文字列になり失敗するため使用しない.
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def splat_kernel(
+    uv: ti.types.ndarray(dtype=ti.f32, ndim=2),         # (G, 2)
+    inv_cov: ti.types.ndarray(dtype=ti.f32, ndim=3),    # (G, 2, 2)
+    opacity: ti.types.ndarray(dtype=ti.f32, ndim=1),    # (G,)
+    color: ti.types.ndarray(dtype=ti.f32, ndim=2),      # (G, 3)
+    out_rgb: ti.types.ndarray(dtype=ti.f32, ndim=3),    # (H, W, 3)
+    height: ti.i32,
+    width: ti.i32,
+    num: ti.i32,
+):
+    for y, x in ti.ndrange(height, width):
+        T = 1.0
+        r = 0.0
+        gr = 0.0
+        b = 0.0
+        for i in range(num):
+            du = (x + 0.5) - uv[i, 0]
+            dv = (y + 0.5) - uv[i, 1]
+            m = (
+                inv_cov[i, 0, 0] * du * du
+                + (inv_cov[i, 0, 1] + inv_cov[i, 1, 0]) * du * dv
+                + inv_cov[i, 1, 1] * dv * dv
+            )
+            if m &lt; 60.0:
+                g = ti.exp(-0.5 * m)
+                a = opacity[i] * g
+                if a &gt; 0.999:
+                    a = 0.999
+                w = T * a
+                r += w * color[i, 0]
+                gr += w * color[i, 1]
+                b += w * color[i, 2]
+                T *= 1.0 - a
+                if T &lt; 1e-4:
+                    break
+        out_rgb[y, x, 0] = r
+        out_rgb[y, x, 1] = gr
+        out_rgb[y, x, 2] = b
+
+
+def rasterize_numpy(
+    uv: np.ndarray,
+    cov2d: np.ndarray,
+    depth: np.ndarray,
+    opacity: np.ndarray,
+    color: np.ndarray,
+    height: int,
+    width: int,
+) -&gt; np.ndarray:
+    &quot;&quot;&quot;Taichi カーネルで画像を作る. PyTorch 版と同様の入出力仕様.&quot;&quot;&quot;
+    mask = depth &gt; 0
+    uv = uv[mask].astype(np.float32)
+    cov2d = cov2d[mask].astype(np.float32)
+    depth = depth[mask].astype(np.float32)
+    opacity = opacity[mask].astype(np.float32)
+    color = color[mask].astype(np.float32)
+    if uv.shape[0] == 0:
+        return np.zeros((height, width, 3), dtype=np.float32)
+
+    order = np.argsort(depth)
+    uv = np.ascontiguousarray(uv[order])
+    cov2d = np.ascontiguousarray(cov2d[order])
+    opacity = np.ascontiguousarray(opacity[order])
+    color = np.ascontiguousarray(color[order])
+    inv_cov = np.linalg.inv(cov2d).astype(np.float32)
+    inv_cov = np.ascontiguousarray(inv_cov)
+
+    out = np.zeros((height, width, 3), dtype=np.float32)
+    splat_kernel(uv, inv_cov, opacity, color, out, height, width, uv.shape[0])
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/14_gaussian_splatting/pytorch3d/splatting.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 3DGS の PyTorch3D 類似実装.
+
+完全なコード: chapters/14_gaussian_splatting/pytorch3d/splatting.py
+
+PyTorch3D 自体は 3D Gaussian Splatting をネイティブ実装していない.
+ここでは代わりに PyTorch3D の点群ラスタライザ (`PointsRasterizer`) を使い、
+各 Gaussian を 3D 点 + 半径付きスプライトとして描画する最小ラッパを示す.
+真の 3DGS (異方性共分散 + Jacobian 投影) とは異なる点に注意.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def rasterize_points(
+    positions: torch.Tensor,       # (N, 3) world
+    colors: torch.Tensor,          # (N, 3)
+    image_size: int,
+    radius: float = 0.03,
+    points_per_pixel: int = 8,
+    R: torch.Tensor | None = None,
+    T: torch.Tensor | None = None,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H, W, 3) を返す. pytorch3d が未インストールなら ImportError.&quot;&quot;&quot;
+    from pytorch3d.renderer import (
+        AlphaCompositor,
+        PerspectiveCameras,
+        PointsRasterizationSettings,
+        PointsRasterizer,
+        PointsRenderer,
+    )
+    from pytorch3d.structures import Pointclouds
+
+    device = positions.device
+    if R is None:
+        R = torch.eye(3, device=device).unsqueeze(0)
+    if T is None:
+        T = torch.tensor([[0.0, 0.0, 3.0]], device=device)
+
+    cams = PerspectiveCameras(R=R, T=T, device=device)
+    settings = PointsRasterizationSettings(
+        image_size=image_size,
+        radius=radius,
+        points_per_pixel=points_per_pixel,
+    )
+    rasterizer = PointsRasterizer(cameras=cams, raster_settings=settings)
+    renderer = PointsRenderer(rasterizer=rasterizer, compositor=AlphaCompositor())
+    pcl = Pointclouds(points=[positions], features=[colors])
+    img = renderer(pcl)                       # (1, H, W, 3)
+    return img[0]</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-14_gaussian_splatting-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/14_gaussian_splatting/pytorch/train.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第14章: 単一画像オーバーフィッティング学習ループ (PyTorch 版).
+
+完全なコード: chapters/14_gaussian_splatting/pytorch/train.py
+
+小規模スモークテスト:
+    - 200 個の Gaussian をランダム初期化
+    - 64x64 合成ターゲット画像 (2D カラーグラデーション) にフィット
+    - 80 イテレーションで loss が単調に減ることを確認
+
+本スクリプトを `python -m ...` で直接呼ぶと outputs/ にロス曲線・レンダリング・
+FPS ログを保存する.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_g = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;gaussian&quot;)
+_proj = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;projection&quot;)
+_render = load_chapter_module(&quot;14_gaussian_splatting&quot;, &quot;pytorch&quot;, &quot;render&quot;)
+
+
+@dataclass
+class TrainConfig:
+    num_gaussians: int = 200
+    num_iters: int = 100
+    image_size: int = 64
+    lr: float = 5e-2
+    seed: int = 0
+
+
+def make_target_image(size: int) -&gt; torch.Tensor:
+    &quot;&quot;&quot;シンプルな水平/垂直グラデーション画像を (H, W, 3) で返す.&quot;&quot;&quot;
+    ys = torch.linspace(0, 1, size).unsqueeze(-1).expand(size, size)
+    xs = torch.linspace(0, 1, size).unsqueeze(0).expand(size, size)
+    r = xs
+    g = ys
+    b = 1.0 - xs
+    return torch.stack([r, g, b], dim=-1)
+
+
+def default_camera(size: int) -&gt; _proj.PinholeCamera:
+    &quot;&quot;&quot;像面 `size x size` で z=3 から原点を見るカメラ.&quot;&quot;&quot;
+    R = torch.eye(3)
+    t = torch.tensor([0.0, 0.0, 3.0])
+    f = float(size)                          # fov ≈ 2 atan(size/(2f)) ≈ 53°
+    return _proj.PinholeCamera(
+        R=R, t=t, fx=f, fy=f, cx=size / 2.0, cy=size / 2.0, width=size, height=size
+    )
+
+
+def train(cfg: TrainConfig | None = None) -&gt; dict[str, object]:
+    cfg = cfg or TrainConfig()
+    torch.manual_seed(cfg.seed)
+    model = _g.GaussianModel.random_init(cfg.num_gaussians, bounds=0.6, seed=cfg.seed)
+    cam = default_camera(cfg.image_size)
+    target = make_target_image(cfg.image_size)
+
+    opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+    losses: list[float] = []
+    t0 = time.time()
+    for _ in range(cfg.num_iters):
+        opt.zero_grad()
+        img = _render.render(model, cam)
+        loss = torch.mean((img - target) ** 2)
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    elapsed = time.time() - t0
+    fps = cfg.num_iters / max(elapsed, 1e-6)
+
+    with torch.no_grad():
+        final = _render.render(model, cam).clamp(0, 1)
+
+    return {
+        &quot;losses&quot;: losses,
+        &quot;final_image&quot;: final,
+        &quot;target&quot;: target,
+        &quot;fps&quot;: fps,
+        &quot;elapsed&quot;: elapsed,
+    }
+
+
+def _save_outputs(result: dict[str, object]) -&gt; None:
+    out = Path(__file__).resolve().parents[1] / &quot;outputs&quot;
+    out.mkdir(exist_ok=True)
+    try:
+        import matplotlib
+        matplotlib.use(&quot;Agg&quot;)
+        import matplotlib.pyplot as plt
+    except Exception:
+        return
+
+    losses = result[&quot;losses&quot;]
+    fps = float(result[&quot;fps&quot;])  # type: ignore[arg-type]
+
+    fig, ax = plt.subplots(figsize=(4, 3))
+    ax.plot(losses)
+    ax.set_xlabel(&quot;iter&quot;)
+    ax.set_ylabel(&quot;MSE&quot;)
+    ax.set_title(&quot;3DGS overfit loss&quot;)
+    fig.tight_layout()
+    fig.savefig(out / &quot;loss_curve.png&quot;, dpi=120)
+    plt.close(fig)
+
+    img = result[&quot;final_image&quot;].cpu().numpy()    # type: ignore[union-attr]
+    target = result[&quot;target&quot;].cpu().numpy()      # type: ignore[union-attr]
+    fig, axes = plt.subplots(1, 2, figsize=(6, 3))
+    axes[0].imshow(target)
+    axes[0].set_title(&quot;target&quot;)
+    axes[0].axis(&quot;off&quot;)
+    axes[1].imshow(img)
+    axes[1].set_title(&quot;3DGS&quot;)
+    axes[1].axis(&quot;off&quot;)
+    fig.tight_layout()
+    fig.savefig(out / &quot;render.png&quot;, dpi=120)
+    plt.close(fig)
+
+    (out / &quot;fps.txt&quot;).write_text(
+        f&quot;iters={len(losses)} elapsed={float(result[&#x27;elapsed&#x27;]):.3f}s fps={fps:.2f}\n&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    res = train()
+    _save_outputs(res)
+    print(f&quot;final loss = {res[&#x27;losses&#x27;][-1]:.4f}, fps = {float(res[&#x27;fps&#x27;]):.2f}&quot;)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./13_nerf.html">← 第13章 NeRF</a>
+<a class="next" href="../curriculum.html">カリキュラムへ戻る →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

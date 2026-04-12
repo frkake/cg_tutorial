@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第01章 数学・幾何の基礎 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="01_math_basics">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#11-なぜ-cg-に数学が必要なのか">1.1 なぜ CG に数学が必要なのか</a></li><li class="lv2"><a href="#12-点とベクトル-同じ3-つの数の別の読み方">1.2 点とベクトル — 同じ「3 つの数」の別の読み方</a></li><li class="lv3"><a href="#長さ-ノルム">長さ (ノルム)</a></li><li class="lv2"><a href="#13-内積-どれくらい同じ向きかを-1-つの数にする">1.3 内積 — 「どれくらい同じ向きか」を 1 つの数にする</a></li><li class="lv3"><a href="#cg-ではどこで使うのか">CG ではどこで使うのか</a></li><li class="lv2"><a href="#14-外積-2-本の矢印から直交する-3-本目を作る">1.4 外積 — 「2 本の矢印から直交する 3 本目を作る」</a></li><li class="lv3"><a href="#なぜ-cg-で重要か-三角形の法線">なぜ CG で重要か: 三角形の法線</a></li><li class="lv2"><a href="#15-行列とはベクトルを変換する機械">1.5 行列とは「ベクトルを変換する機械」</a></li><li class="lv3"><a href="#行列の掛け算の順序は交換できない">行列の掛け算の順序は交換できない</a></li><li class="lv2"><a href="#16-基本の変換-拡大縮小回転平行移動">1.6 基本の変換 — 拡大縮小・回転・平行移動</a></li><li class="lv3"><a href="#スケール-scale">スケール (Scale)</a></li><li class="lv3"><a href="#回転-rotate">回転 (Rotate)</a></li><li class="lv3"><a href="#平行移動-translate">平行移動 (Translate)</a></li><li class="lv2"><a href="#17-同次座標-3d-点を4-つめの-1で水増しする">1.7 同次座標 — 3D 点を「4 つめの 1」で水増しする</a></li><li class="lv3"><a href="#方向ベクトル-xyz0-の振る舞い">方向ベクトル $(x,y,z,0)$ の振る舞い</a></li><li class="lv2"><a href="#18-変換の合成-拡大してから回してから動かす">1.8 変換の合成 — 「拡大してから回してから動かす」</a></li><li class="lv3"><a href="#逆変換">逆変換</a></li><li class="lv2"><a href="#19-少しだけ先を覗く-視点変換と射影">1.9 少しだけ先を覗く: 視点変換と射影</a></li><li class="lv2"><a href="#110-回転のもう-1-つの表し方-クォータニオン">1.10 回転のもう 1 つの表し方: クォータニオン</a></li><li class="lv3"><a href="#問題-1-ジンバルロック">問題 1: ジンバルロック</a></li><li class="lv3"><a href="#問題-2-補間が自然にできない">問題 2: 補間が自然にできない</a></li><li class="lv3"><a href="#軸と角度から作る">軸と角度から作る</a></li><li class="lv3"><a href="#合成と補間">合成と補間</a></li><li class="lv2"><a href="#111-まとめ-つまずきポイント一覧">1.11 まとめ: つまずきポイント一覧</a></li><li class="lv2"><a href="#112-実装への対応">1.12 実装への対応</a></li><li class="lv3"><a href="#手を動かして確認する">手を動かして確認する</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv2"><a href="#113-演習">1.13 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#ベクトル正規化">ベクトル正規化</a></li><li class="lv3"><a href="#変換行列の合成">変換行列の合成</a></li><li class="lv3"><a href="#正規化のイプシロン-eps">正規化のイプシロン (eps)</a></li><li class="lv3"><a href="#変換の合成順序">変換の合成順序</a></li><li class="lv3"><a href="#demopy-でより見やすい結果を得るには">demo.py でより見やすい結果を得るには</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">基礎</a><span>/</span>第01章 数学・幾何の基礎</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第01章-数学幾何の基礎">第01章 数学・幾何の基礎</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>CG レンダリングで使う幾何処理は、ほぼ全てがベクトル・行列・変換の組み合わせです。本章では、後の全章で前提となる数学的ツールキットを<strong>最小限・正確に</strong>揃えます。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<ul><li><strong>ベクトル</strong>: 位置・方向・法線を 3 次元ベクトルで扱う。内積は「平行度」、外積は「直交する方向」。</li><li><strong>同次座標</strong>: 3D 点を 4D (x,y,z,1) として扱うことで、平行移動まで含めた変換を単一の 4×4 行列で表せる。</li><li><strong>変換の合成</strong>: 行列の乗算順序は左から適用される <code>M = T · R · S</code>。右掛け/左掛けの混乱に注意。</li><li><strong>クォータニオン</strong>: ジンバルロック回避と滑らかな補間 (slerp) のため、回転はクォータニオンで持つのが定石。</li></ul>
+<h2 id="数式処理手順の要点">数式・処理手順の要点</h2>
+<h3 id="基本演算">基本演算</h3>
+<ul><li>内積: $\mathbf{a}\cdot\mathbf{b} = \sum_i a_i b_i$</li><li>外積: $\mathbf{a}\times\mathbf{b} = (a_y b_z - a_z b_y,\ a_z b_x - a_x b_z,\ a_x b_y - a_y b_x)$</li><li>正規化: $\hat{\mathbf{v}} = \mathbf{v}/\|\mathbf{v}\|$</li><li>三角形法線: $\mathbf{n} = \widehat{(v_1-v_0)\times(v_2-v_0)}$</li></ul>
+<h3 id="変換行列-44-同次座標">変換行列 (4×4, 同次座標)</h3>
+<ul><li>平行移動 $T(\mathbf{t})$: 単位行列の最終列に $(t_x,t_y,t_z,1)^\top$</li><li>スケール $S(s_x,s_y,s_z)$: 対角成分</li><li>回転 $R_x(\theta), R_y(\theta), R_z(\theta)$: 標準形</li><li>合成: $M = T\,R\,S$ (オブジェクトを拡大→回転→平行移動の順に効く)</li></ul>
+<h3 id="クォータニオン">クォータニオン</h3>
+<ul><li>単位クォータニオン $q = (w, x, y, z),\ \|q\|=1$</li><li>軸角度から: $q = (\cos(\theta/2),\ \sin(\theta/2)\hat{\mathbf{a}})$</li><li>合成回転: $q_1 \otimes q_2$</li><li>slerp: $q(t) = \frac{\sin((1-t)\Omega)}{\sin\Omega}q_0 + \frac{\sin(t\Omega)}{\sin\Omega}q_1$</li></ul>
+<h2 id="擬似コード">擬似コード</h2>
+<pre><code class="lang-text">def translate(t): return [[1,0,0,tx],[0,1,0,ty],[0,0,1,tz],[0,0,0,1]]
+def rotate_y(theta):
+    c, s = cos(theta), sin(theta)
+    return [[c,0,s,0],[0,1,0,0],[-s,0,c,0],[0,0,0,1]]
+def apply(M, p):
+    p4 = [p.x, p.y, p.z, 1]
+    return (M @ p4)[:3]</code></pre>
+<h2 id="実装への対応関係">実装への対応関係</h2>
+<table><thead><tr><th>概念</th><th>完全なコードの場所</th><th>関数</th></tr></thead><tbody><tr><td>内積・外積・正規化</td><td><code>chapters/01_math_basics/pytorch/vectors.py</code></td><td><code>dot</code>, <code>cross</code>, <code>normalize</code>, <code>face_normal</code></td></tr><tr><td>平行移動 / 回転 / スケール</td><td><code>chapters/01_math_basics/pytorch/transforms.py</code></td><td><code>translate</code>, <code>rotate_x/y/z</code>, <code>scale</code>, <code>compose</code></td></tr><tr><td>クォータニオン</td><td><code>chapters/01_math_basics/pytorch/quaternions.py</code></td><td><code>from_axis_angle</code>, <code>quat_to_mat</code>, <code>slerp</code></td></tr><tr><td>Taichi カーネル版</td><td><code>chapters/01_math_basics/taichi/vectors.py</code></td><td><code>@ti.kernel</code></td></tr><tr><td>PyTorch3D 版</td><td><code>chapters/01_math_basics/pytorch3d/transforms.py</code></td><td><code>Transform3d</code> wrapper</td></tr></tbody></table>
+<h2 id="重要なデータ構造テンソル形状">重要なデータ構造・テンソル形状</h2>
+<ul><li>ベクトル: <code>(..., 3)</code> torch.float32</li><li>行列: <code>(4, 4)</code> または <code>(B, 4, 4)</code> — 先頭にバッチ次元</li><li>点群: <code>(N, 3)</code></li><li>クォータニオン: <code>(..., 4)</code> で <code>(w, x, y, z)</code> 順</li></ul>
+<h2 id="典型的なバグつまずきどころ">典型的なバグ・つまずきどころ</h2>
+<ul><li><strong>行列乗算順</strong>: <code>A @ B</code> と <code>B @ A</code> は別。右から列ベクトルを掛ける慣習を徹底する。</li><li><strong>クォータニオンの順</strong>: <code>(w, x, y, z)</code> か <code>(x, y, z, w)</code> か、ライブラリで異なる。本リポジトリは <code>(w, x, y, z)</code>。</li><li><strong>次元不一致</strong>: <code>normalize</code> で 0 ベクトルを入れると NaN。<code>torch.clamp_min(norm, 1e-8)</code> で防ぐ。</li><li><strong>度 vs ラジアン</strong>: 全て<strong>ラジアン</strong>に統一。度を使う場合は <code>math.radians</code> で明示変換。</li></ul>
+<h2 id="出力画像による確認方法">出力画像による確認方法</h2>
+<ul><li><code>chapters/01_math_basics/outputs/transforms_grid.png</code> にキューブの 6 通りの変換結果を並べた画像を出力。正しく実装できていれば、各キューブが期待位置に配置されます。</li><li><code>uv run python chapters/01_math_basics/pytorch/demo.py</code> で生成。</li></ul>
+<h2 id="3-系統の対応">3 系統の対応</h2>
+<ul><li>PyTorch: テンソル演算で行列を直接組み立てる</li><li>Taichi: <code>@ti.kernel</code> 内で行ごとにマトリクスを書き下す (カーネル感覚)</li><li>PyTorch3D: <code>pytorch3d.transforms.Transform3d</code> API を使い、合成・逆・適用が Fluent に書ける</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="transforms_demo" loading="lazy" /><figcaption>transforms_demo.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/01_math_basics/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → transforms.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 回転・スケール行列</figcaption><p class="cg-viz-desc">スライダーで回転角とスケールを変え、単位立方体がリアルタイムで変形する様子を確認できます. WebGPU 非対応環境では生成済みの PNG を表示します.</p><div class="cg-viz" data-viz="transform" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="transform fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第1章-数学幾何の基礎-cg-の世界の座標を手に入れる">第1章 数学・幾何の基礎 — CG の「世界の座標」を手に入れる</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>3D 空間上の点・方向・回転を、プログラムで扱える「数」として表現できるようになる。</li><li>「平行移動・回転・拡大縮小」を単一の 4×4 行列にまとめる理由と仕組みを説明できる。</li><li>回転をクォータニオンで持つ理由を、ジンバルロックと補間の観点から語れる。</li></ul>
+<p><strong>前提知識</strong>: 高校数学の三角関数とベクトル表記。行列は本章でゼロから説明します。</p></blockquote>
+<hr />
+<h2 id="11-なぜ-cg-に数学が必要なのか">1.1 なぜ CG に数学が必要なのか</h2>
+<p>コンピュータグラフィックス (CG) で画面に立方体を描くとき、コンピュータの中で起きていることは要するにこれです:</p>
+<ol><li>立方体の 8 つの頂点が「ワールドのどこにあるか」を数で持つ。</li><li>カメラが「どこから・どの向きで」見ているかを数で持つ。</li><li>頂点をカメラ視点に「座標変換」して、画面の画素 (ピクセル) に対応づける。</li><li>光がどう当たっているかを計算して色を決める。</li></ol>
+<p>ここで登場する「位置」「向き」「変換」「光の方向」は、すべて<strong>ベクトルと行列</strong>で表されます。ベクトルと行列を自在に使えるようになることは、CG のどの技法(ラスタライズ、レイトレーシング、NeRF、Gaussian Splatting)を学ぶ上でも絶対に必要な土台です。</p>
+<p>本章では、その土台を<strong>最小限・正確に</strong>揃えます。飛ばし読みせず、式と一緒に「どの場面でこれを使うのか」を必ず意識しながら読み進めてください。</p>
+<hr />
+<h2 id="12-点とベクトル-同じ3-つの数の別の読み方">1.2 点とベクトル — 同じ「3 つの数」の別の読み方</h2>
+<p>3D 空間の点 $P$ は、3 つの実数 $(x, y, z)$ で表せます。これは中学で習った 2D のグラフの自然な拡張です。</p>
+<pre><code>       y
+       |
+       |    • P = (2, 3, 1)
+       |
+       +------- x
+      /
+     z</code></pre>
+<p>CG では<strong>位置</strong>と<strong>方向</strong>の両方が (x, y, z) の 3 つ組で表されます。見た目は同じですが、意味はまったく違います:</p>
+<ul><li><strong>位置ベクトル</strong> (point): 「ワールドのこの場所」を指す。原点 $(0,0,0)$ を基準にした点のアドレス。</li><li><strong>方向ベクトル</strong> (vector): 「こっちに向かって、この長さ分」という矢印。始点を持たない、平行移動しても同じ矢印。</li></ul>
+<p>なぜ区別が重要か? たとえば<strong>平行移動</strong>を考えたとき、位置は動かすべきですが、方向(「北向き」は立方体を横に動かしても「北向き」のまま)は動かしてはいけません。CG ライブラリの多くは、この 2 つを区別するために<strong>同次座標</strong>という仕掛けを使います(1.7 節で再登場します)。</p>
+<h3 id="長さ-ノルム">長さ (ノルム)</h3>
+<p>ベクトル $\mathbf{v} = (v_x, v_y, v_z)$ の長さは、ピタゴラスの定理から:</p>
+<p>$$\|\mathbf{v}\| = \sqrt{v_x^2 + v_y^2 + v_z^2}$$</p>
+<p>長さが 1 のベクトルを<strong>単位ベクトル</strong>と呼び、「向きだけに関心がある」場面で使います。任意のベクトルを単位ベクトルにする操作が<strong>正規化</strong> (normalize):</p>
+<p>$$\hat{\mathbf{v}} = \frac{\mathbf{v}}{\|\mathbf{v}\|}$$</p>
+<blockquote><p><strong>つまずきポイント</strong>: $\mathbf{v} = (0,0,0)$ を正規化しようとするとゼロ除算で NaN が出ます。実装では必ず分母を <code>max(norm, 1e-8)</code> のように下限で守ります。</p></blockquote>
+<hr />
+<h2 id="13-内積-どれくらい同じ向きかを-1-つの数にする">1.3 内積 — 「どれくらい同じ向きか」を 1 つの数にする</h2>
+<p>2 つのベクトル $\mathbf{a}, \mathbf{b}$ の<strong>内積</strong> (dot product) は:</p>
+<p>$$\mathbf{a} \cdot \mathbf{b} = a_x b_x + a_y b_y + a_z b_z$$</p>
+<p>これは、次の幾何的な等式と一致します:</p>
+<p>$$\mathbf{a} \cdot \mathbf{b} = \|\mathbf{a}\|\,\|\mathbf{b}\|\cos\theta$$</p>
+<p>$\theta$ は 2 つのベクトルがなす角です。ここから<strong>内積は「向きの揃い具合」を測る数</strong>だと読めます:</p>
+<table><thead><tr><th>内積の符号</th><th>2 つのベクトルの関係</th></tr></thead><tbody><tr><td>正</td><td>同じ方を向いている(鋭角)</td></tr><tr><td>0</td><td>直交している</td></tr><tr><td>負</td><td>反対を向いている(鈍角)</td></tr></tbody></table>
+<h3 id="cg-ではどこで使うのか">CG ではどこで使うのか</h3>
+<ul><li><strong>ランバート反射</strong> (拡散光): 面の法線 $\mathbf{n}$ と光の方向 $\mathbf{l}$ の内積 $\max(0, \mathbf{n}\cdot\mathbf{l})$ が、その面の明るさになる。内積が 0 以下なら「光が裏から当たっている」ので真っ暗。</li><li><strong>背面カリング</strong>: カメラから見て裏を向いている三角形は描画しない。面法線とカメラ視線方向の内積で判定する。</li><li><strong>射影</strong>: あるベクトルを別のベクトルの方向に「影として落とす」計算。</li></ul>
+<p>単位ベクトル同士の内積はちょうど $\cos\theta$ そのものです。<strong>コードで「なす角を知りたい」と思ったら、まず内積</strong>だと覚えてください。</p>
+<hr />
+<h2 id="14-外積-2-本の矢印から直交する-3-本目を作る">1.4 外積 — 「2 本の矢印から直交する 3 本目を作る」</h2>
+<p>外積 (cross product) は、2 つのベクトル $\mathbf{a}, \mathbf{b}$ から<strong>両方に直交する</strong>新しいベクトルを作ります:</p>
+<p>$$\mathbf{a} \times \mathbf{b} = (a_y b_z - a_z b_y,\ a_z b_x - a_x b_z,\ a_x b_y - a_y b_x)$$</p>
+<p>記号的に覚えにくいので、初学者はまず<strong>「右手の法則」</strong>というイメージから入りましょう。右手の人差し指を $\mathbf{a}$ の方向、中指を $\mathbf{b}$ の方向に向けると、親指が $\mathbf{a}\times\mathbf{b}$ の方向を指します。</p>
+<pre><code>       a × b (親指: 上)
+        ↑
+        |
+        +---&gt; b  (中指)
+       /
+      ↙ a  (人差し指)</code></pre>
+<h3 id="なぜ-cg-で重要か-三角形の法線">なぜ CG で重要か: 三角形の法線</h3>
+<p>三角形の頂点を $\mathbf{v}_0, \mathbf{v}_1, \mathbf{v}_2$ とすると、辺 $\mathbf{e}_1 = \mathbf{v}_1 - \mathbf{v}_0$ と $\mathbf{e}_2 = \mathbf{v}_2 - \mathbf{v}_0$ は三角形の面の中にあります。その外積は、面に対して垂直(=面の法線)です:</p>
+<p>$$\mathbf{n} = \widehat{\mathbf{e}_1 \times \mathbf{e}_2}$$</p>
+<p>ハットは正規化を意味します。法線は後の章で<strong>シェーディング</strong>(1.3 節で触れた $\mathbf{n}\cdot\mathbf{l}$)に必須になります。</p>
+<blockquote><p><strong>順序に注意</strong>: $\mathbf{a}\times\mathbf{b} = -(\mathbf{b}\times\mathbf{a})$ です。頂点の並び順 (時計回り / 反時計回り) で法線が内向きになったり外向きになったりします。CG の世界ではたいてい「反時計回りに並んだ頂点から外側を向く法線が得られる」(右手系) という規約を使います。</p></blockquote>
+<hr />
+<h2 id="15-行列とはベクトルを変換する機械">1.5 行列とは「ベクトルを変換する機械」</h2>
+<p>行列 (matrix) は、数字を長方形に並べたものです。本章で必要なのは主に $3\times 3$ と $4\times 4$ の正方行列です。CG では行列を<strong>「ベクトルを入れると別のベクトルが出てくる機械」</strong>として使います。</p>
+<p>$3\times 3$ 行列 $M$ と 3 次元ベクトル $\mathbf{v}$ の積は:</p>
+<p>$$M\mathbf{v} = \begin{pmatrix} m_{11} & m_{12} & m_{13} \\ m_{21} & m_{22} & m_{23} \\ m_{31} & m_{32} & m_{33} \end{pmatrix} \begin{pmatrix} v_x \\ v_y \\ v_z \end{pmatrix} = \begin{pmatrix} m_{11}v_x + m_{12}v_y + m_{13}v_z \\ m_{21}v_x + m_{22}v_y + m_{23}v_z \\ m_{31}v_x + m_{32}v_y + m_{33}v_z \end{pmatrix}$$</p>
+<p>ごちゃごちゃしていますが、要するに<strong>「出力の $i$ 番目 = 行列の $i$ 行目とベクトルの内積」</strong>です。このルールだけ覚えれば、手計算もプログラムも書けます。</p>
+<h3 id="行列の掛け算の順序は交換できない">行列の掛け算の順序は交換できない</h3>
+<p>2 つの行列 $A, B$ を掛けた結果 $AB$ は、一般に $BA$ とは違います。これは「機械を順に使う順序が結果を変える」という話で、CG で回転と平行移動を組み合わせる場面で頻繁にハマります(1.8 節)。</p>
+<hr />
+<h2 id="16-基本の変換-拡大縮小回転平行移動">1.6 基本の変換 — 拡大縮小・回転・平行移動</h2>
+<p>CG で 3D オブジェクトを動かす操作はほぼすべて、次の 3 つの組み合わせです:</p>
+<h3 id="スケール-scale">スケール (Scale)</h3>
+<p>各軸方向に伸び縮みさせる変換。$3\times 3$ 行列だと:</p>
+<p>$$S(s_x, s_y, s_z) = \begin{pmatrix} s_x & 0 & 0 \\ 0 & s_y & 0 \\ 0 & 0 & s_z \end{pmatrix}$$</p>
+<p>これを点 $(x,y,z)$ に掛けると $(s_x x, s_y y, s_z z)$ になります。$s_x = s_y = s_z$ なら等方スケール(ただの拡大縮小)です。</p>
+<h3 id="回転-rotate">回転 (Rotate)</h3>
+<p>$y$ 軸まわりに角度 $\theta$ だけ回す回転行列:</p>
+<p>$$R_y(\theta) = \begin{pmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{pmatrix}$$</p>
+<p>$y$ 成分は変わらず、$xz$ 平面の中で座標が回っているのが読み取れます。$x$ 軸まわり $R_x$、$z$ 軸まわり $R_z$ も同様に書けます(符号の位置が違うだけ)。</p>
+<blockquote><p><strong>単位</strong>: 角度は<strong>ラジアン</strong> (radian) が既定です。度 (degree) を使う場合は <code>math.radians(deg)</code> で必ず明示変換します。これを忘れるのは初学者の超定番バグです。</p></blockquote>
+<h3 id="平行移動-translate">平行移動 (Translate)</h3>
+<p>ここで問題が起きます。点を $\mathbf{t} = (t_x, t_y, t_z)$ だけずらすには、ベクトルの<strong>足し算</strong>が必要です:</p>
+<p>$$\mathbf{p}' = \mathbf{p} + \mathbf{t}$$</p>
+<p>ところが、$3\times 3$ 行列との積では足し算を表現できません。「機械(行列)に入れたら勝手に $\mathbf{t}$ が足される」ような $3\times 3$ 行列は作れないのです。</p>
+<p>スケール・回転は行列で書けるのに、平行移動だけ足し算。これは不便です。全部同じ形式で書きたい。<strong>この欲求から生まれたのが同次座標です。</strong></p>
+<hr />
+<h2 id="17-同次座標-3d-点を4-つめの-1で水増しする">1.7 同次座標 — 3D 点を「4 つめの 1」で水増しする</h2>
+<p>トリックは単純です。3D 点 $(x,y,z)$ を、4 次元の $(x, y, z, 1)$ として持ちます。最後の 1 は飾りではなく、<strong>「これは点である」という標識</strong>です。方向ベクトル(平行移動で動かしてはいけないもの)は $(x,y,z,0)$ と書きます。</p>
+<p>この 4 次元ベクトルを $4\times 4$ 行列で変換すると、<strong>平行移動も行列の積として書ける</strong>ようになります:</p>
+<p>$$T(\mathbf{t}) = \begin{pmatrix} 1 & 0 & 0 & t_x \\ 0 & 1 & 0 & t_y \\ 0 & 0 & 1 & t_z \\ 0 & 0 & 0 & 1 \end{pmatrix}$$</p>
+<p>実際に $(x,y,z,1)$ に掛けてみましょう:</p>
+<p>$$T\begin{pmatrix}x\\y\\z\\1\end{pmatrix} = \begin{pmatrix}x + t_x\\y + t_y\\z + t_z\\1\end{pmatrix}$$</p>
+<p>足し算が<strong>積</strong>として表現できました。同じ $4\times 4$ の枠組みで、スケール・回転は左上の $3\times 3$ ブロックに本体を置き、最後の行と列を単位行列と同じにします:</p>
+<p>$$R_y^{(4)}(\theta) = \begin{pmatrix} \cos\theta & 0 & \sin\theta & 0 \\ 0 & 1 & 0 & 0 \\ -\sin\theta & 0 & \cos\theta & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix}$$</p>
+<p><strong>これで 3 種類の変換がすべて $4\times 4$ 行列の積</strong>になりました。CG ライブラリがあまねく $4\times 4$ 行列を使うのは、この統一性のためです。</p>
+<h3 id="方向ベクトル-xyz0-の振る舞い">方向ベクトル $(x,y,z,0)$ の振る舞い</h3>
+<p>方向ベクトルの末尾を 0 にしておくと、$T\mathbf{d}$ は $(d_x, d_y, d_z, 0)$ のまま変わりません(自分で計算してみてください)。つまり<strong>平行移動は方向に影響を与えない</strong>という欲しい性質が自動的に満たされます。点と方向の区別は、この「末尾の 1/0」で行っています。</p>
+<hr />
+<h2 id="18-変換の合成-拡大してから回してから動かす">1.8 変換の合成 — 「拡大してから回してから動かす」</h2>
+<p>オブジェクトに複数の変換を順に適用したいとき、対応する行列を掛け算すれば 1 本の変換行列になります。ここで<strong>順序</strong>が重要です。</p>
+<p>本リポジトリ(および標準的な OpenGL 系) の慣習では、列ベクトルに<strong>右から</strong>掛けます:</p>
+<p>$$\mathbf{p}' = M\mathbf{p} = T\,R\,S\,\mathbf{p}$$</p>
+<p>右から見ると、まず $S$ がオブジェクトに効き、次に $R$、最後に $T$ が効きます。つまり<strong>「拡大 → 回転 → 平行移動」</strong>の順です。なぜこの順序が自然か、簡単な例で確認しましょう。</p>
+<p>立方体をまず 2 倍に拡大し、次に $y$ 軸まわりに 90° 回し、最後に $x$ 軸方向に 5 だけ動かしたいとします。もし順序を逆にして「先に 5 だけ動かしてから回した」場合、回転の中心が原点なので、平行移動で離れた立方体が<strong>ぐるっと大きな弧を描いて</strong>変な位置に行ってしまいます。</p>
+<p>この直感を公式にすると:</p>
+<ul><li><strong>スケールと回転は原点を中心に効く</strong></li><li>だから先にオブジェクトを作り込んで(S, R)、最後に配置する(T)</li><li>合成行列は左から T, R, S の順に並ぶ: $M = TRS$</li></ul>
+<blockquote><p><strong>ローカル座標系とワールド座標系</strong>: オブジェクト側から見た「回転の中心」を原点とする座標系を<strong>モデル座標系</strong> (または local space)、最終的な共通の座標系を<strong>ワールド座標系</strong> (world space) と呼びます。$M = TRS$ は「モデル座標のベクトルをワールド座標に持ってくる変換」という解釈になります。</p></blockquote>
+<h3 id="逆変換">逆変換</h3>
+<p>$M = TRS$ の逆行列 $M^{-1}$ は、$S^{-1}R^{-1}T^{-1}$ です。<strong>順序が逆になる</strong>ことに注意してください(靴を履いてから靴紐を結んだら、脱ぐときは逆の順)。逆行列はカメラ変換(1.9 節)と法線変換で必要になります。</p>
+<hr />
+<h2 id="19-少しだけ先を覗く-視点変換と射影">1.9 少しだけ先を覗く: 視点変換と射影</h2>
+<p>次章 (第2章) の予告編として、カメラ関連の変換にも同じ $4\times 4$ 行列が使われます:</p>
+<ul><li><strong>ビュー行列</strong> (view matrix): ワールド座標をカメラを原点としてカメラが $-z$ を向く座標系に変換する。カメラの「位置と姿勢」を表す行列の逆行列として作られます。</li><li><strong>射影行列</strong> (projection matrix): 3D 座標を画面に相当する 2D 座標に「遠近感つき」で落とし込む。これも $4\times 4$ 行列で書けます(同次座標の <code>w</code> 成分で割るというトリックを使う)。</li></ul>
+<p>これらも本章で学ぶ同次座標と行列の合成の延長線上にあります。<strong>今しっかり理解しておくほど、次章以降が楽になります</strong>。</p>
+<hr />
+<h2 id="110-回転のもう-1-つの表し方-クォータニオン">1.10 回転のもう 1 つの表し方: クォータニオン</h2>
+<p>回転行列 (1.6 節の $R_x, R_y, R_z$) で CG の回転はすべて表現できる…はずなのですが、実用上 2 つ問題があります。</p>
+<h3 id="問題-1-ジンバルロック">問題 1: ジンバルロック</h3>
+<p>「$x$ 軸まわりに $\alpha$、$y$ 軸まわりに $\beta$、$z$ 軸まわりに $\gamma$ 回す」という<strong>オイラー角</strong> (Euler angles) での表現は直感的ですが、3 つの軸のうち 2 つが平行になる特定の配置で<strong>自由度が 1 つ失われる</strong>現象が起きます。これがジンバルロックです。一度ロックに入ると、どれだけ角度を動かしても、ある方向には絶対に回せなくなります。</p>
+<h3 id="問題-2-補間が自然にできない">問題 2: 補間が自然にできない</h3>
+<p>キャラクターの向きを 0.5 秒かけて向きAから向きBに滑らかに回したい、という補間をオイラー角で素朴にやると、経路がぐねぐねしたり、最短経路を通らなかったりします。</p>
+<p><strong>クォータニオン</strong> (quaternion) は、これらの問題を両方解決する回転の表現です。4 つの実数 $(w, x, y, z)$ で 1 つの回転を表し、ノルムが 1 の<strong>単位クォータニオン</strong>だけが回転と 1 対 1 に対応します。</p>
+<h3 id="軸と角度から作る">軸と角度から作る</h3>
+<p>「単位ベクトル $\hat{\mathbf{a}}$ を軸として角度 $\theta$ だけ回す」というクォータニオンは:</p>
+<p>$$q = \left(\cos\frac{\theta}{2},\ \sin\frac{\theta}{2}\,\hat{\mathbf{a}}\right)$$</p>
+<p>覚えるポイントは $\theta/2$(半分の角度を使う)です。</p>
+<h3 id="合成と補間">合成と補間</h3>
+<ul><li>2 つの回転の合成: $q_{\text{total}} = q_1 \otimes q_2$(クォータニオン積)</li><li>滑らかな補間: <strong>slerp</strong> (spherical linear interpolation) で、4 次元単位球の上を最短経路で動く:</li></ul>
+<p>$$q(t) = \frac{\sin((1-t)\Omega)}{\sin\Omega}q_0 + \frac{\sin(t\Omega)}{\sin\Omega}q_1$$</p>
+<p>ここで $\Omega$ は $q_0$ と $q_1$ のなす角(内積の逆余弦)です。</p>
+<p>実用的には、「計算するときはクォータニオン、シェーダに渡すときは $3\times 3$ 回転行列に変換する」という使い方が一般的です。</p>
+<blockquote><p><strong>成分の順序問題</strong>: クォータニオンの 4 成分を $(w, x, y, z)$ とするか $(x, y, z, w)$ とするかはライブラリによって違います。<strong>本リポジトリは <code>(w, x, y, z)</code> 順</strong>で統一しています。他のライブラリと値をやりとりするときは、この順序を必ず確認してください。</p></blockquote>
+<hr />
+<h2 id="111-まとめ-つまずきポイント一覧">1.11 まとめ: つまずきポイント一覧</h2>
+<p>初学者が最もハマりがちなところを列挙しておきます。実装で何かおかしいと思ったら、まずここを疑ってください。</p>
+<ol><li><strong>度とラジアンの取り違え</strong>: CG API はラジアンが既定。<code>math.radians</code> で明示変換。</li><li><strong>行列の掛け順</strong>: $M = TRS$ と $M = SRT$ は全く違う結果になる。右から適用の慣習を徹底。</li><li><strong>列ベクトル / 行ベクトル慣習</strong>: 本リポジトリは<strong>列ベクトルに左から行列を掛ける</strong> ($M\mathbf{v}$) 派。ライブラリによっては逆の慣習があるので注意。</li><li><strong>ゼロベクトルの正規化</strong>: NaN の原因。分母を <code>max(norm, 1e-8)</code> で守る。</li><li><strong>三角形の頂点の並び順</strong>: 法線が内向き / 外向きに変わる。右手系の「反時計回りで外向き」を徹底。</li><li><strong>点と方向の区別</strong>: 同次座標の末尾が 1 か 0 か。方向に平行移動が効いてしまうバグはこれを間違えたとき起きる。</li><li><strong>クォータニオンの成分順</strong>: <code>(w, x, y, z)</code> なのか <code>(x, y, z, w)</code> なのか。</li><li><strong>逆行列の順序</strong>: $(AB)^{-1} = B^{-1}A^{-1}$。逆にすると静かに間違った結果が出る。</li></ol>
+<hr />
+<h2 id="112-実装への対応">1.12 実装への対応</h2>
+<p>本章の概念は以下のファイルに実装されています。まず <code>pytorch</code> 版から読むのがおすすめです。</p>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>主な関数</th></tr></thead><tbody><tr><td>内積・外積・正規化・三角形法線</td><td><code>chapters/01_math_basics/pytorch/vectors.py</code></td><td><code>dot</code>, <code>cross</code>, <code>normalize</code>, <code>face_normal</code></td></tr><tr><td>平行移動・回転・スケール・合成</td><td><code>chapters/01_math_basics/pytorch/transforms.py</code></td><td><code>translate</code>, <code>rotate_x/y/z</code>, <code>scale</code>, <code>compose</code></td></tr><tr><td>クォータニオン</td><td><code>chapters/01_math_basics/pytorch/quaternions.py</code></td><td><code>from_axis_angle</code>, <code>quat_to_mat</code>, <code>slerp</code></td></tr><tr><td>Taichi カーネル版</td><td><code>chapters/01_math_basics/taichi/vectors.py</code></td><td><code>@ti.kernel</code> で同じ処理</td></tr><tr><td>PyTorch3D 版</td><td><code>chapters/01_math_basics/pytorch3d/transforms.py</code></td><td><code>Transform3d</code> ラッパ</td></tr></tbody></table>
+<h3 id="手を動かして確認する">手を動かして確認する</h3>
+<pre><code class="lang-bash"># 全テストを実行
+uv run pytest chapters/01_math_basics/tests/
+
+# デモを実行して outputs/transforms_grid.png を生成
+uv run python chapters/01_math_basics/pytorch/demo.py</code></pre>
+<p><code>outputs/transforms_grid.png</code> にはキューブの 6 通りの変換結果が並びます。自分が実装を書き換えて正しければ、画像の各キューブが期待位置に配置されるはずです。</p>
+<h3 id="データ構造の約束">データ構造の約束</h3>
+<p>本リポジトリで使うテンソル形状の約束ごと:</p>
+<ul><li>ベクトル: <code>(..., 3)</code> の <code>torch.float32</code></li><li>行列: <code>(4, 4)</code> またはバッチ付きの <code>(B, 4, 4)</code></li><li>点群: <code>(N, 3)</code></li><li>クォータニオン: <code>(..., 4)</code> で順番は <code>(w, x, y, z)</code></li></ul>
+<p><code>(...)</code> は任意の次元数(バッチや空間次元)を表します。実装を読むときは、関数コメントに書かれたこの形状表記を先に読むと構造が掴みやすくなります。</p>
+<hr />
+<h2 id="113-演習">1.13 演習</h2>
+<p>手を動かすための課題です。実装ファイルを直接編集せず、別のスクリプトや notebook で試してみてください。</p>
+<ol><li><strong>内積で角度を求める</strong>: $\mathbf{a}=(1,0,0),\ \mathbf{b}=(1,1,0)$ のなす角度を計算し、$45°$ (≒ $\pi/4$ ラジアン) になることを確認する。</li><li><strong>外積で法線を求める</strong>: 頂点 $(0,0,0), (1,0,0), (0,1,0)$ の三角形の法線を計算し、$(0,0,1)$ になることを確認する。頂点を逆順 $(0,0,0), (0,1,0), (1,0,0)$ にすると $(0,0,-1)$ になることも確認する。</li><li><strong>合成順序の実験</strong>: $T = $ x 方向に 5 平行移動、$R = $ y 軸まわり 90°。原点にある点 $(1,0,0)$ に対して $TR$ と $RT$ を適用し、結果を比較する。両者の違いを図に描いて説明できるか?</li><li><strong>クォータニオンの slerp</strong>: 「単位行列の回転」と「y 軸まわり 180°」を $t=0, 0.25, 0.5, 0.75, 1$ で補間し、$t=0.5$ のときが y 軸まわり 90° になっていることを確認する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>本章で 3D 空間の点・方向・変換を扱う言語を手に入れました。次章では、これを使って<strong>カメラ</strong>を定式化します。カメラを「空間に置かれた 1 つの座標系」として見る、<strong>ビュー行列と射影行列</strong>が主役になります。</p>
+<p>→ 第 2 章 カメラと射影</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第1章-数学基礎-実装ガイド">第1章 数学基礎 — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>CG に必要な数学 (ベクトル演算・変換行列・クォータニオン) を 3 系統で実装しています。数学そのものは同じですが、フレームワークごとに「バッチ処理」「型システム」「API 設計」の思想が大きく異なります。この章でフレームワーク間の違いに慣れておくと、後の章のコードがスムーズに読めます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は <strong>バッチ対応のテンソル演算</strong> で書かれています。すべての関数が <code>(..., 3)</code> のような任意バッチ形状を受け取れるため、1 本のベクトルでも 1000 本のベクトルでも同じコードで処理できます。これは後の章でメッシュの全頂点を一括変換する際に威力を発揮します。</p>
+<p>変換行列は <strong>列ベクトル規約</strong> (<code>M @ p</code>) で、左から行列を掛けます。<code>compose(T, R, S)</code> は <code>T @ R @ S</code> になり、右から順に適用されます。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>vectors.py</code></strong> — 内積・外積・正規化・反射。最も基本的な演算が揃っている</li><li><strong><code>transforms.py</code></strong> — 4×4 同次変換行列の構築と適用。<code>compose</code> で行列合成</li><li><strong><code>quaternions.py</code></strong> — クォータニオンによる回転。<code>slerp</code> が応用的</li><li><strong><code>demo.py</code></strong> — 単位キューブに 6 種の変換を適用して描画</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>バッチ対応の正規化</strong> (<code>vectors.py</code>):</p>
+<pre><code class="lang-python">def normalize(v: torch.Tensor, eps: float = EPS) -&gt; torch.Tensor:
+    n = length(v).clamp_min(eps).unsqueeze(-1)  # ゼロ除算防止
+    return v / n</code></pre>
+<p><code>length(v)</code> は <code>(...,)</code> を返すので、<code>unsqueeze(-1)</code> で <code>(..., 1)</code> にして割り算をブロードキャスト。この「次元を揃えてブロードキャスト」パターンは PyTorch コード全体を通じて頻出します。</p>
+<p><strong>行列合成</strong> (<code>transforms.py</code>):</p>
+<pre><code class="lang-python">def compose(*mats: torch.Tensor) -&gt; torch.Tensor:
+    out = mats[0]
+    for m in mats[1:]:
+        out = out @ m        # 左から順に掛ける
+    return out</code></pre>
+<p><code>compose(T, R, S)</code> → <code>T @ R @ S</code>。ポイントに適用するときは右端の <code>S</code> が最初に効きます (Scale → Rotate → Translate の順)。</p>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>vectors.py</code> のみの最小実装で、<strong><code>@ti.kernel</code> で正規化を並列実行する</strong>ことに焦点を当てています。PyTorch 版のような豊富な関数群はありませんが、「GPU カーネルで数学演算を書くとはどういうことか」を体験できます。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>vectors.py</code></strong> — <code>normalize_field</code> カーネルと <code>normalize_numpy</code> ラッパーの 2 関数だけ。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>明示的なスカラーループ</strong> (<code>vectors.py</code>):</p>
+<pre><code class="lang-python">@ti.kernel
+def normalize_field(v: ti.types.ndarray(dtype=ti.f32, ndim=2)):
+    for i in range(v.shape[0]):          # 各ベクトルが 1 スレッド
+        s = ti.sqrt(v[i, 0] ** 2 + v[i, 1] ** 2 + v[i, 2] ** 2) + 1e-8
+        v[i, 0] /= s
+        v[i, 1] /= s
+        v[i, 2] /= s</code></pre>
+<p>PyTorch 版では <code>torch.linalg.norm</code> + ブロードキャスト除算の 2 行で書ける処理が、Taichi 版では要素を 1 つずつ取り出して計算しています。冗長に見えますが、GPU カーネルでは各スレッドが <code>v[i]</code> 1 本だけを処理するので、この書き方が自然です。</p>
+<p><strong>in-place 更新</strong>: PyTorch 版が新しいテンソルを返すのに対し、Taichi 版は入力配列を直接書き換えます。カーネル内では新しい配列の確保がコストになるため、in-place が基本です。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>transforms.py</code> のみで、<strong><code>Transform3d</code> オブジェクト</strong>を使った宣言的な変換合成を示しています。行列を直接触る代わりに、<code>Translate()</code>, <code>Rotate()</code>, <code>Scale()</code> のオブジェクトを <code>.compose()</code> で連結します。</p>
+<p>重要な違いとして、PyTorch3D は <strong>行ベクトル規約</strong> (<code>p @ M</code>) を採用しています。PyTorch 版の <code>M @ p</code> とは転置の関係にあります。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>transforms.py</code></strong> — <code>AVAILABLE</code> フラグで PyTorch3D の有無を判定し、利用可能な場合のみ動作する設計。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>オブジェクト指向の変換合成</strong>:</p>
+<pre><code class="lang-python">def compose(*ts: Transform3d) -&gt; Transform3d:
+    out = Transform3d()
+    for t in ts:
+        out = out.compose(t)
+    return out</code></pre>
+<p>行列の <code>@</code> 演算子の代わりに <code>.compose()</code> メソッドを使います。内部では行列が管理されていますが、ユーザはそれを意識しません。</p>
+<p><strong>規約の違い</strong> — PyTorch 版で <code>M @ p</code> と書く操作が、PyTorch3D 版では <code>transform.transform_points(p)</code> で <code>p @ M^T</code> 相当になります。同じ回転を表現しても内部の行列が転置されている点に注意が必要です。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="ベクトル正規化">ベクトル正規化</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>入力</td><td><code>(..., 3)</code> 任意バッチ</td><td><code>(N, 3)</code> 固定</td><td>N/A (ベクトル演算なし)</td></tr><tr><td>実装</td><td><code>v / length(v)</code></td><td>要素ごとに <code>v[i,j] /= s</code></td><td>—</td></tr><tr><td>更新方式</td><td>新テンソル返却</td><td>in-place</td><td>—</td></tr><tr><td>並列化</td><td>暗黙 (PyTorch 内部)</td><td>明示 (<code>for i in range</code>)</td><td>—</td></tr></tbody></table>
+<h3 id="変換行列の合成">変換行列の合成</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>表現</td><td><code>(4, 4)</code> テンソル</td><td>N/A</td><td><code>Transform3d</code> オブジェクト</td></tr><tr><td>合成</td><td><code>A @ B</code> (演算子)</td><td>—</td><td><code>.compose()</code> (メソッド)</td></tr><tr><td>規約</td><td>列ベクトル <code>M @ p</code></td><td>—</td><td>行ベクトル <code>p @ M</code></td></tr><tr><td>逆変換</td><td><code>invert_rigid</code> (手動)</td><td>—</td><td><code>.inverse()</code> (自動)</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<p>この章は数学関数の実装なので、レンダリング品質に直結するパラメータは少ないですが、後の章に影響する設定があります。</p>
+<h3 id="正規化のイプシロン-eps">正規化のイプシロン (eps)</h3>
+<ul><li><strong>デフォルト</strong>: <code>1e-8</code></li><li><strong>役割</strong>: ゼロベクトルの除算を防ぐ安全弁</li><li><strong>変更する場面</strong>: 通常は変更不要。<code>float16</code> で計算する場合は <code>1e-4</code> 程度に緩める</li></ul>
+<h3 id="変換の合成順序">変換の合成順序</h3>
+<p><code>compose(T, R, S)</code> は <strong>Scale → Rotate → Translate</strong> の順で適用されます。順序を変えると結果が大きく変わります。</p>
+<pre><code class="lang-python"># 原点で 2 倍に拡大 → 回転 → 移動 (期待通り)
+M1 = compose(translate((2, 0, 0)), rotate_y(0.5), scale(2.0))
+
+# 移動 → 回転 → 拡大 (原点から離れた位置で拡大される)
+M2 = compose(scale(2.0), rotate_y(0.5), translate((2, 0, 0)))</code></pre>
+<h3 id="demopy-でより見やすい結果を得るには">demo.py でより見やすい結果を得るには</h3>
+<ul><li><code>demo.py</code> は matplotlib の 3D プロットを使用。カメラアングルは <code>ax.view_init(elev=25, azim=45)</code> で調整可能</li><li>線の太さ: <code>ax.plot3D(..., linewidth=2)</code> で視認性向上</li></ul>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版はバッチ対応のテンソル演算で「数式がそのままコードになる」感覚を掴めます。Taichi 版は正規化 1 つだけですが、GPU カーネルの「1 スレッド = 1 ベクトル」思考を体験できます。PyTorch3D 版は <code>Transform3d</code> オブジェクトの合成で「行列を直接触らない世界」を示し、行ベクトル規約の違いも学べます。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-01_math_basics-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-01_math_basics-1"><span class="role-badge">モジュール</span><span class="tab-filename">transforms.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-01_math_basics-2"><span class="role-badge">モジュール</span><span class="tab-filename">quaternions.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-01_math_basics-3"><span class="role-badge">モジュール</span><span class="tab-filename">vectors.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-01_math_basics-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/01_math_basics/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第01章 デモ: 変換の可視化.
+
+立方体を各種変換で動かして、3 つのサブプロットに並べて保存する.
+出力: chapters/01_math_basics/outputs/transforms_demo.png
+
+実行:
+    uv run python chapters/01_math_basics/pytorch/demo.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import torch
+
+# 自身を import path に追加して兄弟ファイルを扱えるようにする
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+import transforms as T  # noqa: E402
+
+ROOT = _HERE.parent
+OUT = ROOT / &quot;outputs&quot;
+OUT.mkdir(exist_ok=True)
+
+# 単位立方体の頂点 (8, 3)
+CUBE = torch.tensor(
+    [
+        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+        [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+    ],
+    dtype=torch.float32,
+)
+
+
+def render_cube(ax: plt.Axes, M: torch.Tensor, title: str) -&gt; None:
+    p = T.apply_to_points(M, CUBE).numpy()
+    # 全12 辺
+    edges = [
+        (0, 1), (1, 2), (2, 3), (3, 0),
+        (4, 5), (5, 6), (6, 7), (7, 4),
+        (0, 4), (1, 5), (2, 6), (3, 7),
+    ]
+    for a, b in edges:
+        ax.plot(*zip(p[a], p[b], strict=False), color=&quot;steelblue&quot;)
+    ax.set_title(title, fontsize=10)
+    ax.set_xlim(-3, 3)
+    ax.set_ylim(-3, 3)
+    ax.set_zlim(-3, 3)
+    ax.set_box_aspect([1, 1, 1])
+
+
+def main() -&gt; None:
+    cases = [
+        (&quot;identity&quot;, T.identity()),
+        (&quot;translate (2,0,0)&quot;, T.translate((2.0, 0.0, 0.0))),
+        (&quot;rotate_y 45°&quot;, T.rotate_y(math.pi / 4)),
+        (&quot;scale 0.5&quot;, T.scale(0.5)),
+        (&quot;T·R compose&quot;, T.compose(T.translate((1.5, 0, 0)), T.rotate_z(math.pi / 6))),
+        (&quot;full TRS&quot;, T.compose(
+            T.translate((0, 1, 0)), T.rotate_x(math.pi / 6), T.scale((1.5, 0.5, 1.0))
+        )),
+    ]
+    fig = plt.figure(figsize=(12, 8))
+    for i, (name, M) in enumerate(cases):
+        ax = fig.add_subplot(2, 3, i + 1, projection=&quot;3d&quot;)
+        render_cube(ax, M, name)
+    fig.suptitle(&quot;Chapter 01: transform demo&quot;, fontsize=14)
+    fig.tight_layout()
+    out = OUT / &quot;transforms_demo.png&quot;
+    fig.savefig(out, dpi=120)
+    plt.close(fig)
+    print(f&quot;✓ saved {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-01_math_basics-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/01_math_basics/pytorch/transforms.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第01章: 変換行列 (PyTorch 版, 4×4 同次座標).
+
+慣習: 列ベクトルに行列を左から掛ける `p&#x27; = M @ p`. 合成は `T · R · S` (スケール → 回転 → 平行移動の順に効く).
+完全なコード: chapters/01_math_basics/pytorch/transforms.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+
+import torch
+
+
+def identity() -&gt; torch.Tensor:
+    return torch.eye(4, dtype=torch.float32)
+
+
+def translate(t: torch.Tensor | tuple[float, float, float]) -&gt; torch.Tensor:
+    &quot;&quot;&quot;平行移動. `t` は (3,) または長さ 3 のシーケンス.&quot;&quot;&quot;
+    if not isinstance(t, torch.Tensor):
+        t = torch.tensor(t, dtype=torch.float32)
+    M = torch.eye(4, dtype=torch.float32)
+    M[:3, 3] = t
+    return M
+
+
+def scale(s: torch.Tensor | tuple[float, float, float] | float) -&gt; torch.Tensor:
+    if isinstance(s, (int, float)):
+        s = (float(s), float(s), float(s))
+    if not isinstance(s, torch.Tensor):
+        s = torch.tensor(s, dtype=torch.float32)
+    M = torch.eye(4, dtype=torch.float32)
+    M[0, 0], M[1, 1], M[2, 2] = s[0], s[1], s[2]
+    return M
+
+
+def rotate_x(theta: float) -&gt; torch.Tensor:
+    c, s = math.cos(theta), math.sin(theta)
+    return torch.tensor(
+        [[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1]], dtype=torch.float32
+    )
+
+
+def rotate_y(theta: float) -&gt; torch.Tensor:
+    c, s = math.cos(theta), math.sin(theta)
+    return torch.tensor(
+        [[c, 0, s, 0], [0, 1, 0, 0], [-s, 0, c, 0], [0, 0, 0, 1]], dtype=torch.float32
+    )
+
+
+def rotate_z(theta: float) -&gt; torch.Tensor:
+    c, s = math.cos(theta), math.sin(theta)
+    return torch.tensor(
+        [[c, -s, 0, 0], [s, c, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], dtype=torch.float32
+    )
+
+
+def compose(*mats: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;左から順に掛け合わせる: `compose(T, R, S) = T @ R @ S`.&quot;&quot;&quot;
+    result = torch.eye(4, dtype=torch.float32)
+    for m in mats:
+        result = result @ m
+    return result
+
+
+def apply_to_points(M: torch.Tensor, points: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(4, 4) 行列を (..., 3) 点群に適用して (..., 3) を返す (w=1).&quot;&quot;&quot;
+    shape = points.shape
+    flat = points.reshape(-1, 3)
+    ones = torch.ones(flat.shape[0], 1, dtype=flat.dtype, device=flat.device)
+    hom = torch.cat([flat, ones], dim=1)  # (N, 4)
+    out = hom @ M.T  # (N, 4)
+    out3 = out[:, :3] / out[:, 3:4].clamp_min(1e-12)
+    return out3.reshape(shape)
+
+
+def apply_to_vectors(M: torch.Tensor, vectors: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(4, 4) 行列を方向ベクトル (..., 3) に適用 (w=0, 平行移動は無視).&quot;&quot;&quot;
+    R = M[:3, :3]
+    return vectors @ R.T
+
+
+def invert_rigid(M: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;剛体変換 (回転 + 平行移動) の逆行列. 一般逆行列より高速で数値的にも安定.&quot;&quot;&quot;
+    R = M[:3, :3]
+    t = M[:3, 3]
+    inv = torch.eye(4, dtype=M.dtype, device=M.device)
+    inv[:3, :3] = R.T
+    inv[:3, 3] = -R.T @ t
+    return inv</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/01_math_basics/pytorch3d/transforms.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第01章: 変換行列 (PyTorch3D 版).
+
+`pytorch3d.transforms.Transform3d` を使うとチェーンで変換を組み立てられます.
+完全なコード: chapters/01_math_basics/pytorch3d/transforms.py
+
+注意: PyTorch3D は (行) ベクトルを前から掛ける慣習 (`p @ M`) です. 本リポジトリの
+PyTorch 版 (`M @ p`) と順序が逆である点に注意してください.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+try:
+    from pytorch3d.transforms import Rotate, Scale, Transform3d, Translate, axis_angle_to_matrix
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def translate(t: tuple[float, float, float]) -&gt; Transform3d:
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required for this module&quot;)
+    return Translate(torch.tensor([list(t)], dtype=torch.float32))
+
+
+def rotate_y(theta: float) -&gt; Transform3d:
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required for this module&quot;)
+    axis_angle = torch.tensor([[0.0, theta, 0.0]])
+    R = axis_angle_to_matrix(axis_angle)
+    return Rotate(R)
+
+
+def scale_uniform(s: float) -&gt; Transform3d:
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required for this module&quot;)
+    return Scale(s)
+
+
+def compose(*ts: Transform3d) -&gt; Transform3d:
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required for this module&quot;)
+    out = Transform3d()
+    for t in ts:
+        out = out.compose(t)
+    return out
+
+
+def apply_to_points(transform: Transform3d, points: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(N, 3) の点群に変換を適用して (N, 3) を返す.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required for this module&quot;)
+    if points.ndim == 1:
+        points = points.unsqueeze(0)
+    return transform.transform_points(points)</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-01_math_basics-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/01_math_basics/pytorch/quaternions.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第01章: クォータニオン (PyTorch 版).
+
+規約: q = (w, x, y, z), |q|=1. 完全なコード: chapters/01_math_basics/pytorch/quaternions.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+
+import torch
+
+
+def _normalize(v: torch.Tensor, eps: float = 1e-8) -&gt; torch.Tensor:
+    return v / torch.linalg.norm(v, dim=-1, keepdim=True).clamp_min(eps)
+
+
+def from_axis_angle(axis: torch.Tensor, angle: float) -&gt; torch.Tensor:
+    &quot;&quot;&quot;軸角度から単位クォータニオンを作る. axis: (3,).&quot;&quot;&quot;
+    axis = _normalize(axis.float())
+    half = angle * 0.5
+    s = math.sin(half)
+    return torch.tensor([math.cos(half), axis[0] * s, axis[1] * s, axis[2] * s])
+
+
+def identity() -&gt; torch.Tensor:
+    return torch.tensor([1.0, 0.0, 0.0, 0.0])
+
+
+def multiply(q1: torch.Tensor, q2: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;ハミルトン積 q1 ⊗ q2.&quot;&quot;&quot;
+    w1, x1, y1, z1 = q1.unbind(-1)
+    w2, x2, y2, z2 = q2.unbind(-1)
+    w = w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2
+    x = w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2
+    y = w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2
+    z = w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2
+    return torch.stack([w, x, y, z], dim=-1)
+
+
+def conjugate(q: torch.Tensor) -&gt; torch.Tensor:
+    return torch.stack([q[..., 0], -q[..., 1], -q[..., 2], -q[..., 3]], dim=-1)
+
+
+def to_matrix(q: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;単位クォータニオンから 4×4 回転行列.&quot;&quot;&quot;
+    w, x, y, z = q.unbind(-1)
+    M = torch.eye(4, dtype=q.dtype, device=q.device)
+    M[0, 0] = 1 - 2 * (y * y + z * z)
+    M[0, 1] = 2 * (x * y - z * w)
+    M[0, 2] = 2 * (x * z + y * w)
+    M[1, 0] = 2 * (x * y + z * w)
+    M[1, 1] = 1 - 2 * (x * x + z * z)
+    M[1, 2] = 2 * (y * z - x * w)
+    M[2, 0] = 2 * (x * z - y * w)
+    M[2, 1] = 2 * (y * z + x * w)
+    M[2, 2] = 1 - 2 * (x * x + y * y)
+    return M
+
+
+def slerp(q0: torch.Tensor, q1: torch.Tensor, t: float) -&gt; torch.Tensor:
+    &quot;&quot;&quot;球面線形補間. t ∈ [0, 1].&quot;&quot;&quot;
+    dot = (q0 * q1).sum()
+    if dot.item() &lt; 0.0:
+        q1 = -q1
+        dot = -dot
+    if dot.item() &gt; 0.9995:
+        # ほぼ同じ方向なら線形補間で十分
+        out = q0 + t * (q1 - q0)
+        return out / out.norm()
+    theta_0 = torch.acos(dot.clamp(-1.0, 1.0))
+    sin_theta_0 = torch.sin(theta_0)
+    theta = theta_0 * t
+    s0 = torch.sin(theta_0 - theta) / sin_theta_0
+    s1 = torch.sin(theta) / sin_theta_0
+    return s0 * q0 + s1 * q1</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-01_math_basics-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/01_math_basics/pytorch/vectors.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第01章: ベクトル演算 (PyTorch 版).
+
+完全なコード: chapters/01_math_basics/pytorch/vectors.py
+
+全関数は任意のバッチ形状 `(..., 3)` を受け付ける。
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+EPS = 1e-8
+
+
+def dot(a: torch.Tensor, b: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;内積. 形状: (..., 3) × (..., 3) -&gt; (...,).
+
+    数式: a · b = Σ a_i b_i
+    &quot;&quot;&quot;
+    return (a * b).sum(dim=-1)
+
+
+def cross(a: torch.Tensor, b: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;外積. 形状: (..., 3) × (..., 3) -&gt; (..., 3).&quot;&quot;&quot;
+    return torch.cross(a, b, dim=-1)
+
+
+def length(v: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;L2 ノルム. (..., 3) -&gt; (...,).&quot;&quot;&quot;
+    return torch.linalg.norm(v, dim=-1)
+
+
+def normalize(v: torch.Tensor, eps: float = EPS) -&gt; torch.Tensor:
+    &quot;&quot;&quot;単位ベクトル化. ゼロ割りを避けるため分母をクランプする. (..., 3) -&gt; (..., 3).&quot;&quot;&quot;
+    n = length(v).clamp_min(eps).unsqueeze(-1)
+    return v / n
+
+
+def face_normal(v0: torch.Tensor, v1: torch.Tensor, v2: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;三角形の法線 (CCW).
+
+    入力各 (..., 3) の三頂点から正規化された法線 (..., 3) を返す.
+    &quot;&quot;&quot;
+    return normalize(cross(v1 - v0, v2 - v0))
+
+
+def reflect(v: torch.Tensor, n: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;反射ベクトル. v, n は単位ベクトル想定. (..., 3).&quot;&quot;&quot;
+    return v - 2.0 * dot(v, n).unsqueeze(-1) * n</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/01_math_basics/taichi/vectors.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第01章: ベクトル演算 (Taichi 版).
+
+同じ API の PyTorch 版 (chapters/01_math_basics/pytorch/vectors.py) と比較してください.
+Taichi 版は `@ti.kernel` で 1 スレッド = 1 要素の粒度で並列化されます.
+
+完全なコード: chapters/01_math_basics/taichi/vectors.py
+&quot;&quot;&quot;
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def normalize_field(v: ti.types.ndarray(dtype=ti.f32, ndim=2)):
+    &quot;&quot;&quot;(N, 3) の各行を in-place で正規化する.&quot;&quot;&quot;
+    for i in range(v.shape[0]):
+        s = ti.sqrt(v[i, 0] ** 2 + v[i, 1] ** 2 + v[i, 2] ** 2) + 1e-8
+        v[i, 0] /= s
+        v[i, 1] /= s
+        v[i, 2] /= s
+
+
+def normalize_numpy(arr):
+    &quot;&quot;&quot;numpy (N, 3) 配列を Taichi カーネル経由で正規化して返す.&quot;&quot;&quot;
+    import numpy as np
+
+    out = arr.astype(np.float32).copy()
+    normalize_field(out)
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="../curriculum.html">← カリキュラム</a>
+<a class="next" href="./02_camera.html">第02章 カメラモデルと投影 →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

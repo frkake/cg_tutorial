@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>インタラクティブ可視化一覧 — CG Tutorial</title>
+    <link rel="stylesheet" href="./assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="visualizations">
+    <header class="navbar">
+      <a class="brand" href="./index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="./curriculum.html">カリキュラム</a>
+        <a href="./compare.html">3 系統比較</a>
+        <a href="./setup.html">環境構築</a>
+        <a href="./glossary.html">用語集</a>
+        <a href="./playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#目的">目的</a></li><li class="lv2"><a href="#共通仕様">共通仕様</a></li><li class="lv2"><a href="#可視化一覧">可視化一覧</a></li><li class="lv2"><a href="#実装指針">実装指針</a></li><li class="lv2"><a href="#章実装との対応">章実装との対応</a></li><li class="lv2"><a href="#実装状況">実装状況</a></li><li class="lv2"><a href="#関連ファイル">関連ファイル</a></li></ul></nav>
+      <main class="content">
+        
+        <h1 id="インタラクティブ可視化の設計と実装ステータス">インタラクティブ可視化の設計と実装ステータス</h1>
+<p>本書は CG Tutorial の学習用 Web サイトに埋め込むインタラクティブ可視化コンポーネントの <strong>一次ソース</strong> です. 章ごとに必要なビジュアライザの要件・ID・操作・実装状況をここで管理し、<code>web/web_page.md</code> と <code>scripts/build_site.py</code> はこの表を参照します.</p>
+<h2 id="目的">目的</h2>
+<ul><li>学習者が数式・文章・静止画だけでは理解しづらい CG の「動く側面」をブラウザ上で試せるようにする</li><li>スライダーやドラッグでパラメータを変え、因果関係を観察して直感を養う</li><li>WebGPU 対応ブラウザではリアルタイム描画、非対応ブラウザでは各章の <code>outputs/*.png</code> にフォールバック</li></ul>
+<h2 id="共通仕様">共通仕様</h2>
+<ul><li><strong>配置</strong>: 章ページの「章サマリ」「実行のしかた」の直後、章本文の前</li><li><strong>Props</strong>: <code>scene</code> / <code>interactive</code> / <code>step</code> / <code>onChange</code> (<code>web/web_page.md §3.4</code> 準拠)</li><li><strong>DOM プレースホルダ</strong>: <code>&lt;div class=&quot;cg-viz&quot; data-viz=&quot;{id}&quot; data-fallback-png=&quot;...&quot;&gt;&lt;/div&gt;</code></li><li><strong>ローダ</strong>: <code>web/assets/js/viz/index.js</code> がページ内の <code>[data-viz]</code> を走査して動的 import</li><li><strong>フォールバック</strong>: WebGPU 未対応時は <code>data-fallback-png</code> に指定された <code>chapters/NN/outputs/*.png</code> を表示</li></ul>
+<h2 id="可視化一覧">可視化一覧</h2>
+<table><thead><tr><th>ID</th><th>タイトル</th><th>対応章</th><th>操作</th><th>実装状況</th></tr></thead><tbody><tr><td><code>transform</code></td><td>回転・スケール行列</td><td>01</td><td>回転角 / スケールのスライダー, 面/エッジのトグル, 自動回転</td><td>✅ 実装済</td></tr><tr><td><code>projection</code></td><td>透視投影 vs 正射影</td><td>02</td><td>FOV スライダー, 回転 Y, 自動回転トグル</td><td>✅ 実装済</td></tr><tr><td><code>sdf_2d</code></td><td>SDF ブーリアン演算</td><td>03</td><td>円半径/ボックスサイズ, Union/Intersection/Subtraction 切替, 等値線トグル, ドラッグ</td><td>✅ 実装済</td></tr><tr><td><code>intersection</code></td><td>レイ-三角形交差判定</td><td>04</td><td>レイ角度, 頂点ドラッグ, Möller–Trumbore ステップ表示, バリセントリック座標</td><td>✅ 実装済</td></tr><tr><td><code>rasterize</code></td><td>三角形ラスタライズ</td><td>05</td><td>3 頂点のドラッグ, 走査進行度スライダー, barycentric 補間トグル</td><td>✅ 実装済</td></tr><tr><td><code>raycast</code></td><td>レイキャスト (3 球 + 地面)</td><td>06</td><td>カメラドラッグ, 光源角度スライダー, 影トグル, クリックでレイ情報</td><td>✅ 実装済</td></tr><tr><td><code>sampling</code></td><td>モンテカルロサンプリング</td><td>07</td><td>π 推定/半球サンプリングモード切替, サンプル数 (対数), 収束グラフ, PDF オーバーレイ</td><td>✅ 実装済</td></tr><tr><td><code>brdf_lobe</code></td><td>BRDF ローブ (極座標断面)</td><td>08</td><td>roughness, shininess, 入射角, metallic スライダー, Lambert/Phong/GGX トグル, Fresnel カーブ</td><td>✅ 実装済</td></tr><tr><td><code>light</code></td><td>光源タイプと影</td><td>09</td><td>点/平行/面光源切替, 光源位置ドラッグ, 強度スライダー, 影トグル, レイ表示</td><td>✅ 実装済</td></tr><tr><td><code>bvh</code></td><td>空間加速構造 (3D)</td><td>10</td><td>BVH/KD-tree/一様グリッド/スラブテスト切替, プリミティブ数, レイ角度, 深度レベル, ステップ再生, カメラドラッグ</td><td>✅ 実装済</td></tr><tr><td><code>volume</code></td><td>ボリュームレンダリング</td><td>11</td><td>サンプル数 (4–128), 密度 σ 倍率, ステップ表示, 連続/離散切替, 累積色バー</td><td>✅ 実装済</td></tr><tr><td><code>diff_render</code></td><td>微分可能レンダリング</td><td>12</td><td>イテレーション (0–200), sharpness τ, 勾配ヒートマップ, Hard/Soft 切替, 再生</td><td>✅ 実装済</td></tr><tr><td><code>nerf_march</code></td><td>NeRF 階層サンプリング</td><td>13</td><td>粗/細サンプル数, ステップ (4 段階), 重みヒストグラム, 決定的/確率的切替, ポジショナルエンコーディング</td><td>✅ 実装済</td></tr><tr><td><code>gs_splat</code></td><td>ガウシアン投影と α ブレンド</td><td>14</td><td>ガウシアン数 (2–15), スケール, 深度順序表示, 個別/合成切替, 合成式パネル, ドラッグ</td><td>✅ 実装済</td></tr></tbody></table>
+<h2 id="実装指針">実装指針</h2>
+<ul><li><strong>フレームワーク非導入</strong>: vanilla ES modules で書く (既存 <code>web/assets/js/</code> の方針に合わせる)</li><li><strong>PoC 3 章は Canvas 2D 実装</strong>: 小さなシーンなら CPU でも 30fps を狙えるため、初期導入のハードルを下げる. 実装パターンが固まった段階で WebGPU シェーダへ移行</li><li><strong>共通 UI ヘルパ</strong>: <code>runtime.js</code> の <code>createUIHelpers</code> がスライダー / トグル / ボタン生成を提供. 各 viz はこれを使って UI を宣言する</li><li><strong>フォールバック</strong>: WebGPU 非対応で <strong>かつ</strong> JS も無効な環境のために <code>&lt;noscript&gt;</code> で fallback 画像を埋め込む</li><li><strong>アクセシビリティ</strong>: <code>cg-viz</code> 要素は <code>tabindex=&quot;0&quot;</code> でフォーカス可能. スライダーはネイティブ <code>&lt;input type=&quot;range&quot;&gt;</code> を使うのでキーボード操作可能</li></ul>
+<h2 id="章実装との対応">章実装との対応</h2>
+<p>各 viz の「元ネタ」は対応する章の PyTorch 実装にある. 挙動・数式が食い違ったら以下を正本として修正する:</p>
+<ul><li><code>transform</code> → <code>chapters/01_math_basics/pytorch/transforms.py</code> (<code>rotate_x</code>, <code>rotate_y</code>, <code>scale</code>)</li><li><code>projection</code> → <code>chapters/02_camera/pytorch/camera.py</code> (<code>perspective</code>, <code>ortho</code>)</li><li><code>sdf_2d</code> → <code>chapters/03_scene_representation/pytorch/sdf.py</code> (<code>sphere</code>, <code>box</code>, <code>union</code>, <code>intersect</code>, <code>subtract</code>)</li><li><code>intersection</code> → <code>chapters/04_intersection/pytorch/triangle.py</code> (Möller–Trumbore)</li><li><code>rasterize</code> → <code>chapters/05_rasterization/pytorch/rasterizer.py</code> (<code>edge_function</code>, <code>barycentric</code>)</li><li><code>raycast</code> → <code>chapters/06_ray_tracing/pytorch/whitted.py</code> (<code>intersect_sphere</code>, <code>shade</code>)</li><li><code>sampling</code> → <code>chapters/07_monte_carlo/pytorch/mc_integration.py</code>, <code>sampling.py</code> (<code>estimate_pi</code>, <code>uniform_hemisphere</code>, <code>cosine_weighted_hemisphere</code>)</li><li><code>brdf_lobe</code> → <code>chapters/08_shading/pytorch/brdf.py</code> (<code>lambert</code>, <code>ndf_ggx</code>, <code>fresnel_schlick</code>, <code>cook_torrance</code>)</li><li><code>light</code> → <code>chapters/09_lighting/pytorch/lights.py</code> (<code>PointLight</code>, <code>DirectionalLight</code>, <code>AreaLight</code>)</li><li><code>bvh</code> → <code>chapters/10_acceleration/pytorch/bvh.py</code>, <code>aabb.py</code>, <code>kdtree.py</code>, <code>grid.py</code></li><li><code>volume</code> → <code>chapters/11_volume_rendering/pytorch/volume.py</code> (<code>transmittance</code>, <code>volume_integral</code>)</li><li><code>diff_render</code> → <code>chapters/12_differentiable/pytorch/diff_sphere.py</code></li><li><code>nerf_march</code> → <code>chapters/13_nerf/pytorch/hierarchical_sampling.py</code> (<code>sample_pdf</code>)</li><li><code>gs_splat</code> → <code>chapters/14_gaussian_splatting/pytorch/projection.py</code>, <code>splatting.py</code></li></ul>
+<h2 id="実装状況">実装状況</h2>
+<p>全 14 章 × 14 viz が Canvas 2D で実装完了. GPU シェーダ (WebGPU) への移行は、パフォーマンスが問題になった段階で検討する.</p>
+<h2 id="関連ファイル">関連ファイル</h2>
+<ul><li>ランタイム: <code>web/assets/js/viz/runtime.js</code></li><li>ローダ: <code>web/assets/js/viz/index.js</code></li><li>実装: <code>web/assets/js/viz/transform.js</code>, <code>rasterize.js</code>, <code>raycast.js</code>, <code>projection.js</code>, <code>sdf_2d.js</code>, <code>intersection.js</code>, <code>sampling.js</code>, <code>brdf_lobe.js</code>, <code>light.js</code>, <code>bvh.js</code>, <code>volume.js</code>, <code>diff_render.js</code>, <code>nerf_march.js</code>, <code>gs_splat.js</code></li><li>プレースホルダ生成: <code>scripts/build_site.py:render_viz_section</code></li><li>CSS: <code>web/assets/css/style.css</code> の <code>.cg-viz*</code> 以下</li><li>配信: <code>web/visualizations.html</code> (本書を HTML 化したもの)</li></ul>
+        
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="./assets/js/nav.js"></script>
+    <script type="module" src="./assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

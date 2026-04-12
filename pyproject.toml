@@ -1,0 +1,94 @@
+[project]
+name = "cg-tutorial"
+version = "0.1.0"
+description = "CG レンダリング学習リポジトリ (Python + PyTorch / Taichi / PyTorch3D)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "CG Tutorial Team" }]
+license = { text = "MIT" }
+dependencies = [
+    "imageio>=2.34",
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "torch>=2.2",
+    "tqdm>=4.66",
+    # pytorch3d は cp311 用 wheel が PyPI にないためソースビルドで追加する.
+    # ビルド元は [tool.uv.sources] で git URL を指定し、
+    # [tool.uv] no-build-isolation-package で venv 内の torch を使用する.
+    "pytorch3d",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pyright>=1.1",
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+notebook = [
+    "jupyter>=1.0",
+    "marimo>=0.6",
+]
+taichi = [
+    # Pin to 1.6.0: later wheels (1.7.x) require GLIBC 2.32 which is
+    # unavailable on Ubuntu 20.04 / WSL (GLIBC 2.31). 1.6.0 ships wheels
+    # built against manylinux_2_27.
+    "taichi==1.6.0",
+]
+all = ["cg-tutorial[taichi,notebook,dev]"]
+
+[tool.uv.sources]
+pytorch3d = { git = "https://github.com/facebookresearch/pytorch3d.git", rev = "stable" }
+
+[tool.uv]
+# pytorch3d の setup.py は torch を import するため、ビルド隔離を無効化して
+# プロジェクト venv の torch を使ってビルドする.
+no-build-isolation-package = ["pytorch3d"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cg_tutorial"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "chapters"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: marks tests as slow (deselect with -m 'not slow')",
+    "gpu: marks tests that require a CUDA GPU",
+    "taichi: marks tests that require taichi",
+    "pytorch3d: marks tests that require pytorch3d",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["chapters/*/notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+ignore = ["E501", "B008", "UP007", "UP035"]
+
+[tool.ruff.lint.per-file-ignores]
+"chapters/*/pytorch/**/*.py" = ["E402", "E741"]  # sys.path 操作後の import, l/v/n は CG 用語
+"chapters/*/taichi/**/*.py" = ["E402", "E741", "UP037"]
+"chapters/*/pytorch3d/**/*.py" = ["E402", "E741", "UP037"]
+"chapters/*/tests/**/*.py" = ["E741"]
+
+[tool.pyright]
+include = ["src", "chapters", "tests", "scripts"]
+# chapters/*/taichi is excluded: Taichi kernel/func annotations use a DSL
+# (ti.types.ndarray(...), ti.f32, ...) that pyright cannot statically resolve.
+# See docs/known_issues.md.
+exclude = ["**/__pycache__", "**/outputs", "**/notebooks", "**/taichi"]
+pythonVersion = "3.10"
+typeCheckingMode = "basic"
+reportMissingImports = "warning"
+reportMissingTypeStubs = false
+reportInvalidTypeForm = "none"

@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第13章 NeRF — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="13_nerf">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#optim-progress">最適化の進行</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#学習と推論の分担">学習と推論の分担</a></li><li class="lv3"><a href="#ネットワークサイズ">ネットワークサイズ</a></li><li class="lv3"><a href="#サンプル数-num_samples">サンプル数 (num_samples)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#イテレーション数-iters">イテレーション数 (iters)</a></li><li class="lv3"><a href="#レイバッチサイズ-rays_per_batch">レイバッチサイズ (rays_per_batch)</a></li><li class="lv3"><a href="#位置エンコーディングの周波数数-num_freqs">位置エンコーディングの周波数数 (num_freqs)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第13章 NeRF</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第13章-nerf-ニューラル輝度場">第13章 NeRF — ニューラル輝度場</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>離散サーフェス表現 (三角メッシュ・ボクセル) ではなく、座標を MLP に写像する <strong>連続的な密度場 + 色場</strong> $(\sigma(\mathbf{x}), \mathbf{c}(\mathbf{x}))$ を 学習し、多視点画像から 3D シーンを復元する.</p>
+<h2 id="考え方">考え方</h2>
+<ul><li>座標 $\mathbf{x}\in\mathbb{R}^3$ を MLP に入れ $(\sigma, \mathbf{c})$ を得る</li><li>レイ $\mathbf{r}(t) = \mathbf{o} + t\mathbf{d}$ 上で等間隔サンプル</li><li>離散体積積分でピクセル色を合成</li><li>生の座標だと高周波を学習できないので <strong>Fourier 位置エンコーディング</strong> を挟む</li><li>loss は観測画像とのピクセル MSE、最適化は Adam</li></ul>
+<h2 id="数式">数式</h2>
+<p>位置エンコーディング:</p>
+<pre><code>γ(p) = (sin(2^0 π p), cos(2^0 π p), ..., sin(2^(L-1) π p), cos(2^(L-1) π p))</code></pre>
+<p>体積積分:</p>
+<pre><code>δ_i = t_{i+1} - t_i
+α_i = 1 - exp(-σ_i δ_i)
+T_i = Π_{j&lt;i} (1 - α_j)
+C   = Σ T_i α_i c_i</code></pre>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>モジュール</th></tr></thead><tbody><tr><td>位置エンコーディング</td><td><code>pytorch/positional_encoding.py</code></td></tr><tr><td>NeRF MLP</td><td><code>pytorch/nerf_network.py</code></td></tr><tr><td>ボリューム積分</td><td><code>pytorch/volume_rendering.py</code></td></tr><tr><td>階層サンプリング</td><td><code>pytorch/hierarchical_sampling.py</code></td></tr><tr><td>合成データ</td><td><code>pytorch/dataset.py</code></td></tr><tr><td>学習ループ</td><td><code>pytorch/train.py</code></td></tr><tr><td>ノベルビュー生成</td><td><code>pytorch/render.py</code></td></tr><tr><td>end-to-end デモ</td><td><code>pytorch/demo.py</code></td></tr><tr><td>Taichi 概念実装</td><td><code>taichi/nerf.py</code></td></tr><tr><td>PyTorch3D ラッパ</td><td><code>pytorch3d/nerf.py</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/13_nerf/</code></p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>位置エンコーディングなし</strong>だと MLP は低周波しか学習できず、画像がぼやける</li><li><strong>exclusive 透過率</strong> (自分のサンプルを含めない) を忘れない</li><li><strong>最後の δ</strong> は +∞ 扱いにして背景を吸収する</li><li><strong>stratified sampling</strong> (レイ上 jitter) を入れないと aliasing が出る</li><li>MLP を大きくしすぎると CPU で遅くなる. 本章は 4 層 64 幅に抑える</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run pytest chapters/13_nerf/tests/</code> で 12 件の単体テスト + smoke test が通る</li><li><code>uv run python chapters/13_nerf/pytorch/demo.py</code> で</li></ul>
+<p><code>outputs/loss_curve.png</code> (MSE が log スケールで低下) と <code>outputs/novel_view.png</code> (訓練ビューにない角度の球画像) が生成される</p>
+<ul><li>小規模データセット検証は実データではなく <code>dataset.make_synthetic_dataset</code></li></ul>
+<p>が返す合成球シーンで行う (README 参照)</p>
+<h2 id="3-系統比較">3 系統比較</h2>
+<ul><li><strong>PyTorch</strong>: 学習ループと自動微分を担う主実装 (8 モジュール)</li><li><strong>Taichi</strong>: 勾配学習は不得手なので、位置エンコーディングと体積積分カーネルのみ提供し</li></ul>
+<p>PyTorch 版と数値一致するかをテストする概念実装</p>
+<ul><li><strong>PyTorch3D</strong>: <code>ImplicitRenderer</code> に渡すための <code>(densities, features)</code> 返却関数を</li></ul>
+<p>薄いラッパで提供. PyTorch3D がない環境では pytest marker で自動スキップ</p>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/13_nerf/loss_curve.png" alt="loss_curve" loading="lazy" /><figcaption>loss_curve.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/13_nerf/novel_view.png" alt="novel_view" loading="lazy" /><figcaption>novel_view.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/13_nerf/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → dataset.py → render.py → train.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: NeRF 階層サンプリング</figcaption><p class="cg-viz-desc">粗サンプル → 重み計算 → 細サンプル → 統合の 4 ステップを段階的に表示. ポジショナルエンコーディングの周波数可視化も収録.</p><div class="cg-viz" data-viz="nerf_march" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="nerf_march fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束</figcaption><p class="cg-viz-desc">ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.</p><div class="cg-viz" data-viz="ch13_diagrams" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="viz-section" id="optim-progress">
+<h2>最適化の進行を見る</h2>
+<p>NeRF の学習が進むにつれ、ノベルビュー (訓練データにない視点) のレンダリング品質がどう変化するかを観察してください。初期状態ではランダムな色のノイズですが、MLP が密度場と色場を学習するにつれ球のシルエットと陰影が浮かび上がります。</p>
+<div class="cg-viz-wrap">
+  <div class="cg-viz" data-viz="optim_progress" data-chapter="13_nerf" data-fallback-png="../assets/outputs/13_nerf/novel_view.png">  </div>
+</div>
+</section>
+<section class="textbook"><p><em>docs/textbook/13_nerf.md は未執筆です. 実装は <code>chapters/13_nerf/</code> を参照してください.</em></p></section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第13章-nerf-実装ガイド">第13章 NeRF — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>NeRF (Neural Radiance Fields) は MLP で 3D 空間の密度と色を学習し、ボリュームレンダリングで画像を合成する手法です。第 11 章の体積積分と第 12 章の微分可能レンダリングの知識が前提です。3 系統の違いは「学習は PyTorch、推論の高速化は Taichi」という役割分担に現れます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は教材用の小規模 NeRF を実装しています。位置エンコーディング → 4 層 MLP (幅 64) → 密度 + 色 の構成で、合成データ (単色球) に対してオーバーフィットさせるデモです。方向依存性は省略し、位置のみの入力です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>positional_encoding.py</code></strong> — <code>PositionalEncoding</code>: フーリエ特徴量 <code>[sin(2^k πx), cos(2^k πx)]</code></li><li><strong><code>nerf_network.py</code></strong> — <code>NeRFNetwork</code> (<code>nn.Module</code>): 4 層 MLP。σ は <code>softplus</code>、色は <code>sigmoid</code></li><li><strong><code>volume_rendering.py</code></strong> — <code>compute_deltas</code>, <code>volume_render</code>: 第 11 章の体積積分を重みも返すように拡張</li><li><strong><code>hierarchical_sampling.py</code></strong> — <code>sample_pdf</code> (逆 CDF サンプリング), <code>hierarchical_t_vals</code> (coarse + fine)</li><li><strong><code>dataset.py</code></strong> — <code>make_synthetic_dataset</code>: 球のレイ-解析解から学習データを生成</li><li><strong><code>train.py</code></strong> — 学習ループ: バッチレイ → 体積レンダリング → MSE ロス → 逆伝播</li><li><strong><code>render.py</code></strong> — 学習済みモデルでの新視点合成</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>位置エンコーディング</strong> (<code>positional_encoding.py</code>):</p>
+<pre><code class="lang-python">class PositionalEncoding(nn.Module):
+    # γ(x) = [x, sin(2^0 π x), cos(2^0 π x), ..., sin(2^(L-1) π x), cos(2^(L-1) π x)]
+    # 入力 3 次元 → 出力 3 × (1 + 2L) = 39 次元 (L=6 の場合)</code></pre>
+<p>MLP は低周波バイアスを持つため、高周波の位置エンコーディングが細かいディテールの学習に不可欠です。</p>
+<p><strong>学習ループの核心</strong> (<code>train.py</code>):</p>
+<pre><code class="lang-python">for i in range(iters):
+    rays_o, rays_d, target_rgb = sample_batch(views, rays_per_batch)
+    points, t_vals = sample_along_rays(rays_o, rays_d, t_near, t_far, num_samples)
+    sigma, color = model(points)
+    rgb, weights, acc = volume_render(sigma, color, t_vals)
+    loss = mse_loss(rgb, target_rgb)
+    loss.backward()
+    optimizer.step()</code></pre>
+<p><strong>階層的サンプリング</strong> (<code>hierarchical_sampling.py</code>):</p>
+<pre><code class="lang-python">def sample_pdf(bins, weights, num_samples):
+    # coarse パスの重みから PDF → CDF を構築
+    # 逆 CDF で重要な領域にサンプルを集中</code></pre>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <strong>推論のみ</strong> を対象とし、位置エンコーディングと体積合成のカーネルを提供しています。学習は PyTorch で行い、学習済みの重みを使って Taichi カーネルで高速推論するハイブリッド構成です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>nerf.py</code></strong> — <code>positional_encoding_kernel</code>, <code>volume_composite_kernel</code>。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def volume_composite_kernel(sigma, color, delta, out_rgb):
+    for i in range(N):
+        T = 1.0
+        for k in range(num_samples):
+            alpha = 1.0 - ti.exp(-sigma[i, k] * delta[i, k])
+            out_rgb[i, c] += T * alpha * color[i, k, c]
+            T *= (1.0 - alpha)</code></pre>
+<p>学習時は PyTorch の autograd が必要ですが、推論時は勾配不要なので Taichi カーネルの方が高速です。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版には NeRF 固有の実装はありません (<code>__init__.py</code> のみ)。PyTorch3D は <code>ImplicitRenderer</code> クラスを提供していますが、本教材では PyTorch 版で全ステップを明示しています。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="学習と推論の分担">学習と推論の分担</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>学習</td><td><code>torch.nn</code> + <code>autograd</code></td><td>N/A (PyTorch で学習)</td><td>N/A</td></tr><tr><td>推論</td><td>Python ループ</td><td>GPU カーネル (高速)</td><td>N/A</td></tr><tr><td>位置エンコーディング</td><td><code>torch.sin/cos</code></td><td><code>ti.sin/ti.pow</code> カーネル</td><td>N/A</td></tr><tr><td>体積合成</td><td><code>cumsum</code> + ベクトル演算</td><td>スカラーループ</td><td>N/A</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="ネットワークサイズ">ネットワークサイズ</h3>
+<ul><li><strong>教材版</strong>: num_freqs=6, hidden_dim=64, num_layers=4 (パラメータ ~15K)</li><li><strong>論文版</strong>: num_freqs=10, hidden_dim=256, num_layers=8 (パラメータ ~1.2M)</li><li><strong>効果</strong>: 大きいほど高周波のディテールを表現可能だが、学習時間が長い</li></ul>
+<h3 id="サンプル数-num_samples">サンプル数 (num_samples)</h3>
+<ul><li><strong>少 (16-32)</strong>: 粗い近似。表面のバンディングが出やすい</li><li><strong>多 (64-128)</strong>: 十分な精度。階層サンプリングと組み合わせるとさらに効率的</li><li><strong>コスト</strong>: MLP の順伝播回数 = レイ数 × サンプル数</li></ul>
+<h3 id="学習率-lr">学習率 (lr)</h3>
+<ul><li><strong>デフォルト</strong>: 5e-3 (Adam)</li><li><strong>大きすぎる</strong>: ロスが振動して収束しない</li><li><strong>小さすぎる</strong>: 収束が遅い。教材の小規模データでは 5e-3 で十分</li></ul>
+<h3 id="イテレーション数-iters">イテレーション数 (iters)</h3>
+<ul><li><strong>200-500</strong>: 小規模データ (球 1 個、6 視点)。概形は収束</li><li><strong>1000-5000</strong>: 色の収束まで</li><li><strong>10000+</strong>: 細部の再現。実用レベルの NeRF は数十万イテレーション</li></ul>
+<h3 id="レイバッチサイズ-rays_per_batch">レイバッチサイズ (rays_per_batch)</h3>
+<ul><li><strong>少 (128-256)</strong>: メモリ節約。ノイジーな勾配</li><li><strong>多 (1024-4096)</strong>: 安定した勾配。GPU メモリに依存</li><li><strong>推奨</strong>: 512 (教材版のデフォルト)</li></ul>
+<h3 id="位置エンコーディングの周波数数-num_freqs">位置エンコーディングの周波数数 (num_freqs)</h3>
+<ul><li><strong>低 (4)</strong>: 低周波のみ。ぼやけた結果</li><li><strong>中 (6)</strong>: 教材版。基本的なディテール</li><li><strong>高 (10)</strong>: 論文版。細かいテクスチャも表現</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>num_freqs を上げる</strong> — ディテールの解像度が上がる</li><li><strong>hidden_dim を 128 以上に</strong> — MLP の表現力が上がる</li><li><strong>階層サンプリングを使う</strong> — coarse で大まかな密度、fine で詳細</li><li><strong>学習データを増やす</strong> — 視点数を増やすと新視点合成が安定</li><li><strong>白背景合成を忘れない</strong> — <code>rgb += (1 - acc)</code> で背景を加算</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は位置エンコーディング・MLP・体積レンダリング・階層サンプリングの全コンポーネントが独立モジュールで実装されており、NeRF のパイプラインを一つずつ理解できます。Taichi 版は推論カーネルで「学習は PyTorch、推論は Taichi」というハイブリッド構成の実例を示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-13_nerf-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-1"><span class="role-badge">モジュール</span><span class="tab-filename">dataset.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-2"><span class="role-badge">モジュール</span><span class="tab-filename">render.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-3"><span class="role-badge">モジュール</span><span class="tab-filename">train.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-4"><span class="role-badge">モジュール</span><span class="tab-filename">hierarchical_sampling.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-5"><span class="role-badge">モジュール</span><span class="tab-filename">nerf_network.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-6"><span class="role-badge">モジュール</span><span class="tab-filename">positional_encoding.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-7"><span class="role-badge">モジュール</span><span class="tab-filename">volume_rendering.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-13_nerf-8"><span class="role-badge">モジュール</span><span class="tab-filename">nerf.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: NeRF エンドツーエンドデモ.
+
+合成データで極小 NeRF を学習し、学習曲線とノベルビューを ``outputs/`` に書き出す.
+実行コスト: CPU で ~90 秒 (iters=2000, 32x32, 12 views).
+
+完全なコード: chapters/13_nerf/pytorch/demo.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from dataset import make_synthetic_dataset  # noqa: E402
+from render import render_novel_view  # noqa: E402
+from train import train  # noqa: E402
+
+_OUT = _HERE.parent / &quot;outputs&quot;
+
+
+def main() -&gt; None:
+    _OUT.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(0)
+    views = make_synthetic_dataset(num_views=12, image_size=32)
+    model, losses = train(views=views, iters=2000, rays_per_batch=512, num_samples=48, lr=3e-3)
+
+    # 学習曲線
+    fig, ax = plt.subplots(figsize=(4, 3))
+    ax.plot(losses)
+    ax.set_yscale(&quot;log&quot;)
+    ax.set_xlabel(&quot;iteration&quot;)
+    ax.set_ylabel(&quot;MSE loss&quot;)
+    ax.set_title(&quot;NeRF training loss&quot;)
+    fig.tight_layout()
+    fig.savefig(_OUT / &quot;loss_curve.png&quot;, dpi=120)
+    plt.close(fig)
+
+    # ノベルビュー
+    img = render_novel_view(model, angle_rad=0.5, num_samples=64, image_size=64)
+    fig2, ax2 = plt.subplots(figsize=(3, 3))
+    ax2.imshow(img.numpy())
+    ax2.set_axis_off()
+    ax2.set_title(&quot;novel view&quot;)
+    fig2.tight_layout()
+    fig2.savefig(_OUT / &quot;novel_view.png&quot;, dpi=120)
+    plt.close(fig2)
+
+    print(f&quot;saved outputs to {_OUT}&quot;)
+    print(f&quot;final loss: {losses[-1]:.4f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/dataset.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: 合成データセット — プロシージャルな球シーン.
+
+実データ (lego 等) を落とすと重くテストしにくいので、球のインプリシット密度場から
+解析的に正解画像を作る. カメラはシーン中心を向けて円周上に配置する.
+
+完全なコード: chapters/13_nerf/pytorch/dataset.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class SyntheticView:
+    image: torch.Tensor  # (H, W, 3) in [0,1]
+    pose: torch.Tensor  # (4, 4) camera-to-world
+    focal: float
+    height: int
+    width: int
+
+
+def _look_at(eye: torch.Tensor, target: torch.Tensor, up: torch.Tensor) -&gt; torch.Tensor:
+    f = target - eye
+    f = f / torch.linalg.norm(f)
+    r = torch.linalg.cross(f, up)
+    r = r / torch.linalg.norm(r)
+    u = torch.linalg.cross(r, f)
+    m = torch.eye(4)
+    m[:3, 0] = r
+    m[:3, 1] = u
+    m[:3, 2] = -f  # OpenGL 規約: -z が前方
+    m[:3, 3] = eye
+    return m
+
+
+def generate_rays(pose: torch.Tensor, focal: float, H: int, W: int) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;pose (4,4) から (H, W, 3) の origins, dirs を作る.&quot;&quot;&quot;
+    i, j = torch.meshgrid(
+        torch.arange(W, dtype=torch.float32),
+        torch.arange(H, dtype=torch.float32),
+        indexing=&quot;xy&quot;,
+    )
+    x = (i - W * 0.5) / focal
+    y = -(j - H * 0.5) / focal
+    dirs_cam = torch.stack([x, y, -torch.ones_like(x)], dim=-1)  # (H, W, 3)
+    dirs_world = dirs_cam @ pose[:3, :3].T
+    dirs_world = dirs_world / torch.linalg.norm(dirs_world, dim=-1, keepdim=True)
+    origins = pose[:3, 3].expand_as(dirs_world)
+    return origins, dirs_world
+
+
+def _render_analytic_sphere(
+    origins: torch.Tensor,  # (H, W, 3)
+    dirs: torch.Tensor,  # (H, W, 3)
+    radius: float = 0.6,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;原点を中心とする半径 radius の球を簡易シェーディング.&quot;&quot;&quot;
+    # ‖o + t d‖ = r の最小 t (二次方程式)
+    b = (origins * dirs).sum(dim=-1)
+    c = (origins * origins).sum(dim=-1) - radius * radius
+    disc = b * b - c
+    hit = disc &gt; 0.0
+    t = -b - torch.sqrt(torch.clamp(disc, min=0.0))
+    hit = hit &amp; (t &gt; 0.0)
+    p = origins + t.unsqueeze(-1) * dirs
+    n = p / (torch.linalg.norm(p, dim=-1, keepdim=True) + 1e-8)
+    # 単純な Lambert + 位置ベースのカラフルな色
+    light = torch.tensor([0.6, 0.8, 0.5])
+    light = light / torch.linalg.norm(light)
+    diffuse = torch.clamp((n * light).sum(dim=-1), min=0.0)
+    base_color = 0.5 + 0.5 * n  # ノーマル -&gt; 色
+    shaded = base_color * diffuse.unsqueeze(-1) + 0.1
+    bg = torch.ones_like(shaded)
+    img = torch.where(hit.unsqueeze(-1), shaded, bg)
+    return torch.clamp(img, 0.0, 1.0)
+
+
+def make_synthetic_dataset(num_views: int = 6, image_size: int = 32, radius: float = 2.5) -&gt; list[SyntheticView]:
+    &quot;&quot;&quot;円周上 num_views 枚のビューを生成.&quot;&quot;&quot;
+    views: list[SyntheticView] = []
+    focal = image_size * 1.2
+    up = torch.tensor([0.0, 1.0, 0.0])
+    for k in range(num_views):
+        angle = 2.0 * math.pi * k / num_views
+        eye = torch.tensor([radius * math.sin(angle), 0.3, radius * math.cos(angle)])
+        pose = _look_at(eye, torch.zeros(3), up)
+        origins, dirs = generate_rays(pose, focal, image_size, image_size)
+        img = _render_analytic_sphere(origins, dirs)
+        views.append(SyntheticView(image=img, pose=pose, focal=focal, height=image_size, width=image_size))
+    return views</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: 学習済み NeRF からノベルビューを描画.
+
+完全なコード: chapters/13_nerf/pytorch/render.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from dataset import generate_rays  # noqa: E402
+from nerf_network import NeRFNetwork  # noqa: E402
+from train import render_rays  # noqa: E402
+
+
+def _look_at_pose(eye: torch.Tensor) -&gt; torch.Tensor:
+    target = torch.zeros(3)
+    up = torch.tensor([0.0, 1.0, 0.0])
+    f = target - eye
+    f = f / torch.linalg.norm(f)
+    r = torch.linalg.cross(f, up)
+    r = r / torch.linalg.norm(r)
+    u = torch.linalg.cross(r, f)
+    m = torch.eye(4)
+    m[:3, 0] = r
+    m[:3, 1] = u
+    m[:3, 2] = -f
+    m[:3, 3] = eye
+    return m
+
+
+@torch.no_grad()
+def render_novel_view(
+    model: NeRFNetwork,
+    angle_rad: float = math.pi / 7,
+    radius: float = 2.5,
+    image_size: int = 32,
+    num_samples: int = 48,
+    t_near: float = 1.0,
+    t_far: float = 4.0,
+    chunk: int = 1024,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;学習済みモデルで指定角度のビューを描画. (H, W, 3).&quot;&quot;&quot;
+    model.eval()
+    eye = torch.tensor([radius * math.sin(angle_rad), 0.3, radius * math.cos(angle_rad)])
+    pose = _look_at_pose(eye)
+    focal = image_size * 1.2
+    origins, dirs = generate_rays(pose, focal, image_size, image_size)
+    H, W, _ = origins.shape
+    o_flat = origins.reshape(-1, 3)
+    d_flat = dirs.reshape(-1, 3)
+    out: list[torch.Tensor] = []
+    for i in range(0, o_flat.shape[0], chunk):
+        rgb, _ = render_rays(
+            model, o_flat[i : i + chunk], d_flat[i : i + chunk], t_near, t_far, num_samples, perturb=False
+        )
+        out.append(rgb)
+    return torch.cat(out, dim=0).reshape(H, W, 3).clamp(0.0, 1.0)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/train.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: 小さな学習ループ.
+
+小さな合成データセットで NeRF を数百〜数千イテレーション学習する教育用スクリプト.
+既定値は極小 (iters=200, 画像 32x32) なので CPU でも数十秒で動く.
+
+完全なコード: chapters/13_nerf/pytorch/train.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from dataset import SyntheticView, generate_rays, make_synthetic_dataset  # noqa: E402
+from nerf_network import NeRFNetwork  # noqa: E402
+from volume_rendering import sample_along_rays, volume_render  # noqa: E402
+
+
+def render_rays(
+    model: NeRFNetwork,
+    origins: torch.Tensor,
+    dirs: torch.Tensor,
+    t_near: float,
+    t_far: float,
+    num_samples: int,
+    perturb: bool = True,
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    points, t_vals = sample_along_rays(origins, dirs, t_near, t_far, num_samples, perturb=perturb)
+    sigma, color = model(points)
+    rgb, weights, acc = volume_render(sigma, color, t_vals)
+    rgb = rgb + (1.0 - acc.unsqueeze(-1))  # 白背景合成
+    return rgb, weights
+
+
+def train(
+    views: list[SyntheticView] | None = None,
+    iters: int = 1000,
+    rays_per_batch: int = 512,
+    num_samples: int = 32,
+    lr: float = 5e-3,
+    t_near: float = 1.0,
+    t_far: float = 4.0,
+    seed: int = 0,
+) -&gt; tuple[NeRFNetwork, list[float]]:
+    torch.manual_seed(seed)
+    if views is None:
+        views = make_synthetic_dataset(num_views=6, image_size=32)
+
+    model = NeRFNetwork()
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+
+    # すべてのビューを一度にレイへ展開して indexing しやすくする
+    all_origins: list[torch.Tensor] = []
+    all_dirs: list[torch.Tensor] = []
+    all_targets: list[torch.Tensor] = []
+    for v in views:
+        o, d = generate_rays(v.pose, v.focal, v.height, v.width)
+        all_origins.append(o.reshape(-1, 3))
+        all_dirs.append(d.reshape(-1, 3))
+        all_targets.append(v.image.reshape(-1, 3))
+    origins = torch.cat(all_origins, dim=0)
+    dirs = torch.cat(all_dirs, dim=0)
+    targets = torch.cat(all_targets, dim=0)
+    num_rays = origins.shape[0]
+
+    losses: list[float] = []
+    for _it in range(iters):
+        idx = torch.randint(0, num_rays, (rays_per_batch,))
+        o = origins[idx]
+        d = dirs[idx]
+        t = targets[idx]
+        rgb, _ = render_rays(model, o, d, t_near, t_far, num_samples, perturb=True)
+        loss = F.mse_loss(rgb, t)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.item()))
+    return model, losses
+
+
+if __name__ == &quot;__main__&quot;:
+    _, losses = train(iters=100)
+    print(f&quot;final loss: {losses[-1]:.4f}&quot;)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/hierarchical_sampling.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: 階層サンプリング (coarse + fine).
+
+coarse 段で得られた weights を PDF とみなし、逆 CDF で重要度の高い区間に
+fine サンプルを追加する. これにより同じサンプル数でもより細かい構造を
+表現できる.
+
+完全なコード: chapters/13_nerf/pytorch/hierarchical_sampling.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def sample_pdf(
+    bins: torch.Tensor,  # (..., N+1)
+    weights: torch.Tensor,  # (..., N)
+    num_samples: int,
+    deterministic: bool = False,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;inverse CDF sampling. (..., num_samples) を返す.&quot;&quot;&quot;
+    weights = weights + 1e-5  # 全零でも NaN にならないように
+    pdf = weights / weights.sum(dim=-1, keepdim=True)
+    cdf = torch.cumsum(pdf, dim=-1)
+    cdf = torch.cat([torch.zeros_like(cdf[..., :1]), cdf], dim=-1)  # (..., N+1)
+
+    shape = list(weights.shape[:-1]) + [num_samples]
+    if deterministic:
+        u = torch.linspace(0.0, 1.0, num_samples, device=weights.device)
+        u = u.expand(shape).contiguous()
+    else:
+        u = torch.rand(shape, device=weights.device)
+
+    # u を cdf 上で searchsorted
+    inds = torch.searchsorted(cdf, u, right=True)
+    below = torch.clamp(inds - 1, min=0)
+    above = torch.clamp(inds, max=cdf.shape[-1] - 1)
+
+    cdf_below = torch.gather(cdf, -1, below)
+    cdf_above = torch.gather(cdf, -1, above)
+    bins_below = torch.gather(bins, -1, below)
+    bins_above = torch.gather(bins, -1, above)
+
+    denom = cdf_above - cdf_below
+    denom = torch.where(denom &lt; 1e-5, torch.ones_like(denom), denom)
+    t = (u - cdf_below) / denom
+    samples = bins_below + t * (bins_above - bins_below)
+    return samples
+
+
+def hierarchical_t_vals(
+    t_coarse: torch.Tensor,  # (..., Nc)
+    weights: torch.Tensor,  # (..., Nc)
+    num_fine: int,
+    deterministic: bool = False,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;coarse weights から fine サンプルを生成し、coarse と結合してソートした t を返す.&quot;&quot;&quot;
+    mids = 0.5 * (t_coarse[..., 1:] + t_coarse[..., :-1])
+    # bins は mids、対応する weights は内側 (端を捨てる)
+    fine = sample_pdf(mids, weights[..., 1:-1], num_fine, deterministic=deterministic)
+    combined, _ = torch.sort(torch.cat([t_coarse, fine.detach()], dim=-1), dim=-1)
+    return combined</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/nerf_network.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: NeRF の MLP ネットワーク (教育用の小さい版).
+
+オリジナル NeRF は 8 層 256 幅だが、本章では 4 層 64 幅まで縮小して
+CPU でも数秒で回るようにする. 入力は位置の位置エンコーディングのみで、
+view direction は使わない (最小構成).
+
+完全なコード: chapters/13_nerf/pytorch/nerf_network.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from positional_encoding import PositionalEncoding  # noqa: E402
+
+
+class NeRFNetwork(nn.Module):
+    &quot;&quot;&quot;座標 -&gt; (密度 σ, 色 RGB) を返す小さな MLP.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        num_freqs: int = 6,
+        hidden_dim: int = 64,
+        num_layers: int = 4,
+    ) -&gt; None:
+        super().__init__()
+        self.encoding = PositionalEncoding(in_dim=3, num_freqs=num_freqs, include_input=True)
+
+        layers: list[nn.Module] = []
+        in_dim = self.encoding.out_dim
+        for _ in range(num_layers):
+            layers.append(nn.Linear(in_dim, hidden_dim))
+            layers.append(nn.ReLU(inplace=True))
+            in_dim = hidden_dim
+        self.backbone = nn.Sequential(*layers)
+        self.sigma_head = nn.Linear(hidden_dim, 1)
+        self.color_head = nn.Linear(hidden_dim, 3)
+
+    def forward(self, points: torch.Tensor) -&gt; tuple[torch.Tensor, torch.Tensor]:
+        &quot;&quot;&quot;(..., 3) -&gt; (sigma (...,), color (..., 3)).
+
+        密度は softplus で非負に、色は sigmoid で [0,1] に写像する.
+        &quot;&quot;&quot;
+        enc = self.encoding(points)
+        h = self.backbone(enc)
+        sigma = F.softplus(self.sigma_head(h)).squeeze(-1)
+        color = torch.sigmoid(self.color_head(h))
+        return sigma, color</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/positional_encoding.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: 位置エンコーディング (Fourier features).
+
+NeRF は座標 x (または方向 d) をそのまま MLP に渡すと高周波成分を学習できない.
+sin/cos を複数の周波数で並べることで高周波な関数を表現できるようにする.
+
+完全なコード: chapters/13_nerf/pytorch/positional_encoding.py
+
+    γ(p) = (p, sin(2^0 π p), cos(2^0 π p), ..., sin(2^(L-1) π p), cos(2^(L-1) π p))
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+
+import torch
+import torch.nn as nn
+
+
+class PositionalEncoding(nn.Module):
+    &quot;&quot;&quot;Fourier 位置エンコーディング.
+
+    入力次元 ``in_dim`` を ``in_dim * (1 + 2 * num_freqs)`` に写像する.
+    ``include_input`` が True のとき元の座標も連結する.
+    &quot;&quot;&quot;
+
+    def __init__(self, in_dim: int = 3, num_freqs: int = 6, include_input: bool = True) -&gt; None:
+        super().__init__()
+        self.in_dim = in_dim
+        self.num_freqs = num_freqs
+        self.include_input = include_input
+        # 2^0, 2^1, ..., 2^(L-1) を用意 (log-linear spacing)
+        freqs = 2.0 ** torch.arange(num_freqs, dtype=torch.float32) * math.pi
+        self.register_buffer(&quot;freqs&quot;, freqs)
+
+    @property
+    def out_dim(self) -&gt; int:
+        base = self.in_dim if self.include_input else 0
+        return base + self.in_dim * 2 * self.num_freqs
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        &quot;&quot;&quot;(..., in_dim) -&gt; (..., out_dim).&quot;&quot;&quot;
+        # (..., in_dim, 1) * (num_freqs,) -&gt; (..., in_dim, num_freqs)
+        scaled = x.unsqueeze(-1) * self.freqs
+        sins = torch.sin(scaled)
+        coss = torch.cos(scaled)
+        # (..., in_dim, 2 * num_freqs) を flatten
+        enc = torch.stack([sins, coss], dim=-1).flatten(-3)
+        if self.include_input:
+            enc = torch.cat([x, enc], dim=-1)
+        return enc</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-7" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/13_nerf/pytorch/volume_rendering.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: NeRF のボリュームレンダリング方程式.
+
+第11章のボリューム積分とほぼ同じだが、NeRF ではサンプル間距離 δ_i を
+レイ上の t_{i+1}-t_i から計算する点が異なる. 最後のサンプルは +∞ とみなす慣習.
+
+完全なコード: chapters/13_nerf/pytorch/volume_rendering.py
+
+    δ_i  = t_{i+1} - t_i  (last = 1e10)
+    α_i  = 1 - exp(-σ_i δ_i)
+    T_i  = Π_{j&lt;i} (1 - α_j)
+    w_i  = T_i α_i
+    C    = Σ w_i c_i
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def compute_deltas(t_vals: torch.Tensor, infinity: float = 1e10) -&gt; torch.Tensor:
+    &quot;&quot;&quot;サンプル位置 t から区間長 δ を作る. (..., N) -&gt; (..., N).&quot;&quot;&quot;
+    delta = t_vals[..., 1:] - t_vals[..., :-1]
+    last = torch.full_like(delta[..., :1], infinity)
+    return torch.cat([delta, last], dim=-1)
+
+
+def volume_render(
+    sigma: torch.Tensor,  # (..., N)
+    color: torch.Tensor,  # (..., N, 3)
+    t_vals: torch.Tensor,  # (..., N)
+) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;離散ボリューム積分.
+
+    Returns:
+        rgb:      (..., 3)    合成色
+        weights:  (..., N)    各サンプルの寄与 w_i = T_i α_i
+        acc:      (...,)      累積 α
+    &quot;&quot;&quot;
+    delta = compute_deltas(t_vals)
+    alpha = 1.0 - torch.exp(-sigma * delta)  # (..., N)
+
+    # T_i = Π_{j&lt;i} (1 - α_j) を exclusive cumprod で作る
+    ones = torch.ones_like(alpha[..., :1])
+    trans = torch.cumprod(torch.cat([ones, 1.0 - alpha + 1e-10], dim=-1), dim=-1)[..., :-1]
+
+    weights = trans * alpha  # (..., N)
+    rgb = (weights.unsqueeze(-1) * color).sum(dim=-2)  # (..., 3)
+    acc = weights.sum(dim=-1)  # (...,)
+    return rgb, weights, acc
+
+
+def sample_along_rays(
+    origins: torch.Tensor,  # (..., 3)
+    dirs: torch.Tensor,  # (..., 3)
+    t_near: float,
+    t_far: float,
+    num_samples: int,
+    perturb: bool = False,
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;レイ上に等間隔サンプルを生成 (option で stratified jitter).
+
+    Returns:
+        points: (..., N, 3)
+        t_vals: (..., N)
+    &quot;&quot;&quot;
+    device = origins.device
+    t = torch.linspace(t_near, t_far, num_samples, device=device)
+    t = t.expand(*origins.shape[:-1], num_samples).clone()
+    if perturb:
+        mids = 0.5 * (t[..., 1:] + t[..., :-1])
+        upper = torch.cat([mids, t[..., -1:]], dim=-1)
+        lower = torch.cat([t[..., :1], mids], dim=-1)
+        t = lower + (upper - lower) * torch.rand_like(t)
+    points = origins.unsqueeze(-2) + t.unsqueeze(-1) * dirs.unsqueeze(-2)
+    return points, t</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-13_nerf-8" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/13_nerf/taichi/nerf.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: Taichi による NeRF の概念実装.
+
+Taichi は autograd で MLP を学習させるのには不向き (PyTorch に任せる) だが、
+学習済みパラメータを受け取って体積積分を並列化するといった用途には有効.
+ここでは教育用に位置エンコーディング + ボリューム積分のカーネルだけを示す.
+
+完全なコード: chapters/13_nerf/taichi/nerf.py
+&quot;&quot;&quot;
+import math
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def positional_encoding_kernel(
+    inp: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (M, 3)
+    out: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (M, 3 + 3*2*L)
+    num_freqs: ti.i32,
+):
+    M = inp.shape[0]
+    for m in range(M):
+        for c in ti.static(range(3)):
+            out[m, c] = inp[m, c]
+        for c in ti.static(range(3)):
+            for k in range(num_freqs):
+                freq = ti.pow(2.0, ti.f32(k)) * math.pi
+                base = 3 + c * 2 * num_freqs + k * 2
+                v = inp[m, c] * freq
+                out[m, base + 0] = ti.sin(v)
+                out[m, base + 1] = ti.cos(v)
+
+
+def positional_encode(points: np.ndarray, num_freqs: int = 6) -&gt; np.ndarray:
+    &quot;&quot;&quot;(M, 3) -&gt; (M, 3 + 3*2*num_freqs). PyTorch 版と同一スペック.&quot;&quot;&quot;
+    out_dim = 3 + 3 * 2 * num_freqs
+    out = np.zeros((points.shape[0], out_dim), dtype=np.float32)
+    positional_encoding_kernel(points.astype(np.float32), out, num_freqs)
+    return out
+
+
+@ti.kernel
+def volume_composite_kernel(
+    sigma: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (R, N)
+    color: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (R, N, 3)
+    delta: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (R, N)
+    out_rgb: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (R, 3)
+):
+    R = sigma.shape[0]
+    N = sigma.shape[1]
+    for r in range(R):
+        T = 1.0
+        cr = 0.0
+        cg = 0.0
+        cb = 0.0
+        for i in range(N):
+            a = 1.0 - ti.exp(-sigma[r, i] * delta[r, i])
+            w = T * a
+            cr += w * color[r, i, 0]
+            cg += w * color[r, i, 1]
+            cb += w * color[r, i, 2]
+            T *= 1.0 - a
+        out_rgb[r, 0] = cr
+        out_rgb[r, 1] = cg
+        out_rgb[r, 2] = cb
+
+
+def composite(sigma: np.ndarray, color: np.ndarray, delta: np.ndarray) -&gt; np.ndarray:
+    out = np.zeros((sigma.shape[0], 3), dtype=np.float32)
+    volume_composite_kernel(sigma.astype(np.float32), color.astype(np.float32), delta.astype(np.float32), out)
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/13_nerf/pytorch3d/nerf.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第13章: PyTorch3D の ImplicitRenderer を使った NeRF の最小ラッパ.
+
+PyTorch3D は NeRF の各構成要素 (レイサンプラ・インプリシットレンダラ) を用意しており、
+ユーザは密度+色を返す関数 (nn.Module) だけ書けばよい. ここでは薄いラッパとして
+本章 PyTorch 実装の NeRFNetwork を組み合わせる.
+
+PyTorch3D が未導入の環境では import 時に ImportError が出るため、上位テストは
+@pytest.mark.pytorch3d でスキップされる前提.
+
+完全なコード: chapters/13_nerf/pytorch3d/nerf.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+
+_PYTORCH = Path(__file__).resolve().parents[1] / &quot;pytorch&quot;
+sys.path.insert(0, str(_PYTORCH))
+from nerf_network import NeRFNetwork  # noqa: E402
+
+
+class NeRFImplicitFunction(nn.Module):
+    &quot;&quot;&quot;PyTorch3D ImplicitRenderer が期待する ``(ray_bundle) -&gt; (densities, features)`` 形式のラッパ.&quot;&quot;&quot;
+
+    def __init__(self, inner: NeRFNetwork | None = None) -&gt; None:
+        super().__init__()
+        self.inner = inner if inner is not None else NeRFNetwork()
+
+    def forward(self, ray_bundle, **kwargs) -&gt; tuple[torch.Tensor, torch.Tensor]:
+        # ray_bundle.origins / directions / lengths から (R, N, 3) 点を作る
+        origins = ray_bundle.origins  # (..., 3)
+        dirs = ray_bundle.directions  # (..., 3)
+        lengths = ray_bundle.lengths  # (..., N)
+        points = origins.unsqueeze(-2) + lengths.unsqueeze(-1) * dirs.unsqueeze(-2)
+        sigma, color = self.inner(points)
+        # PyTorch3D の期待形状: densities (..., N, 1), features (..., N, 3)
+        return sigma.unsqueeze(-1), color
+
+
+def build_pytorch3d_nerf() -&gt; NeRFImplicitFunction:
+    &quot;&quot;&quot;ImplicitRenderer と組み合わせて使う関数を返すだけの薄い helper.&quot;&quot;&quot;
+    return NeRFImplicitFunction()</code></pre>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./12_differentiable.html">← 第12章 微分可能レンダリング</a>
+<a class="next" href="./14_gaussian_splatting.html">第14章 3D Gaussian Splatting →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

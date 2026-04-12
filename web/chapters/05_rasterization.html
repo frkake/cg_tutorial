@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第05章 ラスタライズ — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="05_rasterization">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#51-なぜラスタライズなのか">5.1 なぜラスタライズなのか</a></li><li class="lv2"><a href="#52-画面空間での三角形">5.2 画面空間での三角形</a></li><li class="lv2"><a href="#53-エッジ関数-画素の内外判定">5.3 エッジ関数 — 画素の内外判定</a></li><li class="lv3"><a href="#エッジ関数の副産物-バリセントリック座標">エッジ関数の副産物: バリセントリック座標</a></li><li class="lv2"><a href="#54-深度バッファ-手前のものだけを残す">5.4 深度バッファ — 「手前のものだけ」を残す</a></li><li class="lv2"><a href="#55-処理フロー全体">5.5 処理フロー全体</a></li><li class="lv2"><a href="#56-最小の擬似コード">5.6 最小の擬似コード</a></li><li class="lv2"><a href="#57-実務での改良点">5.7 実務での改良点</a></li><li class="lv3"><a href="#透視補正補間">透視補正補間</a></li><li class="lv2"><a href="#58-ラスタライズ-vs-レイトレース">5.8 ラスタライズ vs レイトレース</a></li><li class="lv2"><a href="#59-実装への対応">5.9 実装への対応</a></li><li class="lv3"><a href="#データ形状">データ形状</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#510-つまずきポイント">5.10 つまずきポイント</a></li><li class="lv2"><a href="#511-演習">5.11 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#エッジ関数の実装">エッジ関数の実装</a></li><li class="lv3"><a href="#深度バッファの更新">深度バッファの更新</a></li><li class="lv3"><a href="#テクスチャサンプリング">テクスチャサンプリング</a></li><li class="lv3"><a href="#解像度-width-height">解像度 (width, height)</a></li><li class="lv3"><a href="#ssaa-アンチエイリアシング-samples">SSAA アンチエイリアシング (samples)</a></li><li class="lv3"><a href="#テクスチャサンプリング手法">テクスチャサンプリング手法</a></li><li class="lv3"><a href="#カメラ配置">カメラ配置</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">画像形成</a><span>/</span>第05章 ラスタライズ</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第05章-ラスタライズ">第05章 ラスタライズ</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>三角形メッシュを与えて、各画素に当たる三角形の色と深度を決める。GPU が内部でやっていることをソフトウェアで再現する。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<p><strong>エッジ関数</strong>: 画素 <code>P</code> と辺 <code>(A, B)</code> に対し <code>E(A, B, P) = (B.x - A.x)(P.y - A.y) - (B.y - A.y)(P.x - A.x)</code>。符号が「線の左右」を示し、三つの辺で全て正なら画素は三角形内部。</p>
+<p>3 つの <code>E</code> を面積で割ればバリセントリック座標 <code>(w0, w1, w2)</code> が得られ、深度と頂点属性を補間できる。</p>
+<h2 id="処理フロー">処理フロー</h2>
+<pre><code>for each triangle T:
+    (v0, v1, v2) = T の 2D 画素座標
+    area = edge_function(v0, v1, v2)
+    for each pixel P:
+        w0 = edge_function(v1, v2, P) / area
+        w1 = edge_function(v2, v0, P) / area
+        w2 = edge_function(v0, v1, P) / area
+        if w0, w1, w2 &gt;= 0:
+            z = w0*z0 + w1*z1 + w2*z2
+            if z &lt; depth_buffer[P]:
+                color[P] = w0*c0 + w1*c1 + w2*c2
+                depth_buffer[P] = z</code></pre>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>モジュール / 関数</th></tr></thead><tbody><tr><td>エッジ関数</td><td><code>rasterizer.edge_function</code></td></tr><tr><td>全画素ラスタライズ + Z バッファ</td><td><code>rasterizer.rasterize</code></td></tr><tr><td>頂点変換 (モデル→スクリーン)</td><td><code>vertex_transform.project_to_screen</code></td></tr><tr><td>重心座標 / 線形補間 / 透視補正補間</td><td><code>interpolation.barycentric</code>, <code>interpolate</code>, <code>interpolate_perspective</code></td></tr><tr><td>テクスチャサンプリング (最近傍 / バイリニア / MipMap)</td><td><code>texture.sample_nearest</code>, <code>sample_bilinear</code>, <code>build_mipmap</code></td></tr><tr><td>SSAA (MSAA 概念実装)</td><td><code>antialias.rasterize_ssaa</code></td></tr><tr><td>統合レンダラ (フラット / テクスチャ)</td><td><code>render.render_mesh_flat</code>, <code>render_mesh_textured</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/05_rasterization/pytorch/*.py</code></p>
+<h2 id="データ形状">データ形状</h2>
+<ul><li><code>tris_2d</code>: <code>(F, 3, 2)</code></li><li><code>tris_depth</code>: <code>(F, 3)</code></li><li><code>tris_color</code>: <code>(F, 3, 3)</code></li><li>出力 <code>color</code>: <code>(H, W, 3)</code>, <code>depth</code>: <code>(H, W)</code></li></ul>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>裏面カリング</strong>: CCW なら <code>area &gt; 0</code>、CW なら負。符号が一定でないと補間が壊れる。</li><li><strong>透視補正補間</strong>: 本実装は<strong>透視補正なし</strong>の教材版。正確には <code>1/w</code> を線形補間する必要がある。</li><li><strong>全画素ループの遅さ</strong>: 三角形数 × 画素数の演算。教材として読みやすさを優先。実運用はバウンディングボックスで画素を絞る。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run python chapters/05_rasterization/pytorch/demo.py</code> → <code>outputs/rasterize_cube.png</code></li><li><code>uv run python chapters/05_rasterization/pytorch/outputs_demo.py</code> → <code>outputs/flat.png</code>, <code>textured.png</code>, <code>depth.png</code></li><li>キューブが法線ベースの色 (面ごとに異なる色) で描画されていれば OK。</li><li><code>test_depth_buffer_keeps_closer</code>: 近い三角形が遠い三角形を上書きする。</li><li><code>test_texture.py</code>: UV 補間と nearest / bilinear / MipMap の数値検証。</li></ul>
+<h2 id="ノートブック">ノートブック</h2>
+<ul><li><code>notebooks/01_rasterization.py</code> — エッジ関数ベースの最小ラスタライザ</li><li><code>notebooks/02_texture.py</code> — UV サンプリング・バイリニア・MipMap の可視化</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/05_rasterization/depth.png" alt="depth" loading="lazy" /><figcaption>depth.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/05_rasterization/flat.png" alt="flat" loading="lazy" /><figcaption>flat.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/05_rasterization/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → rasterizer.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 三角形ラスタライズ</figcaption><p class="cg-viz-desc">三角形の 3 頂点をドラッグし、エッジ関数と barycentric 補間で塗られていく過程を 1 画素単位で観察できます.</p><div class="cg-viz" data-viz="rasterize" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="rasterize fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA</figcaption><p class="cg-viz-desc">Z バッファ深度競合、透視補正補間、テクスチャフィルタリング比較、バックフェースカリング、SSAA アンチエイリアス、ラスタライズパイプライン全体の 6 つの図解.</p><div class="cg-viz" data-viz="ch05_diagrams" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第5章-ラスタライズ-gpu-が内部でやっていること">第5章 ラスタライズ — GPU が内部でやっていること</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>三角形が「どの画素を塗るか」を決めるアルゴリズムを、エッジ関数とバリセントリック座標で説明できる。</li><li>Z バッファが「最も手前の面だけを残す」仕掛けの直感を持てる。</li><li>ラスタライズ vs レイトレースの得意不得意を比較して語れる。</li></ul></blockquote>
+<p>前章では「レイから見て何に当たるか」を調べました。本章は逆方向 — <strong>三角形から見て、どの画素を覆うか</strong>を決めるアプローチです。この「プリミティブ → 画素」の流派が<strong>ラスタライズ</strong> (rasterization) で、現代 GPU がハードウェアレベルで実装している主戦場です。</p>
+<hr />
+<h2 id="51-なぜラスタライズなのか">5.1 なぜラスタライズなのか</h2>
+<p>レイトレースは「画素ごとにレイを 1 本飛ばす」という明快な手続きで、物理的に自然な絵が出ます。しかし、全ピクセルについて全プリミティブとの交差を試すのは計算量が大きく、リアルタイムには向きません。</p>
+<p>ラスタライズは逆に考えます:</p>
+<blockquote><p>「1 つの三角形は、画面上の限られた画素しか覆わない。覆う画素を直接計算してしまえばいい。」</p></blockquote>
+<p>これを<strong>全三角形</strong>に対して行えば、全体の計算量は「三角形数 × 覆う画素数」になり、一般に画素あたり全プリミティブを試すよりずっと速くなります。現代 GPU は 1 フレームで何百万もの三角形をミリ秒単位で処理できます。</p>
+<pre><code class="lang-mermaid">flowchart LR
+    A[レイトレース&lt;br/&gt;画素 → プリミティブ] --&gt; A1[物理的に正確]
+    A --&gt; A2[遅い]
+    B[ラスタライズ&lt;br/&gt;プリミティブ → 画素] --&gt; B1[超高速]
+    B --&gt; B2[反射・屈折が苦手]</code></pre>
+<hr />
+<h2 id="52-画面空間での三角形">5.2 画面空間での三角形</h2>
+<p>前章・前々章を思い出してください。3D の三角形頂点は、ビュー行列と射影行列、透視除算、画素マッピングを経て<strong>画面上の 2D 座標</strong>に落とし込まれます。ここから先は「画面上の 2D 三角形」を扱います。</p>
+<p>各頂点は次の属性を持っているとしましょう:</p>
+<ul><li><strong>画面座標</strong> $(x_i, y_i)$ : 画素単位の 2D 座標</li><li><strong>深度</strong> $z_i$ : NDC の z 値(前章の透視除算後)</li><li><strong>色</strong> $c_i$ またはテクスチャ座標 $(u_i, v_i)$ : シェーディング用</li></ul>
+<p>これを入力として、各画素に塗るべき色と深度を決めるのがラスタライザの仕事です。</p>
+<hr />
+<h2 id="53-エッジ関数-画素の内外判定">5.3 エッジ関数 — 画素の内外判定</h2>
+<p>画面上の 2 点 $A, B$ と任意の点 $P$ について、<strong>エッジ関数</strong>を定義します:</p>
+<p>$$E(A, B, P) = (B_x - A_x)(P_y - A_y) - (B_y - A_y)(P_x - A_x)$$</p>
+<p>見覚えがあるかもしれません。これは 2D の外積そのもの、つまり三角形 $(A, B, P)$ の「符号付き面積の 2 倍」です。符号は $P$ が辺 $AB$ の<strong>左側にあるか右側にあるか</strong>を示します。</p>
+<p>三角形 $(v_0, v_1, v_2)$ の内部判定は、3 つの辺についてこの符号をチェックするだけです:</p>
+<p>$$w_0 = E(v_1, v_2, P), \quad w_1 = E(v_2, v_0, P), \quad w_2 = E(v_0, v_1, P)$$</p>
+<p>3 つの $w_i$ がすべて同符号(CCW なら全部非負)なら、$P$ は三角形の内部にあります。これで「この画素は三角形に覆われているか?」という問いに答えられました。</p>
+<h3 id="エッジ関数の副産物-バリセントリック座標">エッジ関数の副産物: バリセントリック座標</h3>
+<p>さらに便利なことに、この $w_i$ は正規化(三角形の総面積で割る)するだけでバリセントリック座標になります:</p>
+<p>$$A = E(v_0, v_1, v_2) / 2$$ $$(w_0, w_1, w_2) \leftarrow (w_0, w_1, w_2) / (2A)$$</p>
+<p>するとこの $w_i$ をそのまま頂点属性の補間に使えます:</p>
+<p>$$z_P = w_0 z_0 + w_1 z_1 + w_2 z_2$$ $$c_P = w_0 c_0 + w_1 c_1 + w_2 c_2$$</p>
+<p><strong>内外判定と補間が同時に終わる</strong>のがエッジ関数のすごさです。</p>
+<hr />
+<h2 id="54-深度バッファ-手前のものだけを残す">5.4 深度バッファ — 「手前のものだけ」を残す</h2>
+<p>複数の三角形が同じ画素を覆うとき、カメラに最も近い三角形だけを表示したい。これを行うのが<strong>深度バッファ</strong> (Z-buffer) です。</p>
+<p>画面と同じサイズの 2D 配列 <code>depth_buffer</code> を用意し、最初は全部 $+\infty$ で埋めます。三角形をラスタライズするとき、画素 $P$ を塗る前に:</p>
+<pre><code class="lang-python">if z_P &lt; depth_buffer[P]:   # 現在の深度より手前なら
+    color_buffer[P] = c_P
+    depth_buffer[P] = z_P</code></pre>
+<p>この条件判定だけで「最も手前の三角形だけが生き残る」アルゴリズムが完成します。魔法のようですが、単に「小さい方で更新し続けると最終的に最小値になる」という当たり前の事実を使っているだけです。</p>
+<blockquote><p><strong>ラスタライズ順序は関係ない</strong>: 三角形をどの順番で処理しても最終結果は同じ(透明度がなければ)。並列化しやすい性質が GPU アーキテクチャと抜群に相性が良いです。</p></blockquote>
+<hr />
+<h2 id="55-処理フロー全体">5.5 処理フロー全体</h2>
+<pre><code class="lang-mermaid">flowchart TD
+    Start([3D 三角形メッシュ]) --&gt; Proj[頂点を画面座標に射影&lt;br/&gt;第 2 章]
+    Proj --&gt; Loop{三角形ごと}
+    Loop --&gt; Area[面積 2A = edge_function v0,v1,v2]
+    Area --&gt; Pixels{覆う画素ごと}
+    Pixels --&gt; E[w0, w1, w2 = エッジ関数 / 2A]
+    E --&gt; In{全て非負?}
+    In --&gt;|No| NextP[次の画素]
+    In --&gt;|Yes| Z[z = w0·z0 + w1·z1 + w2·z2]
+    Z --&gt; Test{z &lt; depth_buffer?}
+    Test --&gt;|Yes| Write[depth_buffer 更新&lt;br/&gt;color_buffer 更新]
+    Test --&gt;|No| NextP
+    Write --&gt; NextP
+    NextP --&gt; Pixels
+    Pixels --&gt;|全画素終わり| NextT[次の三角形]
+    NextT --&gt; Loop
+    Loop --&gt;|全三角形終わり| Done([完成])</code></pre>
+<hr />
+<h2 id="56-最小の擬似コード">5.6 最小の擬似コード</h2>
+<pre><code class="lang-python">def rasterize(tris_2d, tris_depth, tris_color, H, W):
+    color = np.zeros((H, W, 3))
+    depth = np.full((H, W), np.inf)
+    for (v0, v1, v2), (z0, z1, z2), (c0, c1, c2) in zip(tris_2d, tris_depth, tris_color):
+        area2 = edge_function(v0, v1, v2)
+        if area2 == 0:
+            continue
+        for py in range(H):
+            for px in range(W):
+                P = (px + 0.5, py + 0.5)     # 画素中心
+                w0 = edge_function(v1, v2, P) / area2
+                w1 = edge_function(v2, v0, P) / area2
+                w2 = edge_function(v0, v1, P) / area2
+                if w0 &gt;= 0 and w1 &gt;= 0 and w2 &gt;= 0:
+                    z = w0 * z0 + w1 * z1 + w2 * z2
+                    if z &lt; depth[py, px]:
+                        depth[py, px] = z
+                        color[py, px] = w0 * c0 + w1 * c1 + w2 * c2
+    return color, depth</code></pre>
+<blockquote><p><strong>画素中心の 0.5 オフセット</strong>: 画素 $(i, j)$ の座標は通常、その中心 $(i + 0.5, j + 0.5)$ で代表させます。左上隅で代表させると、辺の判定が境界条件でぐらつきます。</p></blockquote>
+<hr />
+<h2 id="57-実務での改良点">5.7 実務での改良点</h2>
+<p>本教材の実装は「全画素 × 全三角形」のナイーブループで<strong>非常に遅い</strong>ですが、読みやすさを優先しています。現実のラスタライザは次の最適化を組み込んでいます:</p>
+<ol><li><strong>バウンディングボックス</strong>: 三角形の $x, y$ の min/max で画素範囲を絞る。</li><li><strong>増分計算</strong>: エッジ関数は画素を 1 つ動かすと $\Delta$ だけ変わる線形関数。差分で計算できる。</li><li><strong>タイル化</strong>: 画面を 8×8 などのブロックに分け、ブロック単位で内外判定。</li><li><strong>早期打ち切り</strong>: エッジ関数の符号が反転しない領域を予測して飛ばす。</li><li><strong>透視補正補間</strong>: 後述。</li></ol>
+<h3 id="透視補正補間">透視補正補間</h3>
+<p>本実装は $(w_0, w_1, w_2)$ をそのまま属性補間に使っていますが、これは<strong>透視変換では正確ではありません</strong>。厳密には、透視除算で失われた情報を補って補間する必要があります。これを<strong>透視補正補間</strong> (perspective-correct interpolation) と呼び、実装上は $1/w$ を線形補間してから逆数を取る、というトリックを使います。</p>
+<p>教材版ではこの補正を省いて読みやすさを優先しています。三角形が小さければ誤差は目立ちませんが、大きな三角形で斜めから見ると、テクスチャが歪んで見えるバグとして現れます(初代 PlayStation の 3D はこの問題で有名でした)。</p>
+<hr />
+<h2 id="58-ラスタライズ-vs-レイトレース">5.8 ラスタライズ vs レイトレース</h2>
+<table><thead><tr><th></th><th>ラスタライズ</th><th>レイトレース</th></tr></thead><tbody><tr><td>速度(プリミティブ多数)</td><td>◎(GPU 専用回路)</td><td>△</td></tr><tr><td>反射・屈折</td><td>×(追加パスが必要)</td><td>◎(自然に出る)</td></tr><tr><td>影</td><td>×(影マップなどの近似)</td><td>◎(影レイで正確)</td></tr><tr><td>大域照明</td><td>×(追加手法が必要)</td><td>◎(パストレース)</td></tr><tr><td>実装の単純さ</td><td>△</td><td>◎</td></tr></tbody></table>
+<p>最近はハイブリッドが主流で、「一次可視性はラスタライズ、反射・影だけレイトレース」という組み合わせが RTX 系の GPU で動いています。</p>
+<hr />
+<h2 id="59-実装への対応">5.9 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>エッジ関数</td><td><code>chapters/05_rasterization/pytorch/rasterizer.py</code></td><td><code>edge_function</code></td></tr><tr><td>全画素ラスタライズ + Z バッファ</td><td>同上</td><td><code>rasterize</code></td></tr></tbody></table>
+<h3 id="データ形状">データ形状</h3>
+<ul><li><code>tris_2d</code>: <code>(F, 3, 2)</code> — F 個の三角形、各 3 頂点の (x, y)</li><li><code>tris_depth</code>: <code>(F, 3)</code> — 頂点ごとの深度</li><li><code>tris_color</code>: <code>(F, 3, 3)</code> — 頂点ごとの RGB</li><li>出力 <code>color</code>: <code>(H, W, 3)</code>, <code>depth</code>: <code>(H, W)</code></li></ul>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/05_rasterization/pytorch/demo.py</code></pre>
+<p><code>outputs/rasterize_cube.png</code> にキューブが面ごとの色(法線ベース)で描かれます。</p>
+<hr />
+<h2 id="510-つまずきポイント">5.10 つまずきポイント</h2>
+<ol><li><strong>CCW/CW の向きが混ざる</strong>: 面積の符号が統一されず、裏面が変な色で塗られる。</li><li><strong>画素中心の 0.5 オフセットを忘れる</strong>: 辺の境界条件が不安定になり、画素が歯抜けに。</li><li><strong>$z$ の正負の慣習</strong>: OpenGL 規約だとカメラ前方が負の $z$。比較演算の向きを揃える。</li><li><strong>透視補正を省略している</strong>: 教材版の制約。大きな三角形では歪みが出る。</li><li><strong>深度バッファの初期値</strong>: $+\infty$(または float の最大値)で初期化。0 にすると全画素が「最も遠い」扱いになり何も描けない。</li></ol>
+<hr />
+<h2 id="511-演習">5.11 演習</h2>
+<ol><li><strong>エッジ関数の符号</strong>: 三角形 $(0,0), (1,0), (0,1)$ について、点 $(0.2, 0.2)$ が内部にあり、点 $(1, 1)$ が外部にあることをエッジ関数で確認する。</li><li><strong>重なる三角形</strong>: 2 つの三角形が同じ画素を覆うとき、深度の小さい方だけが出力に残ることを確認する。</li><li><strong>解像度の影響</strong>: 同じ三角形を $100\times 100$ と $500\times 500$ の解像度でラスタライズし、画素数がどう変わるかを観察する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>ラスタライズで「速く絵を出す」方法が手に入りました。次章は反対側、<strong>レイトレース</strong>で「正確な絵を出す」方法に戻ります。影・反射・屈折が自然に扱える世界です。</p>
+<p>→ 第 6 章 レイトレーシング</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第5章-ラスタライズ-実装ガイド">第5章 ラスタライズ — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>ラスタライズの核心は「三角形が覆う画素を決め、バリセントリック座標で属性を補間し、Z バッファで前後関係を解決する」という 3 ステップです。この章では PyTorch / Taichi / PyTorch3D の 3 系統が揃っており、同じアルゴリズムが <strong>テンソル演算</strong> / <strong>GPU カーネル</strong> / <strong>高レベル API</strong> でどう表現されるかを比較できます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は「数式をそのままテンソル演算に書き下す」スタイルです。エッジ関数も Z バッファ比較もすべて <code>torch</code> の演算で書かれており、アルゴリズムの各ステップが 1:1 でコードに対応しています。</p>
+<p>三角形ごとに Python ループを回し、各三角形について全画素のエッジ関数を<strong>一括ベクトル演算</strong>で評価します。ループは遅いですが、「何が起きているか」が最も読み取りやすい構成です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>demo.py</code></strong> — エントリーポイント。カメラ設定・メッシュ読み込み・射影・ラスタライズ呼び出しの全体像を把握する</li><li><strong><code>rasterizer.py</code></strong> — 核心。<code>edge_function</code> と <code>rasterize</code> の 2 関数だけで最小ラスタライザが完成している</li><li><strong><code>vertex_transform.py</code></strong> — 頂点をモデル空間から画面座標に変換するパイプライン。<code>project_to_screen</code> が全段をまとめている</li><li><strong><code>interpolation.py</code></strong> — バリセントリック座標の計算と透視補正補間。<code>interpolate_perspective</code> が発展的な内容</li><li><strong><code>texture.py</code></strong> — UV サンプリング (nearest / bilinear / MipMap)</li><li><strong><code>antialias.py</code></strong> — SSAA によるアンチエイリアシング</li><li><strong><code>render.py</code></strong> — 上記を組み合わせた統合レンダラ</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>エッジ関数のベクトル化</strong> (<code>rasterizer.py</code>):</p>
+<pre><code class="lang-python">w0 = edge_function(v1, v2, pixel) / area   # pixel は (H, W, 2) の全画素グリッド
+w1 = edge_function(v2, v0, pixel) / area
+inside = (w0 &gt;= 0) &amp; (w1 &gt;= 0) &amp; (w2 &gt;= 0)  # 全画素の内外判定が一発</code></pre>
+<p><code>pixel</code> が <code>(H, W, 2)</code> のグリッドなので、1 回のエッジ関数呼び出しで全画素分のバリセントリック座標が計算されます。ループは三角形に対してのみ。</p>
+<p><strong>Z バッファの更新</strong> (<code>rasterizer.py</code>):</p>
+<pre><code class="lang-python">closer = inside &amp; (z &lt; depth)
+depth = torch.where(closer, z, depth)
+color = torch.where(closer.unsqueeze(-1), c, color)</code></pre>
+<p><code>torch.where</code> を使い、条件を満たす画素だけを更新。分岐文なしで Z バッファの論理が完成しています。</p>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は「1 スレッドが 1 画素を担当する GPU カーネル」のスタイルで書かれています。PyTorch 版が三角形ループ × 全画素ベクトル演算なのに対し、Taichi 版は <strong>画素ループ × 三角形ループ</strong> という逆の構成です。これは GPU の SIMT アーキテクチャに自然に合う設計で、「各画素が独立に自分を覆う三角形を探す」イメージです。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>rasterizer.py</code></strong> — <code>@ti.kernel</code> で書かれたラスタライズカーネルが核心。<code>rasterize_np</code> がラッパー</li><li><strong><code>render.py</code></strong> — numpy ベースの統合レンダラ。カーネル呼び出しの外側の処理</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>画素並列ループ</strong> (<code>rasterizer.py</code>):</p>
+<pre><code class="lang-python">@ti.kernel
+def rasterize_kernel(...):
+    for y, x in ti.ndrange(H, W):       # GPU では各画素が並列に実行される
+        best_z = depth[y, x]
+        for i in range(F):               # 各画素が全三角形をチェック
+            # ... エッジ関数をスカラーで計算</code></pre>
+<p><code>for y, x in ti.ndrange(H, W)</code> が GPU カーネルのスレッド割り当てに対応します。各画素が独立に全三角形をスキャンするので同期不要です。</p>
+<p><strong>スカラー演算</strong> (<code>rasterizer.py</code>):</p>
+<p>PyTorch 版ではベクトル化されたエッジ関数を使いますが、Taichi 版では座標を個別のスカラーとして扱います。<code>v0x, v0y</code> のように 1 要素ずつ取り出してエッジ関数を計算します。GPU カーネルでは各スレッドが自分の画素だけを処理するため、ベクトル化は不要で、むしろスカラー計算が自然です。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は「ライブラリが全部やってくれる」世界です。<code>Meshes</code> でデータを格納し、<code>FoVPerspectiveCameras</code> でカメラを設定し、<code>MeshRasterizer</code> + <code>HardFlatShader</code> を <code>MeshRenderer</code> に渡せば、ラスタライズ・深度テスト・シェーディングがすべて内部で処理されます。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>render.py</code></strong> — この 1 ファイルだけです。<code>render_mesh</code> 関数が全処理を数行で完了します。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>宣言的なパイプライン構築</strong>:</p>
+<pre><code class="lang-python">renderer = MeshRenderer(
+    rasterizer=MeshRasterizer(cameras=cam, raster_settings=settings),
+    shader=HardFlatShader(cameras=cam, lights=lights, ...),
+)
+images = renderer(mesh)</code></pre>
+<p>自前実装なら 200 行以上かかるラスタライズ → 深度テスト → シェーディングのパイプラインが、コンポーネントを組み合わせるだけで完成します。ただし、内部で何が起きているかは一切見えません。PyTorch 版と Taichi 版を読んだ後に「これが隠蔽している処理」を理解するのが学習のポイントです。</p>
+<p><strong><code>RasterizationSettings</code> が品質を左右するパラメータ群</strong>:</p>
+<pre><code class="lang-python">settings = RasterizationSettings(
+    image_size=image_size,   # 解像度
+    blur_radius=0.0,         # エッジのぼかし (微分可能ラスタライズ用)
+    faces_per_pixel=1,       # 1 画素あたりの三角形数 (MSAA 的な用途)
+)</code></pre>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="エッジ関数の実装">エッジ関数の実装</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>実装</td><td><code>(b-a)</code> と <code>(c-a)</code> のテンソル外積</td><td>スカラー座標 6 つで手計算</td><td>ライブラリ内部 (見えない)</td></tr><tr><td>粒度</td><td>全画素を一括計算</td><td>1 画素ずつ</td><td>N/A</td></tr><tr><td>学べること</td><td>ベクトル化の発想</td><td>GPU スレッドの視点</td><td>API 設計の責務分担</td></tr></tbody></table>
+<h3 id="深度バッファの更新">深度バッファの更新</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>実装</td><td><code>torch.where(closer, z, depth)</code></td><td>ローカル変数 <code>best_z</code> を逐次更新</td><td>内部で実装</td></tr><tr><td>同期</td><td>不要 (三角形ループが直列)</td><td>不要 (画素が独立)</td><td>N/A</td></tr><tr><td>学べること</td><td>条件付きテンソル更新</td><td>アトミック不要の設計</td><td>パラメータで制御 (<code>faces_per_pixel</code>)</td></tr></tbody></table>
+<h3 id="テクスチャサンプリング">テクスチャサンプリング</h3>
+<p>PyTorch 版では <code>texture.py</code> に nearest / bilinear / MipMap の 3 手法が独立関数として実装されています。Taichi 版にはテクスチャ機能がまだありません。PyTorch3D 版はシェーダー内部で自動処理されます。</p>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="解像度-width-height">解像度 (width, height)</h3>
+<ul><li><strong>デフォルト</strong>: 256×256 (demo.py)</li><li><strong>推奨範囲</strong>: 128 (プレビュー) 〜 1024 (高品質)</li><li><strong>効果</strong>: 解像度を上げるとエッジのジャギーが減り、細部が見えるようになる</li><li><strong>コスト</strong>: 計算量は O(W×H×F) なので、解像度 2 倍で計算量 4 倍</li></ul>
+<pre><code class="lang-python"># demo.py のカメラ設定を変更:
+cam = camera_mod.Camera(..., width=512, height=512)
+img, _ = rasterize(tris_2d, tris_z, tris_color, 512, 512)</code></pre>
+<h3 id="ssaa-アンチエイリアシング-samples">SSAA アンチエイリアシング (samples)</h3>
+<ul><li><strong>場所</strong>: <code>antialias.py</code> の <code>rasterize_ssaa</code></li><li><strong>デフォルト</strong>: <code>samples=4</code> (4×4 = 16 サンプル/画素)</li><li><strong>推奨範囲</strong>: 2 (軽量、4 サンプル) 〜 4 (高品質、16 サンプル)</li><li><strong>効果</strong>: 三角形のエッジのジャギーが滑らかになる</li><li><strong>コスト</strong>: samples² 倍の計算量。<code>samples=4</code> は <code>samples=2</code> の 4 倍遅い</li></ul>
+<pre><code class="lang-python">from antialias import rasterize_ssaa
+img = rasterize_ssaa(tris_2d, tris_z, tris_color, 256, 256, samples=4)</code></pre>
+<h3 id="テクスチャサンプリング手法">テクスチャサンプリング手法</h3>
+<ul><li><strong>nearest</strong>: 最も速いがモアレやブロックノイズが出る。デバッグ用</li><li><strong>bilinear</strong>: テクセル間を滑らかに補間。通常はこれで十分</li><li><strong>MipMap</strong>: 遠方の三角形のちらつき (aliasing) を抑える。<code>build_mipmap(tex, levels=4)</code> でレベルを構築</li></ul>
+<pre><code class="lang-python">from texture import sample_bilinear, build_mipmap
+# バイリニアサンプリング
+color = sample_bilinear(texture, uv_coords)
+# MipMap を使う場合
+mips = build_mipmap(texture, levels=4)</code></pre>
+<h3 id="カメラ配置">カメラ配置</h3>
+<ul><li><strong>eye (視点位置)</strong>: オブジェクトに近づけると大きく映る。<code>(3, 2.5, 4)</code> がデフォルト</li><li><strong>fov_y (画角)</strong>: 小さくすると望遠レンズ的に、大きくすると広角に。45° がデフォルト</li><li><strong>near / far</strong>: 深度精度に影響。<code>near</code> を小さくしすぎると Z ファイティングが起きる</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>解像度を 512 以上にする</strong> — 最も効果が大きい改善</li><li><strong>SSAA を有効にする</strong> — エッジのジャギーが気になる場合は <code>samples=2</code> から試す</li><li><strong>bilinear サンプリングを使う</strong> — テクスチャ付きレンダリングでは必須</li><li><strong>透視補正補間を有効にする</strong> — 大きな三角形のテクスチャ歪みを修正 (<code>interpolation.py</code> の <code>interpolate_perspective</code>)</li><li><strong>PyTorch3D で比較画像を生成する</strong> — <code>image_size=512</code> に変更し、プロの出力と比較</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版を読めばアルゴリズムの全ステップが追えます。Taichi 版を読めば GPU が各画素を並列処理する感覚が掴めます。PyTorch3D 版を読めば、自前実装の何百行が API 数行に置き換わることが実感でき、「ライブラリが何を隠蔽しているか」が腑に落ちます。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-05_rasterization-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-1"><span class="role-badge">モジュール</span><span class="tab-filename">rasterizer.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-2"><span class="role-badge">モジュール</span><span class="tab-filename">antialias.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-3"><span class="role-badge">モジュール</span><span class="tab-filename">interpolation.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-4"><span class="role-badge">モジュール</span><span class="tab-filename">outputs_demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-5"><span class="role-badge">モジュール</span><span class="tab-filename">render.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-6"><span class="role-badge">モジュール</span><span class="tab-filename">texture.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-05_rasterization-7"><span class="role-badge">モジュール</span><span class="tab-filename">vertex_transform.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章 デモ: キューブをラスタライズ.&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from rasterizer import rasterize  # noqa: E402
+
+from cg_tutorial.loader import load_chapter_module
+from cg_tutorial.utils.image_io import save_image
+
+camera_mod = load_chapter_module(&quot;02_camera&quot;, &quot;pytorch&quot;, &quot;camera&quot;)
+mesh_mod = load_chapter_module(&quot;03_scene_representation&quot;, &quot;pytorch&quot;, &quot;mesh&quot;)
+
+ROOT = _HERE.parents[2]
+
+
+def main() -&gt; None:
+    m = mesh_mod.load_obj(ROOT / &quot;assets&quot; / &quot;meshes&quot; / &quot;cube.obj&quot;)
+    cam = camera_mod.Camera(
+        eye=torch.tensor([3.0, 2.5, 4.0]),
+        target=torch.tensor([0.0, 0.0, 0.0]),
+        up=torch.tensor([0.0, 1.0, 0.0]),
+        fov_y=math.radians(45),
+        aspect=1.0,
+        near=0.1,
+        far=100.0,
+        width=256,
+        height=256,
+    )
+    pix, z = cam.project_points(m.vertices)  # (V, 2), (V,)
+
+    tris_2d = pix[m.faces]  # (F, 3, 2)
+    tris_z = z[m.faces]
+    # 面ごとにベースカラー (法線 → RGB)
+    normals = m.face_normals()
+    base_color = normals * 0.5 + 0.5  # (F, 3)
+    tris_color = base_color.unsqueeze(1).expand(-1, 3, -1).contiguous()
+
+    img, _ = rasterize(tris_2d, tris_z, tris_color, 256, 256)
+    out = _HERE.parent / &quot;outputs&quot; / &quot;rasterize_cube.png&quot;
+    save_image(out, img, gamma=None)
+    print(f&quot;✓ saved {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/rasterizer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: ソフトウェアラスタライザ (PyTorch 版).
+
+エッジ関数 + Z バッファ方式. 全画素 × 全三角形の組で評価するシンプルな実装.
+完全なコード: chapters/05_rasterization/pytorch/rasterizer.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def edge_function(a: torch.Tensor, b: torch.Tensor, c: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(..., 2) に対し (B.x - A.x)*(C.y - A.y) - (B.y - A.y)*(C.x - A.x).&quot;&quot;&quot;
+    return (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (
+        c[..., 0] - a[..., 0]
+    )
+
+
+def rasterize(
+    tris_2d: torch.Tensor,  # (F, 3, 2) 画素座標
+    tris_depth: torch.Tensor,  # (F, 3) 各頂点の深度 (クリップ後の z)
+    tris_color: torch.Tensor,  # (F, 3, 3) 頂点色
+    width: int,
+    height: int,
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;単純全画素ループのラスタライズ. 教材用で O(W*H*F).
+
+    戻り値: color (H, W, 3), depth (H, W). 未描画は (0, 0, 0) と +inf.
+    &quot;&quot;&quot;
+    color = torch.zeros(height, width, 3, dtype=torch.float32)
+    depth = torch.full((height, width), float(&quot;inf&quot;), dtype=torch.float32)
+
+    ys = torch.arange(height, dtype=torch.float32) + 0.5
+    xs = torch.arange(width, dtype=torch.float32) + 0.5
+    yy, xx = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    pixel = torch.stack([xx, yy], dim=-1)  # (H, W, 2)
+
+    for i in range(tris_2d.shape[0]):
+        v0, v1, v2 = tris_2d[i, 0], tris_2d[i, 1], tris_2d[i, 2]
+        area = edge_function(v0, v1, v2)
+        if area.abs() &lt; 1e-6:
+            continue
+        w0 = edge_function(v1, v2, pixel) / area
+        w1 = edge_function(v2, v0, pixel) / area
+        w2 = edge_function(v0, v1, pixel) / area
+        inside = (w0 &gt;= 0) &amp; (w1 &gt;= 0) &amp; (w2 &gt;= 0)
+        if not inside.any():
+            continue
+        z = w0 * tris_depth[i, 0] + w1 * tris_depth[i, 1] + w2 * tris_depth[i, 2]
+        c = (
+            w0.unsqueeze(-1) * tris_color[i, 0]
+            + w1.unsqueeze(-1) * tris_color[i, 1]
+            + w2.unsqueeze(-1) * tris_color[i, 2]
+        )
+        closer = inside &amp; (z &lt; depth)
+        depth = torch.where(closer, z, depth)
+        color = torch.where(closer.unsqueeze(-1), c, color)
+    return color, depth</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/05_rasterization/taichi/rasterizer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: ラスタライザ (Taichi 版).
+
+Taichi らしく `@ti.kernel` でエッジ関数 + 深度テストを並列画素評価する.
+1 スレッド = 1 画素.
+
+完全なコード: chapters/05_rasterization/taichi/rasterizer.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.func
+def edge(ax: ti.f32, ay: ti.f32, bx: ti.f32, by: ti.f32, cx: ti.f32, cy: ti.f32) -&gt; ti.f32:
+    return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+
+
+@ti.kernel
+def rasterize_kernel(
+    tris2d: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (F, 3, 2)
+    tris_z: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (F, 3)
+    tris_color: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (F, 3, 3)
+    color: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (H, W, 3) out
+    depth: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (H, W) out
+):
+    H = color.shape[0]
+    W = color.shape[1]
+    F = tris2d.shape[0]
+    for y, x in ti.ndrange(H, W):
+        px = ti.f32(x) + 0.5
+        py = ti.f32(y) + 0.5
+        best_z = depth[y, x]
+        r = color[y, x, 0]
+        g = color[y, x, 1]
+        b = color[y, x, 2]
+        for i in range(F):
+            v0x = tris2d[i, 0, 0]
+            v0y = tris2d[i, 0, 1]
+            v1x = tris2d[i, 1, 0]
+            v1y = tris2d[i, 1, 1]
+            v2x = tris2d[i, 2, 0]
+            v2y = tris2d[i, 2, 1]
+            area = edge(v0x, v0y, v1x, v1y, v2x, v2y)
+            if ti.abs(area) &gt; 1e-6:
+                w0 = edge(v1x, v1y, v2x, v2y, px, py) / area
+                w1 = edge(v2x, v2y, v0x, v0y, px, py) / area
+                w2 = edge(v0x, v0y, v1x, v1y, px, py) / area
+                if w0 &gt;= 0.0 and w1 &gt;= 0.0 and w2 &gt;= 0.0:
+                    z = w0 * tris_z[i, 0] + w1 * tris_z[i, 1] + w2 * tris_z[i, 2]
+                    if z &lt; best_z:
+                        best_z = z
+                        r = w0 * tris_color[i, 0, 0] + w1 * tris_color[i, 1, 0] + w2 * tris_color[i, 2, 0]
+                        g = w0 * tris_color[i, 0, 1] + w1 * tris_color[i, 1, 1] + w2 * tris_color[i, 2, 1]
+                        b = w0 * tris_color[i, 0, 2] + w1 * tris_color[i, 1, 2] + w2 * tris_color[i, 2, 2]
+        color[y, x, 0] = r
+        color[y, x, 1] = g
+        color[y, x, 2] = b
+        depth[y, x] = best_z
+
+
+def rasterize_np(
+    tris2d: np.ndarray, tris_z: np.ndarray, tris_color: np.ndarray, height: int, width: int
+):
+    color = np.zeros((height, width, 3), dtype=np.float32)
+    depth = np.full((height, width), 1e30, dtype=np.float32)
+    rasterize_kernel(
+        tris2d.astype(np.float32),
+        tris_z.astype(np.float32),
+        tris_color.astype(np.float32),
+        color,
+        depth,
+    )
+    return color, depth</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/05_rasterization/pytorch3d/rasterizer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: ラスタライザ (PyTorch3D 版).
+
+PyTorch 手組み版とは異なり、PyTorch3D は `MeshRasterizer` に**全てを委ねる**設計.
+学習者が読み取るべきは「何を手放して何を得たか」:
+
+- 手放した: エッジ関数、Z バッファ、画素ループ、補間ロジック
+- 得た: バッチ対応、GPU、微分可能、アンチエイリアシング
+
+完全なコード: chapters/05_rasterization/pytorch3d/rasterizer.py
+&quot;&quot;&quot;
+import torch
+
+try:
+    from pytorch3d.renderer import (
+        FoVPerspectiveCameras,
+        MeshRasterizer,
+        RasterizationSettings,
+        look_at_view_transform,
+    )
+    from pytorch3d.structures import Meshes
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def rasterize_mesh(verts: torch.Tensor, faces: torch.Tensor, image_size: int = 128):
+    &quot;&quot;&quot;メッシュをラスタライズして fragments を返す.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    mesh = Meshes(verts=[verts], faces=[faces])
+    R, T = look_at_view_transform(eye=torch.tensor([[3.0, 2.5, 4.0]]), at=torch.tensor([[0.0, 0.0, 0.0]]))
+    cam = FoVPerspectiveCameras(R=R, T=T, fov=45.0, degrees=True)
+    settings = RasterizationSettings(
+        image_size=image_size,
+        blur_radius=0.0,
+        faces_per_pixel=1,
+    )
+    rast = MeshRasterizer(cameras=cam, raster_settings=settings)
+    return rast(mesh)</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/antialias.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: アンチエイリアシング (MSAA 概念実装).
+
+実装は「スーパーサンプリング + 平均」. 真の MSAA はピクセル内で複数の
+カバレッジサンプルを取りつつシェーディングは 1 回で済ませるが、教材用に
+全サンプルでシェーディング (SSAA 相当) する. 概念理解にはこれで十分.
+
+完全なコード: chapters/05_rasterization/pytorch/antialias.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_r = load_chapter_module(&quot;05_rasterization&quot;, &quot;pytorch&quot;, &quot;rasterizer&quot;)
+
+
+def _downsample(img: torch.Tensor, factor: int) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H*f, W*f, C) → (H, W, C) 平均ダウンサンプリング.&quot;&quot;&quot;
+    H, W, C = img.shape
+    H2, W2 = H // factor, W // factor
+    return img[: H2 * factor, : W2 * factor].reshape(H2, factor, W2, factor, C).mean(dim=(1, 3))
+
+
+def rasterize_ssaa(
+    tris_2d: torch.Tensor,  # (F, 3, 2) 画素座標 (最終解像度)
+    tris_depth: torch.Tensor,  # (F, 3)
+    tris_color: torch.Tensor,  # (F, 3, 3)
+    width: int,
+    height: int,
+    samples: int = 4,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;`samples` = 1 辺あたりのサンプル数 (合計 samples^2). 色画像のみ返す.
+
+    最終解像度の `samples` 倍で普通のラスタライザを実行し、後処理で平均する.
+    &quot;&quot;&quot;
+    big_w = width * samples
+    big_h = height * samples
+    big_tris = tris_2d * samples
+    img_big, _ = _r.rasterize(big_tris, tris_depth, tris_color, big_w, big_h)
+    return _downsample(img_big, samples)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/interpolation.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: 重心座標補間 (PyTorch 版).
+
+- `barycentric`: 三角形の (重心座標 w0, w1, w2) を返す
+- `interpolate`: 頂点属性を線形補間
+- `interpolate_perspective`: 透視補正補間 (1/w での重み付け)
+
+透視補正の要点:
+    スクリーン空間の線形補間は 3D 線形属性を歪ませる. 各頂点の 1/w を
+    重みに掛け、最後に総和の逆数で割ると、3D 線形量が復元できる.
+
+完全なコード: chapters/05_rasterization/pytorch/interpolation.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def edge(a: torch.Tensor, b: torch.Tensor, c: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;エッジ関数 (a, b, c は (..., 2)).&quot;&quot;&quot;
+    return (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (
+        c[..., 0] - a[..., 0]
+    )
+
+
+def barycentric(
+    tri2d: torch.Tensor,  # (3, 2) 三角形の頂点 (画素座標)
+    points: torch.Tensor,  # (..., 2)
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(..., 3) の重心座標 (w0, w1, w2). 内部判定は w&gt;=0.&quot;&quot;&quot;
+    v0, v1, v2 = tri2d[0], tri2d[1], tri2d[2]
+    area = edge(v0, v1, v2)
+    w0 = edge(v1, v2, points) / area
+    w1 = edge(v2, v0, points) / area
+    w2 = edge(v0, v1, points) / area
+    return torch.stack([w0, w1, w2], dim=-1)
+
+
+def interpolate(bary: torch.Tensor, attrs: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;線形補間. bary: (..., 3), attrs: (3, C) → (..., C).&quot;&quot;&quot;
+    return bary @ attrs
+
+
+def interpolate_perspective(
+    bary: torch.Tensor,  # (..., 3)
+    attrs: torch.Tensor,  # (3, C)
+    inv_w: torch.Tensor,  # (3,) 各頂点の 1/w
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;透視補正補間. attrs は 3D 線形な量 (例: UV, 頂点色) を想定.&quot;&quot;&quot;
+    weighted = bary * inv_w.unsqueeze(0)  # broadcasting to (..., 3)
+    denom = weighted.sum(dim=-1, keepdim=True).clamp_min(1e-12)
+    return (weighted @ attrs) / denom</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/outputs_demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章 拡張デモ: フラット / テクスチャ / 深度の 3 出力を生成.
+
+`outputs/` にそれぞれ `flat.png`, `textured.png`, `depth.png` を保存する.
+完全なコード: chapters/05_rasterization/pytorch/outputs_demo.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+
+from cg_tutorial.loader import load_chapter_module
+from cg_tutorial.utils.image_io import load_image, save_image
+
+camera_mod = load_chapter_module(&quot;02_camera&quot;, &quot;pytorch&quot;, &quot;camera&quot;)
+mesh_mod = load_chapter_module(&quot;03_scene_representation&quot;, &quot;pytorch&quot;, &quot;mesh&quot;)
+render_mod = load_chapter_module(&quot;05_rasterization&quot;, &quot;pytorch&quot;, &quot;render&quot;)
+
+ROOT = _HERE.parents[2]
+
+
+def _cam(W: int = 256, H: int = 256):
+    return camera_mod.Camera(
+        eye=torch.tensor([3.0, 2.5, 4.0]),
+        target=torch.tensor([0.0, 0.0, 0.0]),
+        up=torch.tensor([0.0, 1.0, 0.0]),
+        fov_y=math.radians(45),
+        aspect=1.0,
+        near=0.1,
+        far=100.0,
+        width=W,
+        height=H,
+    )
+
+
+def main() -&gt; None:
+    out = _HERE.parent / &quot;outputs&quot;
+    out.mkdir(exist_ok=True)
+
+    m = mesh_mod.load_obj(ROOT / &quot;assets&quot; / &quot;meshes&quot; / &quot;cube.obj&quot;)
+    cam = _cam()
+    res = render_mod.render_mesh_flat(m.vertices, m.faces, cam)
+    save_image(out / &quot;flat.png&quot;, res.color, gamma=None)
+
+    # 深度は [min, max] を [0, 1] にマップ (未描画は 1.0)
+    d = res.depth.clone()
+    mask = torch.isfinite(d)
+    if mask.any():
+        lo = d[mask].min()
+        hi = d[mask].max()
+        d_norm = torch.where(mask, (d - lo) / (hi - lo + 1e-8), torch.ones_like(d))
+    else:
+        d_norm = torch.ones_like(d)
+    save_image(out / &quot;depth.png&quot;, d_norm.unsqueeze(-1).expand(-1, -1, 3), gamma=None)
+
+    # テクスチャ付きクアッド (XY 平面) をレンダ
+    tex_np = load_image(ROOT / &quot;assets&quot; / &quot;textures&quot; / &quot;checkerboard.png&quot;)
+    tex = torch.tensor(tex_np[..., :3], dtype=torch.float32)
+    verts = torch.tensor(
+        [[-1.0, -1.0, 0.0], [1.0, -1.0, 0.0], [1.0, 1.0, 0.0], [-1.0, 1.0, 0.0]]
+    )
+    faces = torch.tensor([[0, 1, 2], [0, 2, 3]], dtype=torch.int64)
+    uvs = torch.tensor([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    res_t = render_mod.render_mesh_textured(verts, faces, uvs, tex, cam)
+    save_image(out / &quot;textured.png&quot;, res_t.color, gamma=None)
+
+    print(f&quot;saved to {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: 統合レンダラ (PyTorch 版).
+
+頂点変換 → ラスタライズ → (任意で) テクスチャサンプリングをつなぐ.
+メッシュと Camera を入力に画像と深度を返す、教材用の最小パイプライン.
+
+完全なコード: chapters/05_rasterization/pytorch/render.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_rz = load_chapter_module(&quot;05_rasterization&quot;, &quot;pytorch&quot;, &quot;rasterizer&quot;)
+_tex = load_chapter_module(&quot;05_rasterization&quot;, &quot;pytorch&quot;, &quot;texture&quot;)
+_interp = load_chapter_module(&quot;05_rasterization&quot;, &quot;pytorch&quot;, &quot;interpolation&quot;)
+
+
+@dataclass
+class RenderResult:
+    color: torch.Tensor  # (H, W, 3)
+    depth: torch.Tensor  # (H, W)
+
+
+def render_mesh_flat(
+    vertices: torch.Tensor,  # (V, 3)
+    faces: torch.Tensor,  # (F, 3) int64
+    camera,  # cg_tutorial の Camera 互換: project_points(verts)
+) -&gt; RenderResult:
+    &quot;&quot;&quot;フラットシェーディング: 面法線 0.5*n+0.5 をそのまま色に.&quot;&quot;&quot;
+    pix, z = camera.project_points(vertices)  # (V, 2), (V,)
+    tris_2d = pix[faces]  # (F, 3, 2)
+    tris_z = z[faces]
+
+    fv = vertices[faces]  # (F, 3, 3)
+    e1 = fv[:, 1] - fv[:, 0]
+    e2 = fv[:, 2] - fv[:, 0]
+    n = torch.cross(e1, e2, dim=-1)
+    n = n / n.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+    base = n * 0.5 + 0.5  # (F, 3)
+    tris_color = base.unsqueeze(1).expand(-1, 3, -1).contiguous()
+
+    img, depth = _rz.rasterize(tris_2d, tris_z, tris_color, camera.width, camera.height)
+    return RenderResult(color=img, depth=depth)
+
+
+def render_mesh_textured(
+    vertices: torch.Tensor,  # (V, 3)
+    faces: torch.Tensor,  # (F, 3)
+    uvs: torch.Tensor,  # (V, 2)
+    texture: torch.Tensor,  # (TH, TW, 3)
+    camera,
+) -&gt; RenderResult:
+    &quot;&quot;&quot;テクスチャ付きレンダ. 画素毎に UV を重心座標で補間して bilinear サンプリング.
+
+    手組み全画素ループなので遅いが、教材用として挙動が追いやすい実装を優先.
+    &quot;&quot;&quot;
+    pix, z = camera.project_points(vertices)  # (V, 2), (V,)
+    H, W = camera.height, camera.width
+    color = torch.zeros(H, W, 3, dtype=torch.float32)
+    depth = torch.full((H, W), float(&quot;inf&quot;), dtype=torch.float32)
+
+    ys = torch.arange(H, dtype=torch.float32) + 0.5
+    xs = torch.arange(W, dtype=torch.float32) + 0.5
+    yy, xx = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    pixel = torch.stack([xx, yy], dim=-1)  # (H, W, 2)
+
+    for i in range(faces.shape[0]):
+        idx = faces[i]
+        tri2d = pix[idx]  # (3, 2)
+        tri_z = z[idx]  # (3,)
+        tri_uv = uvs[idx]  # (3, 2)
+        bary = _interp.barycentric(tri2d, pixel)  # (H, W, 3)
+        inside = (bary &gt;= 0).all(dim=-1)
+        if not inside.any():
+            continue
+        zpix = (bary * tri_z).sum(dim=-1)
+        uv_pix = bary @ tri_uv  # (H, W, 2) — 簡略: 透視補正なし (教材: 分離ノートで扱う)
+        sampled = _tex.sample_bilinear(texture, uv_pix)
+        closer = inside &amp; (zpix &lt; depth)
+        depth = torch.where(closer, zpix, depth)
+        color = torch.where(closer.unsqueeze(-1), sampled, color)
+    return RenderResult(color=color, depth=depth)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/05_rasterization/taichi/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: 統合レンダラ (Taichi 版).
+
+PyTorch 版と同じ入力 (頂点 / 面 / camera) を受け取り、内部で Taichi 版
+ラスタライザを呼ぶ薄いラッパ. 教材では Taichi カーネルの使い方に集中し、
+行列演算や投影は numpy に任せる.
+
+完全なコード: chapters/05_rasterization/taichi/render.py
+&quot;&quot;&quot;
+import numpy as np
+
+from cg_tutorial.loader import load_chapter_module
+
+_rz = load_chapter_module(&quot;05_rasterization&quot;, &quot;taichi&quot;, &quot;rasterizer&quot;)
+
+
+def render_mesh_flat_np(
+    vertices: np.ndarray,  # (V, 3)
+    faces: np.ndarray,  # (F, 3) int
+    pixels: np.ndarray,  # (V, 2) スクリーン座標 (camera で事前計算)
+    depths: np.ndarray,  # (V,) NDC z
+    height: int,
+    width: int,
+) -&gt; tuple[np.ndarray, np.ndarray]:
+    &quot;&quot;&quot;フラットシェーディング. 面法線から色を作り、Taichi ラスタライザに流す.
+
+    戻り値: color (H, W, 3), depth (H, W).
+    &quot;&quot;&quot;
+    faces = faces.astype(np.int64)
+    tris_2d = pixels[faces]  # (F, 3, 2)
+    tris_z = depths[faces]  # (F, 3)
+    fv = vertices[faces]  # (F, 3, 3)
+    e1 = fv[:, 1] - fv[:, 0]
+    e2 = fv[:, 2] - fv[:, 0]
+    n = np.cross(e1, e2)
+    nn = np.linalg.norm(n, axis=-1, keepdims=True)
+    nn = np.clip(nn, 1e-12, None)
+    n = n / nn
+    base = n * 0.5 + 0.5  # (F, 3)
+    tris_color = np.broadcast_to(base[:, None, :], (base.shape[0], 3, 3)).copy()
+    return _rz.rasterize_np(
+        tris_2d.astype(np.float32),
+        tris_z.astype(np.float32),
+        tris_color.astype(np.float32),
+        height,
+        width,
+    )</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/05_rasterization/pytorch3d/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: 統合レンダラ (PyTorch3D 版).
+
+`MeshRenderer` = ラスタライザ + シェーダ. 学習者が注目すべきは
+「自前実装なら 100 行掛かる部分を 1 オブジェクトで切り替えられる」点.
+
+完全なコード: chapters/05_rasterization/pytorch3d/render.py
+&quot;&quot;&quot;
+import torch
+
+try:
+    from pytorch3d.renderer import (
+        FoVPerspectiveCameras,
+        HardFlatShader,
+        MeshRasterizer,
+        MeshRenderer,
+        PointLights,
+        RasterizationSettings,
+        TexturesVertex,
+        look_at_view_transform,
+    )
+    from pytorch3d.structures import Meshes
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def render_mesh(
+    verts: torch.Tensor,  # (V, 3)
+    faces: torch.Tensor,  # (F, 3)
+    image_size: int = 128,
+    eye: tuple[float, float, float] = (3.0, 2.5, 4.0),
+):
+    &quot;&quot;&quot;PyTorch3D でメッシュをレンダ. 頂点色は白固定.
+
+    戻り値: (H, W, 4) RGBA テンソル.
+    &quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    device = verts.device
+    vert_color = torch.ones_like(verts)[None]  # (1, V, 3)
+    mesh = Meshes(
+        verts=[verts],
+        faces=[faces],
+        textures=TexturesVertex(verts_features=vert_color),
+    )
+    R, T = look_at_view_transform(
+        eye=torch.tensor([eye], device=device),
+        at=torch.tensor([[0.0, 0.0, 0.0]], device=device),
+    )
+    cam = FoVPerspectiveCameras(R=R, T=T, fov=45.0, degrees=True, device=device)
+    settings = RasterizationSettings(
+        image_size=image_size, blur_radius=0.0, faces_per_pixel=1
+    )
+    lights = PointLights(location=[[eye[0], eye[1], eye[2]]], device=device)
+    renderer = MeshRenderer(
+        rasterizer=MeshRasterizer(cameras=cam, raster_settings=settings),
+        shader=HardFlatShader(device=device, cameras=cam, lights=lights),
+    )
+    return renderer(mesh)[0]</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/texture.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: テクスチャマッピング (PyTorch 版).
+
+- `sample_nearest`: 最近傍サンプリング
+- `sample_bilinear`: バイリニアサンプリング
+- `build_mipmap`: 2x2 平均ダウンサンプリングで MipMap レベルを生成
+
+UV 規約: (u, v) ∈ [0, 1]^2, 原点左下. 画像は (H, W, C), 原点左上.
+ゆえに v=0 → y=H-1 (最下行) と対応させる.
+
+完全なコード: chapters/05_rasterization/pytorch/texture.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def _uv_to_xy(uv: torch.Tensor, width: int, height: int) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;UV を画素座標 (x, y) に. v は上下反転.&quot;&quot;&quot;
+    u = uv[..., 0].clamp(0.0, 1.0) * (width - 1)
+    v = (1.0 - uv[..., 1].clamp(0.0, 1.0)) * (height - 1)
+    return u, v
+
+
+def sample_nearest(tex: torch.Tensor, uv: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;最近傍サンプリング. tex: (H, W, C), uv: (..., 2) → (..., C).&quot;&quot;&quot;
+    H, W = tex.shape[:2]
+    u, v = _uv_to_xy(uv, W, H)
+    ix = u.round().long().clamp(0, W - 1)
+    iy = v.round().long().clamp(0, H - 1)
+    return tex[iy, ix]
+
+
+def sample_bilinear(tex: torch.Tensor, uv: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;バイリニアサンプリング. tex: (H, W, C), uv: (..., 2) → (..., C).&quot;&quot;&quot;
+    H, W = tex.shape[:2]
+    u, v = _uv_to_xy(uv, W, H)
+    x0 = u.floor().long().clamp(0, W - 1)
+    y0 = v.floor().long().clamp(0, H - 1)
+    x1 = (x0 + 1).clamp(0, W - 1)
+    y1 = (y0 + 1).clamp(0, H - 1)
+    tx = (u - x0.to(u.dtype)).unsqueeze(-1)
+    ty = (v - y0.to(v.dtype)).unsqueeze(-1)
+    c00 = tex[y0, x0]
+    c10 = tex[y0, x1]
+    c01 = tex[y1, x0]
+    c11 = tex[y1, x1]
+    top = c00 * (1 - tx) + c10 * tx
+    bot = c01 * (1 - tx) + c11 * tx
+    return top * (1 - ty) + bot * ty
+
+
+def build_mipmap(tex: torch.Tensor, levels: int = 4) -&gt; list[torch.Tensor]:
+    &quot;&quot;&quot;2x2 平均で MipMap を作る. 戻り値[0] は元テクスチャ (参照を共有).&quot;&quot;&quot;
+    mips = [tex]
+    cur = tex
+    for _ in range(levels - 1):
+        H, W = cur.shape[:2]
+        if H &lt; 2 or W &lt; 2:
+            break
+        H2, W2 = H // 2, W // 2
+        cropped = cur[: H2 * 2, : W2 * 2]
+        # (H2, 2, W2, 2, C) → 平均
+        reshaped = cropped.reshape(H2, 2, W2, 2, -1).mean(dim=(1, 3))
+        mips.append(reshaped)
+        cur = reshaped
+    return mips</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/05_rasterization/taichi/texture.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: テクスチャサンプリング (Taichi 版).
+
+並列カーネル `@ti.kernel` でバイリニアサンプリングを行う.
+UV 規約は PyTorch 版と同じ: (u, v) ∈ [0, 1]^2, v は上下反転.
+
+完全なコード: chapters/05_rasterization/taichi/texture.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def sample_bilinear_kernel(
+    tex: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (TH, TW, C)
+    uv: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (N, 2)
+    out: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (N, C)
+):
+    TH = tex.shape[0]
+    TW = tex.shape[1]
+    C = tex.shape[2]
+    N = uv.shape[0]
+    for n in range(N):
+        u = uv[n, 0]
+        v = uv[n, 1]
+        if u &lt; 0.0:
+            u = 0.0
+        if u &gt; 1.0:
+            u = 1.0
+        if v &lt; 0.0:
+            v = 0.0
+        if v &gt; 1.0:
+            v = 1.0
+        x = u * ti.f32(TW - 1)
+        y = (1.0 - v) * ti.f32(TH - 1)
+        x0 = ti.i32(ti.floor(x))
+        y0 = ti.i32(ti.floor(y))
+        x1 = x0 + 1
+        y1 = y0 + 1
+        if x1 &gt; TW - 1:
+            x1 = TW - 1
+        if y1 &gt; TH - 1:
+            y1 = TH - 1
+        if x0 &lt; 0:
+            x0 = 0
+        if y0 &lt; 0:
+            y0 = 0
+        tx = x - ti.f32(x0)
+        ty = y - ti.f32(y0)
+        for c in range(C):
+            c00 = tex[y0, x0, c]
+            c10 = tex[y0, x1, c]
+            c01 = tex[y1, x0, c]
+            c11 = tex[y1, x1, c]
+            top = c00 * (1.0 - tx) + c10 * tx
+            bot = c01 * (1.0 - tx) + c11 * tx
+            out[n, c] = top * (1.0 - ty) + bot * ty
+
+
+def sample_bilinear_np(tex: np.ndarray, uv: np.ndarray) -&gt; np.ndarray:
+    &quot;&quot;&quot;(TH, TW, C) テクスチャから (N, 2) UV 位置をサンプリングして (N, C) 返す.&quot;&quot;&quot;
+    tex = np.ascontiguousarray(tex.astype(np.float32))
+    uv = np.ascontiguousarray(uv.astype(np.float32))
+    out = np.zeros((uv.shape[0], tex.shape[2]), dtype=np.float32)
+    sample_bilinear_kernel(tex, uv, out)
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-05_rasterization-7" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/05_rasterization/pytorch/vertex_transform.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第05章: 頂点変換パイプライン (PyTorch 版).
+
+モデル → ワールド → カメラ → クリップ → NDC → スクリーンの各段階を
+分けて実装する. ラスタライザに渡す 2D 座標と深度を計算するのが目的.
+
+完全なコード: chapters/05_rasterization/pytorch/vertex_transform.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+def to_homogeneous(points: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(N, 3) → (N, 4) 同次座標 (w=1).&quot;&quot;&quot;
+    ones = torch.ones(points.shape[:-1] + (1,), dtype=points.dtype, device=points.device)
+    return torch.cat([points, ones], dim=-1)
+
+
+def apply_matrix(mat: torch.Tensor, points: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(4, 4) 行列を (N, 3) 点列に適用して (N, 3) を返す. w 正規化含む.&quot;&quot;&quot;
+    hom = to_homogeneous(points)  # (N, 4)
+    out = hom @ mat.T  # (N, 4)
+    return out[..., :3] / out[..., 3:4].clamp_min(1e-12)
+
+
+def clip_to_ndc(clip: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;クリップ座標 (N, 4) を NDC (N, 3) に変換.&quot;&quot;&quot;
+    return clip[..., :3] / clip[..., 3:4].clamp_min(1e-12)
+
+
+def ndc_to_screen(ndc: torch.Tensor, width: int, height: int) -&gt; torch.Tensor:
+    &quot;&quot;&quot;NDC `[-1,1]^2` を画素座標 `[0,W]×[0,H]` (Y 下向き) に.&quot;&quot;&quot;
+    x = (ndc[..., 0] + 1.0) * 0.5 * width
+    y = (1.0 - (ndc[..., 1] + 1.0) * 0.5) * height
+    return torch.stack([x, y], dim=-1)  # (N, 2)
+
+
+@dataclass
+class ClipSpace:
+    &quot;&quot;&quot;クリップ空間の中間表現.&quot;&quot;&quot;
+
+    clip: torch.Tensor  # (N, 4)
+    view_z: torch.Tensor  # (N,) カメラ空間 Z (負値が視錐台内)
+
+
+def transform_vertices(
+    vertices_model: torch.Tensor,  # (V, 3)
+    model: torch.Tensor,  # (4, 4)
+    view: torch.Tensor,  # (4, 4)
+    projection: torch.Tensor,  # (4, 4)
+) -&gt; ClipSpace:
+    &quot;&quot;&quot;モデル座標から clip 座標まで段階的に変換する.&quot;&quot;&quot;
+    hom = to_homogeneous(vertices_model)  # (V, 4)
+    world = hom @ model.T
+    camera = world @ view.T
+    clip = camera @ projection.T
+    return ClipSpace(clip=clip, view_z=camera[..., 2])
+
+
+def project_to_screen(
+    vertices_model: torch.Tensor,  # (V, 3)
+    model: torch.Tensor,
+    view: torch.Tensor,
+    projection: torch.Tensor,
+    width: int,
+    height: int,
+) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;頂点を画面座標に射影する便利関数.
+
+    戻り値:
+        pixel: (V, 2) 画素座標
+        depth_ndc: (V,) NDC の z (深度バッファ用)
+        inv_w: (V,) 1/w (透視補正補間用)
+    &quot;&quot;&quot;
+    cs = transform_vertices(vertices_model, model, view, projection)
+    w = cs.clip[..., 3:4].clamp_min(1e-12)
+    ndc = cs.clip[..., :3] / w
+    pix = ndc_to_screen(ndc, width, height)
+    return pix, ndc[..., 2], 1.0 / w.squeeze(-1)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./04_intersection.html">← 第04章 可視性と交差判定</a>
+<a class="next" href="./06_ray_tracing.html">第06章 レイトレーシングの基礎 →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

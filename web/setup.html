@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>環境構築 — CG Tutorial</title>
+    <link rel="stylesheet" href="./assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="setup">
+    <header class="navbar">
+      <a class="brand" href="./index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="./curriculum.html">カリキュラム</a>
+        <a href="./compare.html">3 系統比較</a>
+        <a href="./setup.html">環境構築</a>
+        <a href="./glossary.html">用語集</a>
+        <a href="./playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#前提">前提</a></li><li class="lv2"><a href="#クイックスタート-1-コマンド">クイックスタート (1 コマンド)</a></li><li class="lv2"><a href="#extras-の選び分け">extras の選び分け</a></li><li class="lv2"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#pytorch3d-のビルド詳細">pytorch3d のビルド詳細</a></li><li class="lv3"><a href="#cuda-cpu-の切替">CUDA / CPU の切替</a></li><li class="lv3"><a href="#pytorch3d-をビルドしない">pytorch3d をビルドしない</a></li><li class="lv2"><a href="#依存関係の管理方針">依存関係の管理方針</a></li><li class="lv2"><a href="#バージョン固定の理由">バージョン固定の理由</a></li><li class="lv3"><a href="#python-311">Python 3.11</a></li><li class="lv3"><a href="#taichi160">taichi==1.6.0</a></li><li class="lv3"><a href="#pytorch3d-stable-git">pytorch3d stable (git)</a></li><li class="lv2"><a href="#gpu-利用の前提条件">GPU 利用の前提条件</a></li><li class="lv2"><a href="#トラブルシューティング">トラブルシューティング</a></li><li class="lv3"><a href="#glibc_232-not-found-taichi">`GLIBC_2.32 not found` (taichi)</a></li><li class="lv3"><a href="#pytorch3d-のビルドが途中で止まる-oom">pytorch3d のビルドが途中で止まる (OOM)</a></li><li class="lv3"><a href="#nvcc-command-not-found-が出る">`nvcc: command not found` が出る</a></li><li class="lv3"><a href="#error-no-matching-function-for-call-to-at-torch-不一致">`error: no matching function for call to &#x27;at::...&#x27;` (torch 不一致)</a></li><li class="lv3"><a href="#uv-sync-の初回が遅い">`uv sync` の初回が遅い</a></li></ul></nav>
+      <main class="content">
+        
+        <h1 id="環境構築ガイド">環境構築ガイド</h1>
+<p>本リポジトリは Python 3.11 + <a href="https://github.com/astral-sh/uv">uv</a> を前提としています。</p>
+<h2 id="前提">前提</h2>
+<table><thead><tr><th>項目</th><th>バージョン / 条件</th></tr></thead><tbody><tr><td>OS</td><td>Linux (Ubuntu 20.04 / WSL2 で検証)</td></tr><tr><td>GLIBC</td><td>2.31 以上</td></tr><tr><td>Python</td><td>3.11 (<code>.python-version</code> で固定)</td></tr><tr><td>uv</td><td>0.8 以上</td></tr><tr><td>ビルドツール</td><td><code>g++ &gt;= 9</code>, <code>cmake</code> (pytorch3d のソースビルドに使用)</td></tr><tr><td>CUDA</td><td>任意。無くても CPU で全章動作</td></tr><tr><td>GPU</td><td>任意。第12章以降で GPU があると現実的な速度</td></tr></tbody></table>
+<h2 id="クイックスタート-1-コマンド">クイックスタート (1 コマンド)</h2>
+<pre><code class="lang-bash"># uv 未インストールの場合: curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync --all-extras</code></pre>
+<p>これだけで以下が自動的に揃います:</p>
+<ul><li><strong>torch</strong> (GPU 利用可能なら CUDA ビルド)</li><li><strong>taichi 1.6.0</strong> (GLIBC 互換版)</li><li><strong>pytorch3d 0.7.8</strong> (git から<strong>ソースビルド</strong>して導入)</li><li><strong>marimo</strong>, <strong>jupyter</strong> (notebook 教材用)</li><li><strong>pytest</strong>, <strong>ruff</strong>, <strong>pyright</strong> (開発ツール)</li><li>共通ライブラリ <code>cg_tutorial</code></li></ul>
+<p>pytorch3d はソースビルドのため初回のみ<strong>約 10-15 分</strong>かかります。2 回目以降はキャッシュされるため数秒で完了します。</p>
+<h2 id="extras-の選び分け">extras の選び分け</h2>
+<p>もし最小構成で始めたい場合は <code>extras</code> を個別指定できます:</p>
+<pre><code class="lang-bash">uv sync                       # 最小 (torch + pytorch3d + 共通ライブラリのみ)
+uv sync --extra dev           # + pytest/ruff/pyright
+uv sync --extra notebook      # + marimo/jupyter
+uv sync --extra taichi        # + taichi 1.6.0
+uv sync --all-extras          # 全部 (推奨)</code></pre>
+<p>pytorch3d はベースの <code>dependencies</code> に含まれているため、どの <code>extras</code> を選んでも必ずビルドされます。ビルドをスキップしたい場合は下記「pytorch3d をビルドしない」を参照。</p>
+<h2 id="動作確認">動作確認</h2>
+<pre><code class="lang-bash">uv run python -c &quot;
+import torch, taichi as ti, pytorch3d, marimo
+print(&#x27;torch     &#x27;, torch.__version__, &#x27;cuda=&#x27;, torch.cuda.is_available())
+print(&#x27;taichi    &#x27;, ti.__version__)
+print(&#x27;pytorch3d &#x27;, pytorch3d.__version__)
+print(&#x27;marimo    &#x27;, marimo.__version__)
+&quot;
+uv run pytest -q</code></pre>
+<p>すべて通過すれば環境構築は完了です。</p>
+<h2 id="pytorch3d-のビルド詳細">pytorch3d のビルド詳細</h2>
+<p>pytorch3d は PyPI に cp311 用 wheel が公開されていないため、本リポジトリでは git からソースビルドして導入しています。設定は <code>pyproject.toml</code> に集約済み:</p>
+<pre><code class="lang-toml">[project]
+dependencies = [&quot;...&quot;, &quot;pytorch3d&quot;]
+
+[tool.uv.sources]
+pytorch3d = { git = &quot;https://github.com/facebookresearch/pytorch3d.git&quot;, rev = &quot;stable&quot; }
+
+[tool.uv]
+# pytorch3d の setup.py は torch を import するため、ビルド隔離を無効化して
+# プロジェクト venv の torch を使ってビルドする.
+no-build-isolation-package = [&quot;pytorch3d&quot;]</code></pre>
+<p>ビルド自体は <code>uv sync</code> が自動で行います。ユーザ側で追加コマンドを打つ必要はありません。</p>
+<h3 id="cuda-cpu-の切替">CUDA / CPU の切替</h3>
+<p>pytorch3d の setup.py は次のロジックで CUDA ビルドの可否を決めます:</p>
+<ol><li><code>torch.cuda.is_available()</code> が True</li><li>かつ <code>CUDA_HOME</code>（または <code>nvcc</code>）が検出できる</li><li>または <code>FORCE_CUDA=1</code> を明示</li></ol>
+<p>いずれも満たさなければ<strong>自動的に CPU ビルド</strong>になります。本リポジトリの検証環境 (nvcc 未インストール) では CPU ビルドが自動選択されます。</p>
+<p>明示的に切り替えたい場合:</p>
+<pre><code class="lang-bash">FORCE_CUDA=1 uv sync --all-extras   # CUDA ビルドを強制 (30-60 分、nvcc 必須)
+FORCE_CUDA=0 uv sync --all-extras   # CPU ビルドを強制</code></pre>
+<h3 id="pytorch3d-をビルドしない">pytorch3d をビルドしない</h3>
+<p>何らかの事情でビルドを避けたい場合は、<code>pyproject.toml</code> の <code>dependencies</code> から <code>&quot;pytorch3d&quot;</code> を外して <code>uv sync</code> してください。コード側は <code>try: import pytorch3d</code> で graceful にスキップされるため、pytorch3d 未インストールでも <code>pytorch/</code> 版だけで学習できます。</p>
+<h2 id="依存関係の管理方針">依存関係の管理方針</h2>
+<ul><li>全ての直接依存は <code>pyproject.toml</code> の <code>[project]</code> / <code>[project.optional-dependencies]</code> に記載</li><li>バージョンは <code>uv.lock</code> に固定 (<code>uv lock --upgrade</code> で更新)</li><li>章ごとに追加パッケージが必要な場合は、その章の README に個別インストールコマンドを記載</li></ul>
+<h2 id="バージョン固定の理由">バージョン固定の理由</h2>
+<h3 id="python-311">Python 3.11</h3>
+<p><code>taichi==1.6.0</code> の manylinux 互換性 (後述) と、PyTorch 2.11 の cp311 wheel が安定しているため。</p>
+<h3 id="taichi160">taichi==1.6.0</h3>
+<p><code>taichi&gt;=1.7</code> の Linux wheel は GLIBC 2.32 以上を要求します。Ubuntu 20.04 / WSL2 の標準 GLIBC は 2.31 なので、<code>1.6.0</code> を固定します。より新しい taichi を使いたい場合は OS のアップグレードか <code>taichi-nightly</code> の個別インストールが必要です。</p>
+<h3 id="pytorch3d-stable-git">pytorch3d stable (git)</h3>
+<p>PyPI では cp311 ビルドの提供が途切れているため、公式の <code>stable</code> ブランチを直接参照しています。<code>uv.lock</code> にはコミット SHA が固定されるので再現性は確保されます。</p>
+<h2 id="gpu-利用の前提条件">GPU 利用の前提条件</h2>
+<ul><li>NVIDIA GPU + ドライバがある場合、PyTorch は自動で GPU を使用します。</li><li>第13章 (NeRF) / 第14章 (3DGS) は GPU 強推奨です。</li><li>GPU が無い場合は <code>CUDA_VISIBLE_DEVICES=&quot;&quot;</code> で CPU 強制可能。</li><li>pytorch3d の CUDA ビルドが必要な演算 (高速 knn 等) を使う場合は <code>FORCE_CUDA=1</code> で再ビルド。</li></ul>
+<h2 id="トラブルシューティング">トラブルシューティング</h2>
+<h3 id="glibc_232-not-found-taichi"><code>GLIBC_2.32 not found</code> (taichi)</h3>
+<p>Python 3.11 + taichi 1.6.0 を使っているか確認してください。<code>.python-version</code> と <code>pyproject.toml</code> に固定済み。<code>uv sync</code> で自動選択されます。</p>
+<h3 id="pytorch3d-のビルドが途中で止まる-oom">pytorch3d のビルドが途中で止まる (OOM)</h3>
+<p>C++ 並列コンパイルがメモリを食い尽くしている可能性があります。次のように並列度を下げて再実行してください:</p>
+<pre><code class="lang-bash">MAX_JOBS=2 uv sync --all-extras</code></pre>
+<h3 id="nvcc-command-not-found-が出る"><code>nvcc: command not found</code> が出る</h3>
+<p><code>FORCE_CUDA=1</code> を設定しているのに CUDA toolkit がない状態です。環境変数を外すか CUDA toolkit をインストールしてください。</p>
+<h3 id="error-no-matching-function-for-call-to-at-torch-不一致"><code>error: no matching function for call to &#x27;at::...&#x27;</code> (torch 不一致)</h3>
+<p>古いキャッシュが原因の可能性があります:</p>
+<pre><code class="lang-bash">uv cache clean pytorch3d
+uv sync --all-extras</code></pre>
+<h3 id="uv-sync-の初回が遅い"><code>uv sync</code> の初回が遅い</h3>
+<p>初回は数百 MB (torch + cuDNN + triton) のダウンロード + pytorch3d の C++ ビルド (約 10-15 分) が走ります。2 回目以降は全てキャッシュされます。</p>
+        
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="./assets/js/nav.js"></script>
+    <script type="module" src="./assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

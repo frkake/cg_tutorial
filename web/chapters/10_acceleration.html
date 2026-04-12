@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第10章 空間加速構造 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="10_acceleration">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#91-基本アイデア-当たらない部分を早く除外する">9.1 基本アイデア — 当たらない部分を早く除外する</a></li><li class="lv2"><a href="#92-aabb-軸平行バウンディングボックス">9.2 AABB — 軸平行バウンディングボックス</a></li><li class="lv3"><a href="#aabb-の和集合">AABB の和集合</a></li><li class="lv3"><a href="#レイ対-aabb-の交差-スラブテスト">レイ対 AABB の交差 — スラブテスト</a></li><li class="lv3"><a href="#ゼロ除算対策">ゼロ除算対策</a></li><li class="lv2"><a href="#93-bvh-階層的なバウンディングボックス">9.3 BVH — 階層的なバウンディングボックス</a></li><li class="lv3"><a href="#構築中点分割">構築(中点分割)</a></li><li class="lv3"><a href="#探索">探索</a></li><li class="lv3"><a href="#さらなる最適化-near-first-順序">さらなる最適化: near-first 順序</a></li><li class="lv2"><a href="#94-bvh-の計算量">9.4 BVH の計算量</a></li><li class="lv2"><a href="#95-他の加速構造">9.5 他の加速構造</a></li><li class="lv2"><a href="#96-実装への対応">9.6 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#97-つまずきポイント">9.7 つまずきポイント</a></li><li class="lv2"><a href="#98-演習">9.8 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#加速手法">加速手法</a></li><li class="lv3"><a href="#bvh-の-leaf_size">BVH の leaf_size</a></li><li class="lv3"><a href="#グリッドの-resolution">グリッドの resolution</a></li><li class="lv3"><a href="#aabb-の膨張-inflate_eps">AABB の膨張 (inflate_eps)</a></li><li class="lv3"><a href="#より高速なレイトレーシングのために">より高速なレイトレーシングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">高速化</a><span>/</span>第10章 空間加速構造</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第10章-空間加速構造">第10章 空間加速構造</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>シーンの全プリミティブとレイの交差をナイーブに試すと O(N) 掛かる。空間分割で O(log N) に近づけたい。</p>
+<h2 id="考え方">考え方</h2>
+<ul><li><strong>AABB</strong>: 軸平行バウンディングボックス。union / ray-AABB スラブテスト</li><li><strong>BVH</strong>: プリミティブを階層的にグループ化。構築は中点分割 or SAH</li><li><strong>KD-tree</strong>: 軸整列の二分空間分割。近傍探索に強い</li><li><strong>一様グリッド</strong>: シーンを voxel 格子に区切るハッシュ型構造。密度が均一なら O(1) に近い</li></ul>
+<h2 id="bvh-構築-中点分割">BVH 構築 (中点分割)</h2>
+<ol><li>全プリミティブの AABB を計算</li><li>最長軸で中央値ソート</li><li>左右に再分割、<code>leaf_size</code> 以下で止める</li></ol>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>AABB union/ray</td><td><code>aabb.py:AABB</code>, <code>ray_aabb</code></td></tr><tr><td>BVH 構築</td><td><code>bvh.py:build_bvh</code></td></tr><tr><td>再帰探索</td><td><code>bvh.py:traverse_bvh</code></td></tr><tr><td>KD-tree 構築/半径探索</td><td><code>kdtree.py:build_kdtree</code>, <code>radius_search</code></td></tr><tr><td>一様グリッド</td><td><code>grid.py:build_grid</code>, <code>query_cell</code></td></tr><tr><td>ベンチマーク</td><td><code>benchmark.py:run</code> (brute-force vs KD-tree vs grid)</td></tr><tr><td>PyTorch3D の加速</td><td><code>pytorch3d/acceleration.py:AccelSettings</code> (coarse/fine ビンラスタ)</td></tr></tbody></table>
+<p>完全なコード: <code>chapters/10_acceleration/pytorch/</code></p>
+<h2 id="pytorch3d-の視点">PyTorch3D の視点</h2>
+<p>PyTorch3D はユーザ向けに BVH を公開しないが、<code>MeshRasterizer</code> はスクリーン空間 ビン + coarse/fine 2 パスで内部的に空間加速を行う. <code>bin_size</code> / <code>max_faces_per_bin</code> パラメータで挙動を制御できる. 詳細は <code>pytorch3d/acceleration.py:explain()</code>.</p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>退化 AABB</strong>: 単一点 or 同一平面三角形で <code>lo==hi</code>。ε を足して inflate</li><li><strong>direction 0 成分</strong>: スラブテストで nan を生む。<code>safe_dir</code> でクランプ</li><li><strong>KD-tree の far 側枝刈り</strong>: 分割面までの距離が <code>radius</code> 未満なら必ず far 側も訪問</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>pytorch/demo.py</code>: N={100, 1000, 5000} の BVH 構築+探索時間</li><li><code>pytorch/benchmark.py</code>: 半径探索のブルートフォース / KD-tree / グリッド比較</li></ul>
+<p>→ <code>outputs/benchmark.png</code></p>
+<ul><li><code>pytorch/visualize_bvh.py</code>: BVH 全ノードの AABB を 2D 投影 → <code>outputs/bvh_vis.png</code></li><li><code>taichi/benchmark.py</code>: Taichi カーネル vs NumPy のレイ-AABB バッチ処理</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/10_acceleration/benchmark.png" alt="benchmark" loading="lazy" /><figcaption>benchmark.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/10_acceleration/bvh_vis.png" alt="bvh_vis" loading="lazy" /><figcaption>bvh_vis.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/10_acceleration/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → bvh.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 空間加速構造</figcaption><p class="cg-viz-desc">BVH / KD-tree / 一様グリッドの空間分割を 3D ワイヤーフレームで表示. レイ探索のステップアニメーションとスラブテスト図解も収録. カメラをドラッグで回転.</p><div class="cg-viz" data-viz="bvh" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="bvh fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 計算量・BVH 構築・SAH・近傍優先・KD 軸・グリッド密度</figcaption><p class="cg-viz-desc">O(N) vs O(log N) 計算量グラフ、BVH 構築ステップ、SAH 比較、近傍優先探索、KD-tree 軸サイクル、一様グリッド密度ヒートマップの 6 つの図解.</p><div class="cg-viz" data-viz="ch10_diagrams" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="ch10_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第10章-空間加速構造-on-から-olog-n-へ">第10章 空間加速構造 — O(N) から O(log N) へ</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>AABB(軸平行バウンディングボックス)の合成とレイとの交差(スラブテスト)を理解する。</li><li>BVH(境界ボリューム階層)の構築と探索を図解できる。</li><li>なぜ空間分割がレンダリング全体の速度を桁違いに変えるかを説明できる。</li></ul></blockquote>
+<p>前章までのレイトレース実装は、1 本のレイについて<strong>シーンの全プリミティブ</strong>と交差を試しました。プリミティブ数 $N$ に対して 1 レイあたり $O(N)$、画素数が $W \times H$ で 1 画素あたり 1 本のレイを飛ばすと<strong>全体で $O(NWH)$</strong> です。数万の三角形で HD 解像度になると、1 フレームに数分〜数時間かかってしまいます。</p>
+<p>空間加速構造は、この $N$ を $\log N$ に変える道具です。</p>
+<hr />
+<h2 id="91-基本アイデア-当たらない部分を早く除外する">9.1 基本アイデア — 当たらない部分を早く除外する</h2>
+<p>レイトレースの 99% の計算時間は「プリミティブとの交差判定」です。もし<strong>「このレイはシーンの左半分には絶対に当たらない」とわかれば、左半分のプリミティブは全部スキップできます。</strong></p>
+<p>この「ざっくりした当たる/当たらない判定」を、階層的に繰り返すのが加速構造の核心です。</p>
+<pre><code class="lang-mermaid">flowchart TD
+    Root[シーン全体 AABB] --&gt;|交差あり| L1[左半分 AABB]
+    Root --&gt;|交差あり| R1[右半分 AABB]
+    L1 --&gt;|交差なし| Skip1[128 三角形スキップ]
+    R1 --&gt;|交差あり| R2[右の左 AABB]
+    R1 --&gt;|交差あり| R3[右の右 AABB]
+    R3 --&gt;|交差あり| Leaf[葉: 8 三角形を実際に試す]</code></pre>
+<hr />
+<h2 id="92-aabb-軸平行バウンディングボックス">9.2 AABB — 軸平行バウンディングボックス</h2>
+<p><strong>AABB</strong> (Axis-Aligned Bounding Box) は、軸に平行な 6 面体で物体を囲む最も単純な境界ボリュームです。2 つの 3D 点 <code>lo, hi</code> だけで定義され、<code>lo ≤ hi</code> を満たします。</p>
+<h3 id="aabb-の和集合">AABB の和集合</h3>
+<p>2 つの AABB を含む最小の AABB:</p>
+<p>$$\text{union}(A, B) = (\min(A.\text{lo}, B.\text{lo}),\ \max(A.\text{hi}, B.\text{hi}))$$</p>
+<p>成分ごとの min/max を取るだけ。</p>
+<h3 id="レイ対-aabb-の交差-スラブテスト">レイ対 AABB の交差 — スラブテスト</h3>
+<p>AABB を 3 対のスラブ(平行な 2 平面の間の領域)の共通部分と見ます。$x$ 方向のスラブは $[lo_x, hi_x]$、$y, z$ 方向も同様。レイが各スラブに入る $t$ と出る $t$ を計算し、<strong>全スラブの「入り」の最大値</strong>と<strong>全スラブの「出」の最小値</strong>を求めます:</p>
+<p>$$t_\text{enter} = \max(t_{x,\text{in}}, t_{y,\text{in}}, t_{z,\text{in}})$$ $$t_\text{exit} = \min(t_{x,\text{out}}, t_{y,\text{out}}, t_{z,\text{out}})$$</p>
+<p>$t_\text{enter} \le t_\text{exit}$ かつ $t_\text{exit} \ge 0$ なら交差。</p>
+<pre><code class="lang-python">def ray_aabb(ray, aabb):
+    inv_d = 1.0 / ray.direction
+    t1 = (aabb.lo - ray.origin) * inv_d
+    t2 = (aabb.hi - ray.origin) * inv_d
+    t_min = min(t1, t2)   # 成分ごと
+    t_max = max(t1, t2)
+    t_enter = max(t_min.x, t_min.y, t_min.z)
+    t_exit = min(t_max.x, t_max.y, t_max.z)
+    return t_enter &lt;= t_exit and t_exit &gt;= 0</code></pre>
+<h3 id="ゼロ除算対策">ゼロ除算対策</h3>
+<p><code>ray.direction.x == 0</code> だと <code>1/0</code> で無限大が出ます。言語によっては IEEE 754 の規則で計算が通ることもありますが、教材版では <code>safe_dir = sign(d) * max(|d|, eps)</code> のようにクランプして安全にします。</p>
+<hr />
+<h2 id="93-bvh-階層的なバウンディングボックス">9.3 BVH — 階層的なバウンディングボックス</h2>
+<p><strong>BVH</strong> (Bounding Volume Hierarchy) は、プリミティブを<strong>二分木</strong>状にグループ化し、各ノードに「その部分木の全プリミティブを包む AABB」を持たせたデータ構造です。</p>
+<h3 id="構築中点分割">構築(中点分割)</h3>
+<p>最も単純な構築方法は<strong>中点分割</strong>:</p>
+<ol><li>全プリミティブの AABB を計算(各プリミティブの <code>lo, hi</code>)</li><li>それらの中心座標を集める</li><li><strong>最も長い軸</strong>(x, y, z のどれか)を選ぶ</li><li>その軸で中央値を取り、プリミティブを 2 つに分割</li><li>左右それぞれで再帰。プリミティブ数が <code>leaf_size</code>(例えば 8)以下になったら葉にする</li></ol>
+<pre><code class="lang-python">def build_bvh(prims, leaf_size=8):
+    if len(prims) &lt;= leaf_size:
+        return LeafNode(prims, aabb=union_all(prims))
+    
+    aabb = union_all(prims)
+    axis = argmax(aabb.hi - aabb.lo)     # 最長軸
+    prims.sort(key=lambda p: p.centroid[axis])
+    mid = len(prims) // 2
+    left = build_bvh(prims[:mid], leaf_size)
+    right = build_bvh(prims[mid:], leaf_size)
+    return InternalNode(left, right, aabb=union(left.aabb, right.aabb))</code></pre>
+<p>より洗練された構築法は <strong>SAH</strong> (Surface Area Heuristic) で、分割コストをノードの表面積に基づいて評価します。中点分割より賢く、レンダリング時間が短くなることが多いです。本教材では中点分割で十分です。</p>
+<h3 id="探索">探索</h3>
+<p>レイが来たら、ルートから再帰的に探索します。各ノードの AABB と交差しなければその部分木は<strong>全スキップ</strong>、交差すれば左右の子を再帰:</p>
+<pre><code class="lang-python">def traverse(node, ray, best_t):
+    if not ray_aabb(ray, node.aabb):
+        return None
+    if node.is_leaf():
+        hit = None
+        for prim in node.prims:
+            h, t = intersect(ray, prim)
+            if h and t &lt; best_t:
+                best_t = t
+                hit = prim
+        return hit
+    left = traverse(node.left, ray, best_t)
+    right = traverse(node.right, ray, best_t)
+    return closest(left, right)</code></pre>
+<p>木が概ねバランスしていれば、平均的に訪問するノード数は $O(\log N)$。素朴な全探索との差は $N = 10^6$ なら 1000 倍以上になります。</p>
+<h3 id="さらなる最適化-near-first-順序">さらなる最適化: near-first 順序</h3>
+<p>左右の子のうち「レイがまず入る側」を先に探索し、その結果で反対側の AABB を枝刈りできます。これで大半のレイが片側だけで済むようになります。</p>
+<hr />
+<h2 id="94-bvh-の計算量">9.4 BVH の計算量</h2>
+<table><thead><tr><th></th><th>全探索</th><th>BVH</th></tr></thead><tbody><tr><td>構築</td><td>0</td><td>$O(N \log N)$</td></tr><tr><td>1 レイあたりの探索</td><td>$O(N)$</td><td>$O(\log N)$ 平均</td></tr><tr><td>構築時のメモリ</td><td>0</td><td>$O(N)$ ノード</td></tr></tbody></table>
+<p>構築は 1 度きり、探索は画素ごと・レイごとですから、構築に多少時間を掛けても探索の高速化で何倍にも元が取れます。</p>
+<hr />
+<h2 id="95-他の加速構造">9.5 他の加速構造</h2>
+<ul><li><strong>KD-tree</strong>: 軸に沿った分割を繰り返すもう 1 種の二分木。昔は主流だったが、構築コストや動的シーンへの対応で BVH に置き換わった。</li><li><strong>Grid(均一グリッド)</strong>: 空間を一様な格子に区切る。構築が単純だが、シーンの密度にムラがあると効率が悪い。</li><li><strong>Octree</strong>: 8 分木。ボクセル系と相性が良い。</li><li><strong>LBVH / PLOC</strong>: GPU で並列構築できる BVH の変種。</li></ul>
+<p>本教材では BVH の中点分割版のみを扱いますが、考え方は他の構造にも横展開できます。</p>
+<hr />
+<h2 id="96-実装への対応">9.6 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>AABB(作成・和集合)</td><td><code>chapters/10_acceleration/pytorch/aabb.py</code></td><td><code>AABB</code>, <code>union</code></td></tr><tr><td>ray–AABB スラブテスト</td><td>同上</td><td><code>ray_aabb</code></td></tr><tr><td>BVH 構築</td><td><code>bvh.py</code></td><td><code>build_bvh</code></td></tr><tr><td>BVH 探索</td><td>同上</td><td><code>traverse_bvh</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/10_acceleration/pytorch/demo.py</code></pre>
+<p>$N = 100, 1000, 5000$ の規模でベンチマークが実行され、<strong>訪問したノード数</strong>と<strong>実際に交差を試した三角形の数</strong>が $N$ より遥かに少ないことが確認できます。</p>
+<hr />
+<h2 id="97-つまずきポイント">9.7 つまずきポイント</h2>
+<ol><li><strong>退化 AABB</strong>: 単一の点や同一平面上の三角形で <code>lo == hi</code> になり、スラブテストでゼロ幅が問題を起こす。わずかに inflate する。</li><li><strong>方向成分ゼロ</strong>: <code>ray.direction.x == 0</code> でゼロ除算。<code>safe_dir</code> で守る。</li><li><strong>leaf_size の選び方</strong>: 小さすぎると木が深くて探索コストが上がる、大きすぎると葉の線形探索が増える。8 〜 32 程度が経験則。</li><li><strong>動的シーンの再構築</strong>: オブジェクトが動くシーンでは BVH を毎フレーム再構築 or リフィットする必要がある。</li><li><strong>メモリレイアウト</strong>: ポインタ経由のノードはキャッシュミスだらけ。実務ではノードを配列に連番で詰める実装が普通。</li></ol>
+<hr />
+<h2 id="98-演習">9.8 演習</h2>
+<ol><li><strong>AABB の和集合</strong>: 2 つの AABB を手書きして和集合を計算し、それが両方を含む最小の AABB になることを確認する。</li><li><strong>スラブテストの手計算</strong>: 簡単な 2D 例で、レイが AABB に入る/入らないケースの $t_\text{enter}, t_\text{exit}$ を手で追う。</li><li><strong>BVH の深さ</strong>: ランダムな $N$ 個の点で BVH を構築し、木の深さが $\log_2 N$ 付近になることを確認する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>ここまでは<strong>表面</strong>のレンダリングでした。次章は<strong>体積</strong>(雲、煙、霧)のレンダリング — Beer-Lambert 則と ray marching の世界に入ります。これは後の NeRF・Gaussian Splatting につながる重要な下ごしらえです。</p>
+<p>→ 第 11 章 ボリュームレンダリング</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第10章-空間加速構造-実装ガイド">第10章 空間加速構造 — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>レイトレーシングの計算量を O(N) から O(log N) に下げる空間加速構造を 3 種 — <strong>BVH</strong> (バウンディングボリューム階層)、<strong>KD-tree</strong>、<strong>一様グリッド</strong> — 実装しています。アルゴリズムの構造が木探索やグリッド参照という古典的なデータ構造に基づくため、フレームワーク間の違いは「探索の並列化」に集中します。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は 3 種すべてを Python で実装しています。BVH は重心ベースの中央値分割で構築し、再帰的に探索します。KD-tree は軸巡回の中央値分割、一様グリッドはハッシュマップ的なセル管理です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>aabb.py</code></strong> — <code>AABB</code> クラス、<code>ray_aabb</code> (スラブテスト)、<code>aabb_of_triangles</code></li><li><strong><code>bvh.py</code></strong> — <code>BVHNode</code>, <code>build_bvh</code> (中央値分割), <code>traverse_bvh</code> (再帰探索)</li><li><strong><code>kdtree.py</code></strong> — <code>build_kdtree</code>, <code>radius_search</code></li><li><strong><code>grid.py</code></strong> — <code>build_grid</code>, <code>query_cell</code> (26 近傍含む)</li><li><strong><code>benchmark.py</code></strong> — 3 構造の性能比較</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>スラブテスト (Ray-AABB 交差)</strong> (<code>aabb.py</code>):</p>
+<pre><code class="lang-python">def ray_aabb(origin, direction, aabb):
+    inv_d = 1.0 / direction.clamp(min=1e-8)   # ゼロ除算防止
+    t1 = (aabb.lo - origin) * inv_d
+    t2 = (aabb.hi - origin) * inv_d
+    t_min = torch.max(torch.min(t1, t2), dim=-1).values  # 全軸の入口の最大
+    t_max = torch.min(torch.max(t1, t2), dim=-1).values  # 全軸の出口の最小
+    hit = t_min &lt;= t_max                                   # 入口 ≤ 出口 なら交差</code></pre>
+<p><strong>BVH の構築</strong> (<code>bvh.py</code>):</p>
+<pre><code class="lang-python">def build_bvh(centroids, leaf_size=4):
+    # 最も長い軸で中央値分割 → 再帰
+    # leaf_size 以下になったらリーフノード</code></pre>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>batch_ray_aabb</code> カーネルで <strong>N 本のレイと M 個の AABB の交差を並列テスト</strong> します。BVH の木構造自体は PyTorch で構築し、葉ノードの候補絞り込みだけを Taichi で高速化するハイブリッド構成です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>bvh.py</code></strong> — <code>batch_ray_aabb</code>: レイごとに 1 スレッド、全 AABB をループ。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は BVH ではなく <strong>スクリーンスペースのタイル化 (ビンベースラスタライズ)</strong> で面の絞り込みを行います。<code>RasterizationSettings</code> の <code>bin_size</code> と <code>max_faces_per_bin</code> で制御します。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>acceleration.py</code></strong> — ラスタライズ設定のラッパー。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="加速手法">加速手法</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>BVH</td><td>中央値分割 + 再帰探索</td><td>バッチ Ray-AABB カーネル</td><td>N/A</td></tr><tr><td>KD-tree</td><td>軸巡回 + 半径探索</td><td>N/A</td><td>N/A</td></tr><tr><td>グリッド</td><td>一様グリッド + 近傍セル</td><td>N/A</td><td>N/A</td></tr><tr><td>タイル化</td><td>N/A</td><td>N/A</td><td>ビンベースラスタライズ</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="bvh-の-leaf_size">BVH の leaf_size</h3>
+<ul><li><strong>小 (2-4)</strong>: 木が深くなるが、葉ノードの線形探索が短い</li><li><strong>大 (8-16)</strong>: 木が浅くなるが、葉ノード内の三角形数が多い</li><li><strong>推奨</strong>: 4 が多くのシーンで良いバランス</li></ul>
+<h3 id="グリッドの-resolution">グリッドの resolution</h3>
+<ul><li><strong>低 (8-16)</strong>: 少ないセルで粗い分割。空セルが少ない</li><li><strong>高 (64-128)</strong>: 細かい分割。空セルが多くメモリ増加</li><li><strong>推奨</strong>: <code>cbrt(N)</code> 程度 (N = プリミティブ数)</li></ul>
+<h3 id="aabb-の膨張-inflate_eps">AABB の膨張 (inflate_eps)</h3>
+<ul><li><strong>デフォルト</strong>: 1e-4</li><li><strong>役割</strong>: 退化した AABB (面が平坦な場合) を膨らませてゼロ体積を防ぐ</li></ul>
+<h3 id="より高速なレイトレーシングのために">より高速なレイトレーシングのために</h3>
+<ol><li><strong>BVH を使う</strong> — ランダムなレイ分布に最も効果的</li><li><strong>leaf_size=4 から始める</strong> — 微調整の余地は小さい</li><li><strong>KD-tree は点群検索に</strong> — 半径近傍探索が高速</li><li><strong>一様グリッドは密度が均一な場合に</strong> — 構築 O(N) で最速</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は BVH・KD-tree・グリッドの 3 構造を手書きしており、データ構造とアルゴリズムの関係を学べます。Taichi 版はバッチ Ray-AABB テストのカーネル化で GPU 並列の恩恵を体験できます。PyTorch3D 版はスクリーンスペースのタイル化という、ラスタライズ固有の加速手法を示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-10_acceleration-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-1"><span class="role-badge">モジュール</span><span class="tab-filename">bvh.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-2"><span class="role-badge">モジュール</span><span class="tab-filename">aabb.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-3"><span class="role-badge">モジュール</span><span class="tab-filename">benchmark.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-4"><span class="role-badge">モジュール</span><span class="tab-filename">grid.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-5"><span class="role-badge">モジュール</span><span class="tab-filename">kdtree.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-6"><span class="role-badge">モジュール</span><span class="tab-filename">visualize_bvh.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-10_acceleration-7"><span class="role-badge">モジュール</span><span class="tab-filename">acceleration.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章 デモ: BVH 構築とブルートフォース探索のベンチマーク.&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from bvh import build_bvh, traverse_bvh  # noqa: E402
+
+
+def main() -&gt; None:
+    torch.manual_seed(0)
+    for N in (100, 1000, 5000):
+        pts = torch.rand(N, 3) * 10
+        t0 = time.perf_counter()
+        bvh = build_bvh(pts, leaf_size=8)
+        t_build = time.perf_counter() - t0
+
+        t0 = time.perf_counter()
+        total = 0
+        for _ in range(100):
+            o = torch.rand(3) * 10 - 2
+            d = torch.randn(3)
+            d = d / d.norm()
+            total += len(traverse_bvh(bvh, o, d))
+        t_trav = time.perf_counter() - t0
+        print(f&quot;N={N:&gt;5}  build={t_build*1000:.1f}ms  traverse(100 rays)={t_trav*1000:.1f}ms  avg_candidates={total/100:.1f} / {N}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/bvh.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: 単純 BVH (PyTorch 版).
+
+教材向けの最小実装. 中点分割 (median split) で構築する. リスト状ノード.
+
+完全なコード: chapters/10_acceleration/pytorch/bvh.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from aabb import AABB, aabb_of_points, inflate, ray_aabb  # noqa: E402
+
+
+@dataclass
+class BVHNode:
+    aabb: AABB
+    left: int = -1  # 子ノード index, -1 で葉
+    right: int = -1
+    prim_start: int = -1  # 葉の場合、プリミティブ範囲 [start, end)
+    prim_end: int = -1
+
+
+class BVH:
+    def __init__(self, nodes: list[BVHNode], indices: list[int]) -&gt; None:
+        self.nodes = nodes
+        self.indices = indices  # build 後のプリミティブ順序
+
+    @property
+    def num_nodes(self) -&gt; int:
+        return len(self.nodes)
+
+
+def build_bvh(centroids: torch.Tensor, leaf_size: int = 4) -&gt; BVH:
+    &quot;&quot;&quot;プリミティブの重心 (N, 3) から BVH を構築する.&quot;&quot;&quot;
+    N = centroids.shape[0]
+    indices = list(range(N))
+    nodes: list[BVHNode] = []
+
+    def recurse(start: int, end: int) -&gt; int:
+        prim_ids = indices[start:end]
+        pts = centroids[prim_ids]
+        aabb = inflate(aabb_of_points(pts), eps=1e-3)
+        node_idx = len(nodes)
+        nodes.append(BVHNode(aabb=aabb))
+        if end - start &lt;= leaf_size:
+            nodes[node_idx].prim_start = start
+            nodes[node_idx].prim_end = end
+            return node_idx
+        # 最長軸で分割
+        extent = aabb.hi - aabb.lo
+        axis = int(torch.argmax(extent).item())
+        prim_ids_sorted = sorted(prim_ids, key=lambda i: centroids[i, axis].item())
+        indices[start:end] = prim_ids_sorted
+        mid = (start + end) // 2
+        nodes[node_idx].left = recurse(start, mid)
+        nodes[node_idx].right = recurse(mid, end)
+        return node_idx
+
+    recurse(0, N)
+    return BVH(nodes, indices)
+
+
+def traverse_bvh(bvh: BVH, origin: torch.Tensor, direction: torch.Tensor) -&gt; list[int]:
+    &quot;&quot;&quot;単一レイで葉ノードに対応するプリミティブ index のリストを返す (教材向け再帰版).&quot;&quot;&quot;
+    candidates: list[int] = []
+
+    def visit(node_idx: int) -&gt; None:
+        node = bvh.nodes[node_idx]
+        _, hit = ray_aabb(origin.unsqueeze(0), direction.unsqueeze(0), node.aabb)
+        if not hit.item():
+            return
+        if node.prim_start &gt;= 0:  # leaf
+            candidates.extend(bvh.indices[node.prim_start : node.prim_end])
+        else:
+            visit(node.left)
+            visit(node.right)
+
+    visit(0)
+    return candidates</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/10_acceleration/taichi/bvh.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: BVH — Taichi カーネル版 (最小概念実装).
+
+Taichi で並列レイ-AABB テストを書いてみる例. BVH 自体の構築は Python 側で行い、
+遍歴段階だけ `@ti.kernel` を使う.
+
+完全なコード: chapters/10_acceleration/taichi/bvh.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def batch_ray_aabb(
+    origins: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    directions: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    aabb_lo: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    aabb_hi: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    out_hit: ti.types.ndarray(dtype=ti.i32, ndim=1),
+):
+    &quot;&quot;&quot;(N, 3) のレイ群と 1 つの AABB の hit 判定. out_hit: (N,).&quot;&quot;&quot;
+    for i in range(origins.shape[0]):
+        t_enter = ti.f32(-1e30)
+        t_exit = ti.f32(1e30)
+        hit_val = 1
+        for k in ti.static(range(3)):
+            d = directions[i, k]
+            safe = d
+            if ti.abs(d) &lt; 1e-8:
+                safe = 1e-8
+            inv = 1.0 / safe
+            t1 = (aabb_lo[k] - origins[i, k]) * inv
+            t2 = (aabb_hi[k] - origins[i, k]) * inv
+            tmin = ti.min(t1, t2)
+            tmax = ti.max(t1, t2)
+            if tmin &gt; t_enter:
+                t_enter = tmin
+            if tmax &lt; t_exit:
+                t_exit = tmax
+        if t_enter &gt; t_exit:
+            hit_val = 0
+        if t_exit &lt; 0.0:
+            hit_val = 0
+        out_hit[i] = hit_val
+
+
+def numpy_ray_aabb(origins_np: np.ndarray, dirs_np: np.ndarray, lo: np.ndarray, hi: np.ndarray) -&gt; np.ndarray:
+    out = np.zeros(origins_np.shape[0], dtype=np.int32)
+    batch_ray_aabb(origins_np.astype(np.float32), dirs_np.astype(np.float32), lo.astype(np.float32), hi.astype(np.float32), out)
+    return out.astype(bool)</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/aabb.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: AABB (Axis-Aligned Bounding Box) (PyTorch 版).
+
+完全なコード: chapters/10_acceleration/pytorch/aabb.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class AABB:
+    lo: torch.Tensor  # (3,)
+    hi: torch.Tensor  # (3,)
+
+    def union(self, other: AABB) -&gt; AABB:
+        return AABB(torch.minimum(self.lo, other.lo), torch.maximum(self.hi, other.hi))
+
+    def center(self) -&gt; torch.Tensor:
+        return 0.5 * (self.lo + self.hi)
+
+    def surface_area(self) -&gt; float:
+        d = self.hi - self.lo
+        return float(2.0 * (d[0] * d[1] + d[1] * d[2] + d[2] * d[0]))
+
+
+def aabb_of_points(points: torch.Tensor) -&gt; AABB:
+    return AABB(points.min(dim=0).values, points.max(dim=0).values)
+
+
+def aabb_of_triangles(tris: torch.Tensor) -&gt; AABB:
+    &quot;&quot;&quot;(F, 3, 3) から 1 つの AABB.&quot;&quot;&quot;
+    flat = tris.reshape(-1, 3)
+    return AABB(flat.min(dim=0).values, flat.max(dim=0).values)
+
+
+def ray_aabb(origin: torch.Tensor, direction: torch.Tensor, aabb: AABB) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;スラブテスト. 戻り値 (t_enter, hit_mask).
+
+    direction に 0 成分が含まれてもよい: その軸では origin が [lo, hi] に含まれる
+    ことを要求する (そうでなければ miss).
+    &quot;&quot;&quot;
+    safe_dir = torch.where(direction.abs() &lt; 1e-8, torch.full_like(direction, 1e-8), direction)
+    inv = 1.0 / safe_dir
+    t1 = (aabb.lo - origin) * inv
+    t2 = (aabb.hi - origin) * inv
+    tmin = torch.minimum(t1, t2)
+    tmax = torch.maximum(t1, t2)
+    t_enter = tmin.max(dim=-1).values
+    t_exit = tmax.min(dim=-1).values
+    hit = (t_enter &lt;= t_exit) &amp; (t_exit &gt;= 0)
+    return t_enter.clamp_min(0.0), hit
+
+
+def inflate(aabb: AABB, eps: float = 1e-4) -&gt; AABB:
+    &quot;&quot;&quot;退化 AABB (点) を小さく膨らませる.&quot;&quot;&quot;
+    return AABB(aabb.lo - eps, aabb.hi + eps)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/benchmark.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: ブルートフォース / BVH / 一様グリッドのベンチマーク (PyTorch 版).
+
+近傍点クエリ (半径探索) を題材に 3 手法の計算時間を測る. 結果を
+`outputs/benchmark.png` に棒グラフとして保存する.
+
+完全なコード: chapters/10_acceleration/pytorch/benchmark.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from grid import build_grid, query_cell  # noqa: E402
+from kdtree import build_kdtree, radius_search  # noqa: E402
+
+
+def brute_force_radius(points: torch.Tensor, query: torch.Tensor, radius: float) -&gt; list[int]:
+    d = points - query
+    mask = (d * d).sum(dim=-1) &lt;= radius * radius
+    return torch.nonzero(mask, as_tuple=False).flatten().tolist()
+
+
+def _timeit(fn, repeats: int = 50) -&gt; float:
+    t0 = time.perf_counter()
+    for _ in range(repeats):
+        fn()
+    return (time.perf_counter() - t0) * 1000.0 / repeats
+
+
+def run(N: int = 2000, radius: float = 0.1) -&gt; dict[str, float]:
+    torch.manual_seed(0)
+    pts = torch.rand(N, 3)
+    kdt = build_kdtree(pts, leaf_size=8)
+    grid = build_grid(pts, resolution=16)
+
+    q = torch.tensor([0.5, 0.5, 0.5])
+    ms_brute = _timeit(lambda: brute_force_radius(pts, q, radius))
+    ms_kd = _timeit(lambda: radius_search(kdt, q, radius))
+    ms_grid = _timeit(lambda: query_cell(grid, q))
+    return {&quot;brute_force&quot;: ms_brute, &quot;kdtree&quot;: ms_kd, &quot;grid&quot;: ms_grid}
+
+
+def save_plot(results: dict[str, float], out_path: Path) -&gt; None:
+    import matplotlib.pyplot as plt
+
+    labels = list(results.keys())
+    values = [results[k] for k in labels]
+    fig, ax = plt.subplots(figsize=(5, 3.5))
+    ax.bar(labels, values, color=[&quot;#c33&quot;, &quot;#39c&quot;, &quot;#3a3&quot;])
+    ax.set_ylabel(&quot;time per query [ms]&quot;)
+    ax.set_title(&quot;radius-search benchmark (N=2000)&quot;)
+    for i, v in enumerate(values):
+        ax.text(i, v, f&quot;{v:.3f}&quot;, ha=&quot;center&quot;, va=&quot;bottom&quot;, fontsize=9)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=120)
+    plt.close(fig)
+
+
+def main() -&gt; None:
+    results = run()
+    for k, v in results.items():
+        print(f&quot;{k:&lt;12} {v:7.4f} ms / query&quot;)
+    save_plot(results, _HERE.parent / &quot;outputs&quot; / &quot;benchmark.png&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/10_acceleration/taichi/benchmark.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: Taichi 版ベンチマーク.
+
+Taichi カーネル (`batch_ray_aabb`) で複数レイ vs 1 AABB の hit 判定にかかる時間を
+測り、NumPy ブルートフォースと比較する. 結果は stdout へ. 教材向け簡易版.
+
+完全なコード: chapters/10_acceleration/taichi/benchmark.py
+&quot;&quot;&quot;
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from bvh import batch_ray_aabb  # noqa: E402
+
+
+def numpy_ray_aabb(origins: np.ndarray, dirs: np.ndarray, lo: np.ndarray, hi: np.ndarray) -&gt; np.ndarray:
+    safe = np.where(np.abs(dirs) &lt; 1e-8, 1e-8, dirs)
+    inv = 1.0 / safe
+    t1 = (lo - origins) * inv
+    t2 = (hi - origins) * inv
+    tmin = np.minimum(t1, t2).max(axis=-1)
+    tmax = np.maximum(t1, t2).min(axis=-1)
+    return (tmin &lt;= tmax) &amp; (tmax &gt;= 0.0)
+
+
+def main() -&gt; None:
+    rng = np.random.default_rng(0)
+    N = 100_000
+    origins = rng.random((N, 3), dtype=np.float32) * 2 - 1
+    dirs = rng.standard_normal((N, 3)).astype(np.float32)
+    dirs /= np.linalg.norm(dirs, axis=1, keepdims=True) + 1e-9
+    lo = np.array([-0.2, -0.2, -0.2], dtype=np.float32)
+    hi = np.array([0.2, 0.2, 0.2], dtype=np.float32)
+
+    out = np.zeros(N, dtype=np.int32)
+    batch_ray_aabb(origins, dirs, lo, hi, out)  # warmup / JIT
+    t0 = time.perf_counter()
+    batch_ray_aabb(origins, dirs, lo, hi, out)
+    t_ti = (time.perf_counter() - t0) * 1000
+
+    t0 = time.perf_counter()
+    _ = numpy_ray_aabb(origins, dirs, lo, hi)
+    t_np = (time.perf_counter() - t0) * 1000
+
+    print(f&quot;N={N}  taichi={t_ti:.2f}ms  numpy={t_np:.2f}ms  hits={int(out.sum())}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/grid.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: 一様グリッド (PyTorch 版).
+
+シーンをセル (voxel) 単位に等分し、各セルに含まれる点 index を保存する.
+構築は O(N)、クエリセルの近傍参照は O(1) に近い (密度が均一な場合).
+
+完全なコード: chapters/10_acceleration/pytorch/grid.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class UniformGrid:
+    lo: torch.Tensor  # (3,)
+    hi: torch.Tensor  # (3,)
+    resolution: tuple[int, int, int]
+    cells: dict[tuple[int, int, int], list[int]]
+
+    def cell_size(self) -&gt; torch.Tensor:
+        return (self.hi - self.lo) / torch.tensor(self.resolution, dtype=self.lo.dtype)
+
+
+def build_grid(points: torch.Tensor, resolution: int = 16) -&gt; UniformGrid:
+    &quot;&quot;&quot;(N, 3) の点群を解像度 `resolution^3` の一様グリッドに登録する.&quot;&quot;&quot;
+    lo = points.min(dim=0).values - 1e-4
+    hi = points.max(dim=0).values + 1e-4
+    res: tuple[int, int, int] = (resolution, resolution, resolution)
+    size = (hi - lo) / torch.tensor(res, dtype=points.dtype)
+    cells: dict[tuple[int, int, int], list[int]] = {}
+    for i in range(points.shape[0]):
+        rel = (points[i] - lo) / size
+        ix = min(max(int(rel[0].item()), 0), resolution - 1)
+        iy = min(max(int(rel[1].item()), 0), resolution - 1)
+        iz = min(max(int(rel[2].item()), 0), resolution - 1)
+        cells.setdefault((ix, iy, iz), []).append(i)
+    return UniformGrid(lo=lo, hi=hi, resolution=res, cells=cells)
+
+
+def query_cell(grid: UniformGrid, point: torch.Tensor) -&gt; list[int]:
+    &quot;&quot;&quot;`point` が属するセル + 6 近傍セルの点 index を返す (近傍探索の候補).&quot;&quot;&quot;
+    size = grid.cell_size()
+    rel = (point - grid.lo) / size
+    cx = min(max(int(rel[0].item()), 0), grid.resolution[0] - 1)
+    cy = min(max(int(rel[1].item()), 0), grid.resolution[1] - 1)
+    cz = min(max(int(rel[2].item()), 0), grid.resolution[2] - 1)
+    ids: list[int] = []
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                key = (cx + dx, cy + dy, cz + dz)
+                if key in grid.cells:
+                    ids.extend(grid.cells[key])
+    return ids</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/kdtree.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: KD-tree (PyTorch 版).
+
+点群に対する軸整列二分空間分割. 近傍探索を教材向けに最小実装. 各ノードは
+`split_axis` と `split_value` をもち、葉は点 index のリストを保持する.
+
+完全なコード: chapters/10_acceleration/pytorch/kdtree.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import torch
+
+
+@dataclass
+class KDNode:
+    split_axis: int = -1
+    split_value: float = 0.0
+    left: int = -1
+    right: int = -1
+    prim_ids: list[int] = field(default_factory=list)  # 葉の点 index
+
+
+class KDTree:
+    def __init__(self, nodes: list[KDNode], points: torch.Tensor) -&gt; None:
+        self.nodes = nodes
+        self.points = points  # (N, 3)
+
+    @property
+    def num_nodes(self) -&gt; int:
+        return len(self.nodes)
+
+
+def build_kdtree(points: torch.Tensor, leaf_size: int = 4) -&gt; KDTree:
+    &quot;&quot;&quot;(N, 3) の点群から KD-tree を構築する (軸循環, 中央値分割).&quot;&quot;&quot;
+    N = points.shape[0]
+    nodes: list[KDNode] = []
+
+    def recurse(ids: list[int], depth: int) -&gt; int:
+        node_idx = len(nodes)
+        nodes.append(KDNode())
+        if len(ids) &lt;= leaf_size:
+            nodes[node_idx].prim_ids = ids
+            return node_idx
+        axis = depth % 3
+        ids_sorted = sorted(ids, key=lambda i: points[i, axis].item())
+        mid = len(ids_sorted) // 2
+        nodes[node_idx].split_axis = axis
+        nodes[node_idx].split_value = float(points[ids_sorted[mid], axis].item())
+        nodes[node_idx].left = recurse(ids_sorted[:mid], depth + 1)
+        nodes[node_idx].right = recurse(ids_sorted[mid:], depth + 1)
+        return node_idx
+
+    recurse(list(range(N)), 0)
+    return KDTree(nodes, points)
+
+
+def radius_search(tree: KDTree, query: torch.Tensor, radius: float) -&gt; list[int]:
+    &quot;&quot;&quot;`query` から半径 `radius` 以内の点 index を返す.&quot;&quot;&quot;
+    r2 = radius * radius
+    result: list[int] = []
+
+    def visit(node_idx: int) -&gt; None:
+        node = tree.nodes[node_idx]
+        if node.split_axis &lt; 0:
+            for pid in node.prim_ids:
+                d = tree.points[pid] - query
+                if float((d * d).sum().item()) &lt;= r2:
+                    result.append(pid)
+            return
+        q = float(query[node.split_axis].item())
+        diff = q - node.split_value
+        near, far = (node.left, node.right) if diff &lt; 0 else (node.right, node.left)
+        visit(near)
+        if diff * diff &lt;= r2:
+            visit(far)
+
+    visit(0)
+    return result</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/10_acceleration/pytorch/visualize_bvh.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: BVH 可視化 — 出力画像生成スクリプト.
+
+BVH の各ノードの AABB を 2D 投影して重ね描きし、`outputs/bvh_vis.png` として保存.
+教材掲載用の静的画像を作る. marimo 版は `notebooks/01_bvh.py`.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import matplotlib.patches as patches
+import matplotlib.pyplot as plt
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from bvh import build_bvh  # noqa: E402
+
+
+def main() -&gt; None:
+    torch.manual_seed(0)
+    pts = torch.rand(200, 3)
+    bvh = build_bvh(pts, leaf_size=4)
+
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.scatter(pts[:, 0].numpy(), pts[:, 1].numpy(), s=8, c=&quot;#222&quot;, zorder=3)
+    n = len(bvh.nodes)
+    for i, node in enumerate(bvh.nodes):
+        lo, hi = node.aabb.lo, node.aabb.hi
+        color = plt.cm.viridis(i / max(n - 1, 1))
+        rect = patches.Rectangle(
+            (lo[0].item(), lo[1].item()),
+            (hi[0] - lo[0]).item(),
+            (hi[1] - lo[1]).item(),
+            linewidth=0.9,
+            edgecolor=color,
+            facecolor=&quot;none&quot;,
+        )
+        ax.add_patch(rect)
+    ax.set_aspect(&quot;equal&quot;)
+    ax.set_xlim(-0.1, 1.1)
+    ax.set_ylim(-0.1, 1.1)
+    ax.set_title(f&quot;BVH nodes visualization (N=200, nodes={n})&quot;)
+
+    out = _HERE.parent / &quot;outputs&quot; / &quot;bvh_vis.png&quot;
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(out, dpi=120)
+    plt.close(fig)
+    print(f&quot;saved: {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-10_acceleration-7" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/10_acceleration/pytorch3d/acceleration.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第10章: PyTorch3D の内部加速構造 (解説モジュール).
+
+PyTorch3D は 1 次 API として BVH / KD-tree を公開していないが、`MeshRasterizer`
+はレンダリング時に内部でタイル化 + bin ソート (coarse/fine ラスタライザ) を行い、
+各ピクセルに近いフェースだけを厳密テストする. これは BVH に相当する空間加速
+メカニズムで、ユーザはパラメータ `bin_size` と `max_faces_per_bin` で制御する.
+
+本ファイルはドキュメント + 最小ラッパー. `RasterizationSettings` から
+パラメータを作る薄いヘルパを提供するだけで、実際の加速自体は PyTorch3D が
+担当する.
+
+参考: https://pytorch3d.readthedocs.io/en/latest/modules/renderer/mesh/rasterizer.html
+完全なコード: chapters/10_acceleration/pytorch3d/acceleration.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+try:
+    from pytorch3d.renderer import RasterizationSettings
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+@dataclass
+class AccelSettings:
+    &quot;&quot;&quot;PyTorch3D のビンベース加速を制御するパラメータ.
+
+    - `image_size`: 出力解像度. タイル数は image_size / bin_size に比例
+    - `bin_size`: 1 ビン (タイル) の辺ピクセル数. None で自動
+    - `max_faces_per_bin`: 各ビン内で保持する最大フェース数 (溢れは警告)
+    - `blur_radius`: 0 より大でソフトラスタ (微分可能化、第12章で使用)
+    &quot;&quot;&quot;
+
+    image_size: int = 256
+    bin_size: int | None = None
+    max_faces_per_bin: int | None = None
+    blur_radius: float = 0.0
+
+    def to_raster_settings(self) -&gt; &quot;RasterizationSettings&quot;:
+        if not AVAILABLE:
+            raise ImportError(&quot;pytorch3d is required for RasterizationSettings&quot;)
+        return RasterizationSettings(
+            image_size=self.image_size,
+            blur_radius=self.blur_radius,
+            faces_per_pixel=1,
+            bin_size=self.bin_size,
+            max_faces_per_bin=self.max_faces_per_bin,
+        )
+
+
+def explain() -&gt; str:
+    &quot;&quot;&quot;教材用の短い解説文字列.&quot;&quot;&quot;
+    return (
+        &quot;PyTorch3D の MeshRasterizer は coarse ラスタライザで画像をビン (タイル) &quot;
+        &quot;に分割し、各ビンに重なるフェース index だけを fine パスで使う. これにより &quot;
+        &quot;ピクセルごとの faces_per_pixel 判定は O(F) ではなく O(F_bin) になる. &quot;
+        &quot;BVH ではなくスクリーン空間ビン + SoA だが、加速の目的は同じ.&quot;
+    )</code></pre>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./09_lighting.html">← 第09章 ライティングと大域照明</a>
+<a class="next" href="./11_volume_rendering.html">第11章 ボリュームレンダリング →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

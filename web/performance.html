@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>パフォーマンス — CG Tutorial</title>
+    <link rel="stylesheet" href="./assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="performance">
+    <header class="navbar">
+      <a class="brand" href="./index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="./curriculum.html">カリキュラム</a>
+        <a href="./compare.html">3 系統比較</a>
+        <a href="./setup.html">環境構築</a>
+        <a href="./glossary.html">用語集</a>
+        <a href="./playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#4-つの高速化レバー">4 つの高速化レバー</a></li><li class="lv3"><a href="#1-ベクトル化-vectorization">1. ベクトル化 (Vectorization)</a></li><li class="lv3"><a href="#2-pytorch-の-gpu-活用">2. PyTorch の GPU 活用</a></li><li class="lv3"><a href="#3-jit-コンパイル系">3. JIT / コンパイル系</a></li><li class="lv3"><a href="#4-ボトルネックの計測">4. ボトルネックの計測</a></li><li class="lv2"><a href="#章別の指針">章別の指針</a></li><li class="lv2"><a href="#何が遅いか分からないときのチェックリスト">「何が遅いか分からない」ときのチェックリスト</a></li><li class="lv2"><a href="#phase-7-results-2026-04-12">Phase 7 results (2026-04-12)</a></li><li class="lv3"><a href="#gpu-あり-なしの速度比較">GPU あり / なしの速度比較</a></li><li class="lv3"><a href="#ボトルネック計測の所見">ボトルネック計測の所見</a></li></ul></nav>
+      <main class="content">
+        
+        <h1 id="高速化ガイド">高速化ガイド</h1>
+<p>Python で CG レンダリングを<strong>教材レベルの可読性</strong>と<strong>現実的な実行速度</strong>の両立を目指すための指針です。</p>
+<h2 id="4-つの高速化レバー">4 つの高速化レバー</h2>
+<h3 id="1-ベクトル化-vectorization">1. ベクトル化 (Vectorization)</h3>
+<p>最初の選択肢は<strong>明示的ループを避け、PyTorch / NumPy のテンソル演算に置き換える</strong>こと。ピクセルループを書かずに (H, W) テンソル単位で処理すれば、C レベルの BLAS / cuDNN が仕事をします。</p>
+<pre><code class="lang-python"># 悪い: Python ループ
+for y in range(H):
+    for x in range(W):
+        rays[y, x] = cast(x, y)
+
+# 良い: ベクトル化
+ys, xs = torch.meshgrid(torch.arange(H), torch.arange(W), indexing=&quot;ij&quot;)
+rays = cast_vec(xs, ys)  # (H, W, 3)</code></pre>
+<p><strong>チェックポイント</strong>: <code>for</code> ループが画像の解像度だけ回っていたら危険信号。</p>
+<h3 id="2-pytorch-の-gpu-活用">2. PyTorch の GPU 活用</h3>
+<p><code>device=&quot;cuda&quot;</code> を 1 行追加するだけで、ベクトル化されたコードは GPU で動きます。データとモデルを同じデバイスに揃えるのを忘れないこと。</p>
+<pre><code class="lang-python">device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+rays = rays.to(device)</code></pre>
+<p><strong>GPU を使うべきか</strong>: 解像度 256×256 以下なら CPU でも十分速い。512×512 以上、あるいは大量のサンプリングが必要な章 (07 Monte Carlo, 11 Volume, 13 NeRF, 14 3DGS) は GPU 推奨。</p>
+<h3 id="3-jit-コンパイル系">3. JIT / コンパイル系</h3>
+<table><thead><tr><th>手段</th><th>用途</th><th>推奨章</th></tr></thead><tbody><tr><td><code>torch.compile</code></td><td>PyTorch コード全体の JIT</td><td>推論ループ、NeRF 学習</td></tr><tr><td><code>torch.jit.script</code></td><td>軽量な JIT</td><td>レガシー、非推奨</td></tr><tr><td><code>Taichi</code> kernel</td><td>GPU カーネル DSL</td><td>空間加速構造 (10 章)、3DGS (14 章)</td></tr><tr><td><code>Numba @njit</code></td><td>NumPy コードの JIT</td><td>参考比較 (本リポでは未採用)</td></tr></tbody></table>
+<p>Taichi は「同じ題材を別パラダイムで書くとどうなるか」という<strong>比較学習</strong>の位置づけで、主な高速化手段としてではなく採用しています。</p>
+<h3 id="4-ボトルネックの計測">4. ボトルネックの計測</h3>
+<p>推測せず計測する。本リポジトリでは次の 3 つのツールを推奨します。</p>
+<pre><code class="lang-python"># (A) 軽量計測 — src.cg_tutorial.utils.timer
+from cg_tutorial.utils.timer import timed
+
+with timed(&quot;raycast&quot;) as t:
+    image = render(scene)
+print(f&quot;raycast: {t.elapsed:.3f}s&quot;)</code></pre>
+<pre><code class="lang-bash"># (B) プロファイリング — cProfile
+uv run python -m cProfile -o profile.out chapters/06_ray_tracing/pytorch/demo.py
+uv run python -m pstats profile.out &lt;&lt;&lt; &quot;sort cumulative
+stats 20&quot;</code></pre>
+<pre><code class="lang-python"># (C) PyTorch プロファイラ — GPU カーネル単位
+from torch.profiler import profile, ProfilerActivity
+
+with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
+    render(scene)
+print(prof.key_averages().table(sort_by=&quot;cuda_time_total&quot;))</code></pre>
+<h2 id="章別の指針">章別の指針</h2>
+<table><thead><tr><th>章</th><th>ボトルネック</th><th>推奨高速化</th></tr></thead><tbody><tr><td>04-05</td><td>ピクセルループ</td><td>ベクトル化 (PyTorch)</td></tr><tr><td>06</td><td>再帰トレース</td><td>ベクトル化 + depth 制限</td></tr><tr><td>07</td><td>サンプル数</td><td>GPU + 大バッチ</td></tr><tr><td>10</td><td>線形探索</td><td>BVH + Taichi</td></tr><tr><td>11</td><td>Ray marching ステップ数</td><td>GPU + 粗ステップ</td></tr><tr><td>13</td><td>学習ループ</td><td>GPU 必須、<code>torch.compile</code></td></tr><tr><td>14</td><td>ガウシアン数</td><td>Taichi カーネル、ソート最適化</td></tr></tbody></table>
+<h2 id="何が遅いか分からないときのチェックリスト">「何が遅いか分からない」ときのチェックリスト</h2>
+<ol><li><code>torch.cuda.is_available()</code> は True か?</li><li>入力テンソルは <code>.to(device)</code> されているか?</li><li><code>for</code> ループで画素を回していないか?</li><li><code>torch.no_grad()</code> で推論しているか?</li><li>FP16 / BF16 が使えるか (GPU の場合)?</li><li><code>assert</code> や <code>print</code> が hot loop に残っていないか?</li></ol>
+<h2 id="phase-7-results-2026-04-12">Phase 7 results (2026-04-12)</h2>
+<p>Phase 7 統合 QA で測った CPU ベースの簡易ベンチマーク. 解像度と パラメータ数は教材デフォルト. 実行環境: WSL2 Linux, Python 3.11, <code>torch.cuda.is_available() == True</code> だが以下の計測はすべて CPU テンソル.</p>
+<table><thead><tr><th>項目</th><th>設定</th><th>実測 (1 iter)</th></tr></thead><tbody><tr><td><code>chapters/04_intersection</code> <code>raycast_sphere</code></td><td>256x256 (PyTorch, CPU)</td><td>約 4.1 ms</td></tr><tr><td><code>chapters/11_volume_rendering</code> <code>VolumeRenderer.render</code></td><td>64x64 samples=32 (PyTorch, CPU)</td><td>約 5.3 ms</td></tr><tr><td><code>chapters/14_gaussian_splatting</code> <code>render</code></td><td>64x64 N=200 ガウシアン (PyTorch, CPU)</td><td>約 18.6 ms</td></tr><tr><td><code>chapters/10_acceleration/pytorch/benchmark.py</code> 線形探索</td><td>5,000 点に対する 1 クエリ平均</td><td>約 0.08 ms</td></tr><tr><td><code>chapters/10_acceleration/pytorch/benchmark.py</code> k-d tree</td><td>同上</td><td>約 1.37 ms</td></tr><tr><td><code>chapters/10_acceleration/pytorch/benchmark.py</code> grid</td><td>同上</td><td>約 0.04 ms</td></tr></tbody></table>
+<h3 id="gpu-あり-なしの速度比較">GPU あり / なしの速度比較</h3>
+<p>章別の <code>demo.py</code> は教材用で <code>device=&quot;cuda&quot;</code> を受け付けない CPU 固定実装が 多数。GPU 対応は以下のエントリで確認推奨:</p>
+<ul><li>第 13 章 <code>chapters/13_nerf/pytorch/train.py</code> : PyTorch optimizer を GPU に</li></ul>
+<p>移すだけで数倍の速度向上.</p>
+<ul><li>第 14 章 <code>chapters/14_gaussian_splatting/pytorch/train.py</code> : FPS ログを</li></ul>
+<p><code>outputs/</code> に残す設計.</p>
+<p>簡易計測のため 256x256 以下のデモでは CPU と GPU のオーバーヘッド差が 同程度で GPU に置いても高速化しない。本リポジトリでは <strong>解像度 512 以上や 学習ループ系でのみ GPU 推奨</strong> とする従来の章別指針を維持する。</p>
+<h3 id="ボトルネック計測の所見">ボトルネック計測の所見</h3>
+<ul><li>第 5 章 (ラスタライザ) と第 6 章 (レイトレーサ) は <code># (F, ...)</code> 次元での</li></ul>
+<p>Python ループが支配的。ベクトル化済みの第 4 章 <code>raycast_sphere</code> と 比べると同解像度で ~10-20 倍遅い。大解像度は cProfile で面ごとのコストを 確認する運用。</p>
+<ul><li>第 10 章 BVH は教材用再帰 traverse が Python 側で動いており、Taichi 版</li></ul>
+<p>(<code>chapters/10_acceleration/taichi/bvh.py</code>) と比べて ~1.3 ms/クエリほど オーバーヘッドが残る。<code>chapters/10_acceleration/pytorch/benchmark.py</code> 参照.</p>
+<ul><li>第 11 章 volume の遅さは ray marching のサンプル数に比例。<code>samples=16</code></li></ul>
+<p>なら 16x16 で数 ms、<code>samples=64</code> では 64x64 で 200 ms を超えやすい。</p>
+<p>詳細の既知課題は <code>docs/known_issues.md</code> を参照.</p>
+        
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="./assets/js/nav.js"></script>
+    <script type="module" src="./assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

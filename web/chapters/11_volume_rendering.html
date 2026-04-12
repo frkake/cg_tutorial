@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第11章 ボリュームレンダリング — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="11_volume_rendering">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#111-光が媒体を進むとき何が起きるか">11.1 光が媒体を進むとき何が起きるか</a></li><li class="lv3"><a href="#不均一媒体での一般化">不均一媒体での一般化</a></li><li class="lv2"><a href="#112-体積レンダリング方程式">11.2 体積レンダリング方程式</a></li><li class="lv2"><a href="#113-離散化-ray-marching">11.3 離散化 — ray marching</a></li><li class="lv3"><a href="#実装のコツ-exclusive-cumsum">実装のコツ: exclusive cumsum</a></li><li class="lv2"><a href="#114-サンプリング戦略">11.4 サンプリング戦略</a></li><li class="lv3"><a href="#等間隔サンプル">等間隔サンプル</a></li><li class="lv3"><a href="#ストラティファイド-サンプル">ストラティファイド サンプル</a></li><li class="lv3"><a href="#重要度階層サンプル">重要度(階層)サンプル</a></li><li class="lv2"><a href="#115-nerf-への接続">11.5 NeRF への接続</a></li><li class="lv2"><a href="#116-実装への対応">11.6 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#117-つまずきポイント">11.7 つまずきポイント</a></li><li class="lv2"><a href="#118-演習">11.8 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#体積レンダリングの方式">体積レンダリングの方式</a></li><li class="lv3"><a href="#サンプル数-num_steps-n_pts_per_ray">サンプル数 (num_steps / n_pts_per_ray)</a></li><li class="lv3"><a href="#t_near-t_far-レイのクリップ距離">t_near / t_far (レイのクリップ距離)</a></li><li class="lv3"><a href="#密度のスケーリング">密度のスケーリング</a></li><li class="lv3"><a href="#ボクセル解像度-pytorch3d">ボクセル解像度 (PyTorch3D)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">表現</a><span>/</span>第11章 ボリュームレンダリング</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第11章-ボリュームレンダリング">第11章 ボリュームレンダリング</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>表面ではなく<strong>体積</strong>を持つ物体 (雲・煙・霧) を積分でレンダリングする。</p>
+<h2 id="考え方">考え方</h2>
+<ul><li><strong>Beer-Lambert 則</strong>: <code>T(t) = exp(-∫ σ(s) ds)</code> 透過率は光路上の吸収量の指数</li><li><strong>離散体積積分</strong>: サンプル点 i について <code>Σ T_i α_i c_i</code>, <code>α_i = 1 - exp(-σ_i δ_i)</code></li><li><strong>Ray marching</strong>: レイに沿って等間隔 (または importance) サンプル</li></ul>
+<h2 id="数式">数式</h2>
+<pre><code>L = ∫₀^∞ T(t) σ(t) c(t) dt  +  T(∞) c_bg
+T(t) = exp(-∫₀^t σ(s) ds)</code></pre>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>関数</th></tr></thead><tbody><tr><td>透過率</td><td><code>volume.transmittance</code></td></tr><tr><td>離散体積積分</td><td><code>volume.volume_integral</code></td></tr><tr><td>Ray marching 本体</td><td><code>ray_marching.render</code></td></tr><tr><td>統合レンダラ (PyTorch)</td><td><code>volume_renderer.VolumeRenderer</code></td></tr><tr><td>統合レンダラ (Taichi)</td><td><code>taichi/volume_renderer.VolumeRenderer</code></td></tr><tr><td>統合レンダラ (PyTorch3D)</td><td><code>pytorch3d/volume_renderer.render_blob</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/11_volume_rendering/</code></p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>exclusive cumsum</strong>: <code>T_i</code> は i より手前までの合計、自分を含めない</li><li><strong>δ (サンプル間距離)</strong> を忘れない。等間隔なら <code>(t_far-t_near)/N</code></li><li><strong>エネルギー保存</strong>: <code>α</code> は [0,1]、累積 α は 1 を超えない</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>demo.py</code> → <code>outputs/volume.png</code> / <code>outputs/volume_render.png</code> / <code>outputs/density_field.png</code> を生成</li><li><code>volume.png</code>: <code>ray_marching.render</code> による最初期のプロシージャル雲</li><li><code>volume_render.png</code>: <code>VolumeRenderer</code> 統合版のブロブ結果</li><li><code>density_field.png</code>: 密度場 $\sigma(x,y,0)$ の 2D スライス可視化</li><li><code>test_transmittance_decays</code> で <code>exp(-t)</code> の理論値と一致</li><li>均一密度シーンで透過率の解析解 <code>exp(-σL)</code> が再現できる</li><li><code>notebooks/02_ray_marching.py</code> で $N$ を変えたときのバンディング収束を観察</li></ul>
+<h2 id="ノートブック">ノートブック</h2>
+<ul><li><code>notebooks/01_volume_basics.py</code> — 透過率の離散/解析比較</li><li><code>notebooks/02_ray_marching.py</code> — <code>VolumeRenderer</code> + 密度場スライス + サンプル数スイープ</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/11_volume_rendering/density_field.png" alt="density_field" loading="lazy" /><figcaption>density_field.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/11_volume_rendering/volume.png" alt="volume" loading="lazy" /><figcaption>volume.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/11_volume_rendering/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → ray_marching.py → volume_renderer.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: ボリュームレンダリング</figcaption><p class="cg-viz-desc">レイマーチングのサンプル点と、密度 σ(t) / 透過率 T(t) グラフを同期表示. サンプル数・密度パラメータで離散近似の精度変化を体感.</p><div class="cg-viz" data-viz="volume" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="volume fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第11章-ボリュームレンダリング-雲と煙を積分で描く">第11章 ボリュームレンダリング — 雲と煙を積分で描く</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>Beer-Lambert 則を直感と式の両面で理解する。</li><li>離散体積積分の漸化式($T_i$, $\alpha_i$, 累積)を自分の手で追える。</li><li>Ray marching のサンプリング戦略と、NeRF・3DGS への接続点を説明できる。</li></ul></blockquote>
+<p>前章まで扱ったレンダリングは、すべて<strong>表面</strong>が対象でした。光は表面に「ぶつかって」跳ね返ったり散乱したりする。しかし雲・煙・霧・髪・皮膚のような<strong>体積</strong>を持つ媒体では、光は空間の中を進みながら少しずつ吸収・散乱されます。これを正しく描くには、まったく別の数学が必要です。</p>
+<p>そして重要なことに、この体積レンダリングの定式化は、NeRF・Gaussian Splatting といった現代の学習ベース手法の<strong>中核</strong>でもあります。本章はその基礎を据える章です。</p>
+<hr />
+<h2 id="111-光が媒体を進むとき何が起きるか">11.1 光が媒体を進むとき何が起きるか</h2>
+<p>密度 $\sigma$(吸収係数、単位は長さの逆数)の均一媒体を、光が距離 $L$ だけ進んだとき、残る光の割合は:</p>
+<p>$$T(L) = e^{-\sigma L}$$</p>
+<p>これが <strong>Beer-Lambert 則</strong>(ビア-ランベルト則)です。指数関数で減衰する理由は、小さな距離 $\Delta L$ ごとに一定の割合が吸収されるからで、微分方程式</p>
+<p>$$\frac{dT}{dL} = -\sigma T$$</p>
+<p>の解として自然に導かれます。</p>
+<h3 id="不均一媒体での一般化">不均一媒体での一般化</h3>
+<p>実際の雲は濃淡があります。密度が位置の関数 $\sigma(\mathbf{x})$ になると、ある距離 $t$ までの<strong>透過率</strong> $T(t)$ は:</p>
+<p>$$T(t) = \exp\left(-\int_0^t \sigma(\mathbf{r}(s))\,ds\right)$$</p>
+<p>レイに沿って密度を積分し、その負の指数を取る、というだけです。積分の中は「光路上で出会った吸収の合計」を表しています。</p>
+<hr />
+<h2 id="112-体積レンダリング方程式">11.2 体積レンダリング方程式</h2>
+<p>雲を背景込みで見たときの放射輝度は:</p>
+<p>$$L = \int_0^\infty T(t)\,\sigma(\mathbf{r}(t))\,c(\mathbf{r}(t))\,dt + T(\infty)\,c_\text{bg}$$</p>
+<p>各項の解釈:</p>
+<ul><li>$\sigma(\mathbf{r}(t)) c(\mathbf{r}(t))\,dt$: 位置 $\mathbf{r}(t)$ で媒体が放出する光($c$ は色、$\sigma$ は密度)</li><li>$T(t)$: その光が目まで戻ってくる間の透過率</li><li>$T(\infty) c_\text{bg}$: レイを突き抜けた先の背景色(透過率で減衰)</li></ul>
+<p>第 7 章のレンダリング方程式と同じく、これも解析的には解けないので離散化とモンテカルロ(または等間隔サンプル)で近似します。</p>
+<hr />
+<h2 id="113-離散化-ray-marching">11.3 離散化 — ray marching</h2>
+<p>レイに沿って $N$ 個のサンプル点 $t_1 < t_2 < \dots < t_N$ を取り、各区間の長さを $\delta_i = t_{i+1} - t_i$ とします。各サンプルでの密度を $\sigma_i$、色を $c_i$ とおくと、離散化された式はこうなります:</p>
+<p>$$L \approx \sum_{i=1}^N T_i \alpha_i c_i + T_{N+1} c_\text{bg}$$</p>
+<p>ここで:</p>
+<ul><li><strong>区間の不透明度</strong> $\alpha_i = 1 - e^{-\sigma_i \delta_i}$ — 区間を通過するときに吸収される割合</li><li><strong>累積透過率</strong> $T_i = \prod_{j=1}^{i-1}(1 - \alpha_j) = \exp\left(-\sum_{j < i} \sigma_j \delta_j\right)$ — 区間 $i$ までに残る光の割合(区間 $i$ 自身は含まない)</li></ul>
+<p>$T$ は区間 $i$ <strong>の手前まで</strong> の累積で、自分自身の減衰を含めません。これを間違えると二重カウントになります。</p>
+<h3 id="実装のコツ-exclusive-cumsum">実装のコツ: exclusive cumsum</h3>
+<p>PyTorch なら <code>torch.cumsum</code> を使います。区間 $i$ の手前まで積むには <code>exclusive</code> な cumsum が必要ですが、標準 API は inclusive なので 1 つずらします:</p>
+<pre><code class="lang-python">alpha = 1 - torch.exp(-sigma * delta)       # (..., N)
+# exclusive cumsum
+weights_excl = torch.cat([torch.zeros_like(alpha[..., :1]),
+                          torch.cumsum(sigma * delta, dim=-1)[..., :-1]], dim=-1)
+T = torch.exp(-weights_excl)
+L = (T * alpha * c).sum(dim=-1)</code></pre>
+<p>$T$ が 1 から始まって徐々に減っていく列になっていれば正しく書けています。</p>
+<hr />
+<h2 id="114-サンプリング戦略">11.4 サンプリング戦略</h2>
+<p>レイに沿って $N$ 個のサンプルをどこに取るかで精度が変わります。</p>
+<h3 id="等間隔サンプル">等間隔サンプル</h3>
+<p>最も単純:</p>
+<p>$$t_i = t_\text{near} + \frac{i - 0.5}{N}(t_\text{far} - t_\text{near})$$</p>
+<p>実装が楽で、均一な媒体には十分です。ただし密度が偏っている領域(表面のような部分)では、サンプル点が疎で細部を取り逃します。</p>
+<h3 id="ストラティファイド-サンプル">ストラティファイド サンプル</h3>
+<p>区間を等分し、各小区間の<strong>中から</strong>一様乱数で 1 点ずつ取る。エイリアシングノイズを抑える効果があります。NeRF の標準サンプラーでもあります。</p>
+<h3 id="重要度階層サンプル">重要度(階層)サンプル</h3>
+<p><strong>第 1 パス</strong>で粗くサンプルし、密度 $\sigma$ の高かった領域に<strong>第 2 パス</strong>でサンプルを集中させる。NeRF の "coarse + fine" 構造はこれです。</p>
+<pre><code class="lang-mermaid">flowchart LR
+    R[ray] --&gt; S1[coarse 64 点&lt;br/&gt;等間隔]
+    S1 --&gt; W[密度に応じた重み]
+    W --&gt; S2[fine 128 点&lt;br/&gt;重要度]
+    S2 --&gt; Int[積分]</code></pre>
+<hr />
+<h2 id="115-nerf-への接続">11.5 NeRF への接続</h2>
+<p>NeRF (Neural Radiance Fields) は、$\sigma(\mathbf{x})$ と $c(\mathbf{x}, \omega)$ を<strong>ニューラルネットワーク</strong>で表現し、上で説明した離散体積積分を<strong>微分可能</strong>な形で実装します。画像の画素値と学習パラメータの間に積分がかかるだけで、式は本章のものと全く同じです。</p>
+<p>つまり本章の離散体積積分を押さえれば、NeRF の「どこにどう学習が入るか」が見えるようになります:</p>
+<ul><li>$(\sigma_i, c_i)$ を MLP の出力として得る</li><li>積分を $T_i \alpha_i c_i$ で計算し、画素色を出す</li><li>画素色の L2 誤差を画像と比べ、逆伝播で MLP を更新する</li></ul>
+<p>3D Gaussian Splatting も、形こそ違えど「アルファ合成」という同じ原理の上に建っています。</p>
+<hr />
+<h2 id="116-実装への対応">11.6 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>透過率</td><td><code>chapters/11_volume_rendering/pytorch/volume.py</code></td><td><code>transmittance</code></td></tr><tr><td>離散体積積分</td><td>同上</td><td><code>volume_integral</code></td></tr><tr><td>Ray marching 本体</td><td><code>ray_marching.py</code></td><td><code>render</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/11_volume_rendering/pytorch/demo.py</code></pre>
+<p><code>outputs/volume.png</code> にプロシージャルな雲が描かれます。また <code>test_transmittance_decays</code> で、均一媒体の透過率が解析解 $e^{-\sigma L}$ と一致することを検証しています。</p>
+<hr />
+<h2 id="117-つまずきポイント">11.7 つまずきポイント</h2>
+<ol><li><strong>exclusive cumsum</strong>: 区間 $i$ の透過率は「自分を含めない」累積。inclusive で書くと二重カウントになり、画像が暗くなる。</li><li><strong>$\delta_i$ を忘れる</strong>: $\alpha = 1 - \exp(-\sigma\delta)$ の $\delta$ は区間長。等間隔なら $(t_\text{far} - t_\text{near})/N$。</li><li><strong>エネルギー保存</strong>: $\alpha \in [0, 1]$、累積の $\sum T_i\alpha_i \le 1$ が成り立つ。これを超えるときは式のどこかが間違っている。</li><li><strong>遠クリップの扱い</strong>: $t_\text{far}$ までサンプルしきった後の残留透過率 $T_{N+1}$ を背景色に掛けて加える(でないとレイが届かなかった場所が黒くなる)。</li><li><strong>勾配爆発</strong>: 微分可能レンダリング(NeRF)では $\exp$ の中に大きな値が入ると勾配が消えたり爆発したりする。ソフトクランプが必要。</li></ol>
+<hr />
+<h2 id="118-演習">11.8 演習</h2>
+<ol><li><strong>解析解との一致</strong>: 均一媒体($\sigma$ 一定)で、離散積分の結果が $1 - e^{-\sigma L}$ に収束することを $N$ を増やして確認する。</li><li><strong>密度と色の分離</strong>: 同じ $\sigma$ でも $c$ を変えたとき、積分結果の色がどう変わるかを可視化する。</li><li><strong>サンプル数の影響</strong>: $N = 16, 64, 256$ で雲のレンダリングを比べ、$N$ が小さいと縞模様(バンド)が出ることを観察する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>ここまでで CG の古典レンダリング(表面 + 体積)が一通り揃いました。本教材はこの先、<strong>微分可能レンダリング</strong>(第 12 章)、<strong>NeRF</strong>(第 13 章)、<strong>3D Gaussian Splatting</strong>(第 14 章)へと進みます。本章の体積積分の式は、そのどこにも形を変えて現れます。</p>
+<p>本章までの理解があれば、その先の学習ベース手法を読んだときに「あ、これは第 11 章の離散体積積分を MLP で置き換えただけだ」と見抜けるはずです。それが古典を学ぶ価値です。</p>
+<p>→ 第 12 章 微分可能レンダリング(本教材では独立章として執筆予定)</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第11章-ボリュームレンダリング-実装ガイド">第11章 ボリュームレンダリング — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>ボリュームレンダリングはレイに沿って密度場を積分し、半透明な媒質 (煙・雲・霧) を描画する手法です。Beer-Lambert 法則に基づく透過率 (transmittance) と、離散サンプルの重み付き合成が核心です。この章の体積積分の枠組みは第 13 章 (NeRF) と第 14 章 (3DGS) の基盤になります。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は <code>transmittance</code> と <code>volume_integral</code> を独立関数として実装しており、体積レンダリング方程式の各項がコードに対応しています。密度場はプロシージャル関数 (正弦波の組み合わせ) で定義されています。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>volume.py</code></strong> — <code>transmittance</code>, <code>volume_integral</code>, <code>sample_ray</code>: 体積レンダリングの核心</li><li><strong><code>ray_marching.py</code></strong> — <code>density_fn</code> (プロシージャル密度), <code>render</code> (統合レンダラ)</li><li><strong><code>volume_renderer.py</code></strong> — <code>VolumeRenderer</code> クラス: ブロブ密度 + 色 + レンダリング + 密度スライス可視化</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>透過率の計算</strong> (<code>volume.py</code>):</p>
+<pre><code class="lang-python">def transmittance(sigma, delta):
+    tau = sigma * delta                              # 光学的厚さ
+    cum = torch.cumsum(tau, dim=-1)
+    cum = torch.cat([zeros_like(cum[..., :1]), cum[..., :-1]], dim=-1)  # exclusive
+    return torch.exp(-cum)</code></pre>
+<p><strong>exclusive cumsum</strong> が重要です。<code>T[i]</code> はサンプル <code>i</code> の<strong>手前まで</strong>の累積減衰で、サンプル <code>i</code> 自身の寄与は含みません。inclusive にすると二重カウントになり、色が暗くなります。</p>
+<p><strong>体積積分</strong> (<code>volume.py</code>):</p>
+<pre><code class="lang-python">def volume_integral(sigma, color, delta):
+    alpha = 1 - torch.exp(-sigma * delta)   # 区間 i の不透明度
+    T = transmittance(sigma, delta)          # 累積透過率
+    weights = T * alpha                      # 寄与重み
+    rgb = (weights.unsqueeze(-1) * color).sum(dim=-2)</code></pre>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は 1 画素 = 1 スレッドのカーネルで、レイに沿ったサンプリングと体積合成をインラインで実行します。サンプル数は固定 (32-64 ステップ) です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>ray_marching.py</code></strong> — <code>render_kernel</code>: <code>for y, x in ti.ndrange(H, W)</code> で全画素並列。内側にサンプリングループ。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def render_kernel(out, ...):
+    for y, x in ti.ndrange(H, W):
+        T = 1.0                                # 透過率をスカラーで管理
+        for step in range(num_steps):
+            alpha = 1.0 - ti.exp(-sigma * dt)
+            out[y, x, c] += T * alpha * color  # 前から後ろへ順に合成
+            T *= (1.0 - alpha)</code></pre>
+<p>PyTorch 版の <code>cumsum</code> + ベクトル演算が、Taichi 版ではスカラーの逐次更新 (<code>T *= (1-alpha)</code>) になっています。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>Volumes</code> データ構造にボクセル化した密度・色を格納し、<code>EmissionAbsorptionRaymarcher</code> で体積レンダリングします。ボクセルグリッドを事前に計算する方式です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>volume_renderer.py</code></strong> — <code>Volumes</code> にグリッドサイズ・密度・色を格納 → <code>VolumeRenderer</code> に渡す。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="体積レンダリングの方式">体積レンダリングの方式</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>密度場</td><td>プロシージャル関数</td><td>代数的関数 (インライン)</td><td>ボクセルグリッド</td></tr><tr><td>サンプリング</td><td><code>linspace</code> でバッチ生成</td><td>カーネル内ループ</td><td><code>NDCMultinomialRaysampler</code></td></tr><tr><td>合成</td><td><code>cumsum</code> + ベクトル演算</td><td>スカラー逐次更新</td><td>内蔵レイマーチャー</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="サンプル数-num_steps-n_pts_per_ray">サンプル数 (num_steps / n_pts_per_ray)</h3>
+<ul><li><strong>少 (16-32)</strong>: バンディング (縞模様) が見える。高速</li><li><strong>中 (64-128)</strong>: 多くのシーンで十分滑らか</li><li><strong>多 (256)</strong>: 高品質だが遅い</li><li><strong>バンディングの原因</strong>: サンプル間隔 <code>dt</code> が大きいと密度の急変を捉え損ねる</li></ul>
+<pre><code class="lang-python">points = sample_ray(origin, direction, t_near=1.0, t_far=6.0, n=128)</code></pre>
+<h3 id="t_near-t_far-レイのクリップ距離">t_near / t_far (レイのクリップ距離)</h3>
+<ul><li><strong>t_near</strong>: ボリュームの手前の境界。近すぎるとカメラの前が白くなる</li><li><strong>t_far</strong>: 奥の境界。遠すぎると無駄なサンプルが増える</li><li><strong>推奨</strong>: ボリュームの境界球に合わせて設定</li></ul>
+<h3 id="密度のスケーリング">密度のスケーリング</h3>
+<ul><li><strong>低密度</strong>: 煙のように透ける。<code>sigma * 0.5</code> でスケールダウン</li><li><strong>高密度</strong>: 不透明に近づく。<code>sigma * 3.0</code> でスケールアップ</li><li><strong>色の強度</strong>: 発光量を上げると煙が明るくなる</li></ul>
+<h3 id="ボクセル解像度-pytorch3d">ボクセル解像度 (PyTorch3D)</h3>
+<ul><li><strong>32³</strong>: 粗い。ボクセルの角張りが目立つ</li><li><strong>64³</strong>: 標準。多くの用途に十分</li><li><strong>128³</strong>: 精細だがメモリ 8 倍</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>サンプル数を 64 以上に</strong> — バンディング除去に最も効果的</li><li><strong>密度を適度に</strong> — 高すぎると不透明な塊、低すぎると何も見えない</li><li><strong>背景色と対比</strong> — 暗い背景で明るいボリュームが映える</li><li><strong>ジッター (perturb) を加える</strong> — 均等サンプリングの縞模様を軽減</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は透過率と体積積分の数式がコードに直訳されており、exclusive cumsum の重要性を理解できます。Taichi 版は前方から後方への逐次合成を GPU カーネルで実行し、体積レンダリングの本質的なシンプルさを示します。PyTorch3D 版はボクセル化 + 組み込みレイマーチャーで「ライブラリが積分をどう抽象化するか」を学べます。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-11_volume_rendering-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-11_volume_rendering-1"><span class="role-badge">モジュール</span><span class="tab-filename">ray_marching.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-11_volume_rendering-2"><span class="role-badge">モジュール</span><span class="tab-filename">volume_renderer.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-11_volume_rendering-3"><span class="role-badge">モジュール</span><span class="tab-filename">volume.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-11_volume_rendering-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/11_volume_rendering/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章 デモ: プロシージャル雲 + 密度場スライス + 統合レンダラ.&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from ray_marching import render  # noqa: E402
+from volume_renderer import VolumeRenderer  # noqa: E402
+
+from cg_tutorial.utils.image_io import save_image  # noqa: E402
+
+
+def main() -&gt; None:
+    outputs = _HERE.parent / &quot;outputs&quot;
+
+    img = render(128, 128, eye=torch.tensor([0.0, 0.0, 4.0]), samples=64)
+    save_image(outputs / &quot;volume.png&quot;, img.clamp(0, 1))
+
+    vr = VolumeRenderer(samples=96)
+    rendered, _ = vr.render(192, 192, eye=torch.tensor([0.0, 0.0, 4.0]))
+    save_image(outputs / &quot;volume_render.png&quot;, rendered.clamp(0, 1))
+
+    slice_ = vr.density_slice(resolution=192, axis=2, coord=0.0)
+    slice_norm = slice_ / slice_.max().clamp_min(1e-6)
+    save_image(outputs / &quot;density_field.png&quot;, slice_norm)
+
+    print(f&quot;✓ saved {outputs / &#x27;volume.png&#x27;}&quot;)
+    print(f&quot;✓ saved {outputs / &#x27;volume_render.png&#x27;}&quot;)
+    print(f&quot;✓ saved {outputs / &#x27;density_field.png&#x27;}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-11_volume_rendering-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/11_volume_rendering/pytorch/ray_marching.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章: Ray marching によるプロシージャル雲レンダリング (PyTorch 版).
+
+完全なコード: chapters/11_volume_rendering/pytorch/ray_marching.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from volume import volume_integral  # noqa: E402
+
+from cg_tutorial.loader import load_chapter_module
+
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+
+
+def density_fn(points: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;プロシージャル密度場: 球状の雲 + ノイズ.&quot;&quot;&quot;
+    dist = torch.linalg.norm(points, dim=-1)
+    base = torch.clamp(1.2 - dist, min=0.0) * 2.0
+    noise = 0.5 * torch.sin(points[..., 0] * 3.0) * torch.cos(points[..., 1] * 3.0) * torch.sin(points[..., 2] * 3.0)
+    return torch.clamp(base + noise, min=0.0)
+
+
+def render(
+    width: int,
+    height: int,
+    eye: torch.Tensor,
+    samples: int = 64,
+    t_near: float = 1.0,
+    t_far: float = 6.0,
+) -&gt; torch.Tensor:
+    origins, dirs = raycast_mod.generate_rays(
+        width, height, math.radians(45), eye, torch.zeros(3), torch.tensor([0.0, 1.0, 0.0])
+    )
+    ts = torch.linspace(t_near, t_far, samples)  # (N,)
+    delta = torch.full((samples,), (t_far - t_near) / samples)  # (N,)
+    # (H, W, N, 3)
+    sample_points = origins.unsqueeze(-2) + ts[None, None, :, None] * dirs.unsqueeze(-2)
+    sigma = density_fn(sample_points)  # (H, W, N)
+    # 赤紫っぽい色
+    color_per_sample = torch.stack(
+        [
+            torch.ones_like(sigma) * 0.8,
+            torch.ones_like(sigma) * 0.3 + 0.2 * torch.sin(sample_points[..., 1] * 2.0),
+            torch.ones_like(sigma) * 0.6,
+        ],
+        dim=-1,
+    )  # (H, W, N, 3)
+    composite, _ = volume_integral(sigma, color_per_sample, delta.expand_as(sigma))
+    return composite</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/11_volume_rendering/taichi/ray_marching.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章: Ray marching (Taichi 版).
+
+プロシージャル密度場の体積積分を Taichi カーネルで並列化する.
+1 スレッド 1 画素. サンプル本数 N は静的に決める.
+
+完全なコード: chapters/11_volume_rendering/taichi/ray_marching.py
+&quot;&quot;&quot;
+import math
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.func
+def density(x: ti.f32, y: ti.f32, z: ti.f32) -&gt; ti.f32:
+    r = ti.sqrt(x * x + y * y + z * z)
+    base = ti.max(1.2 - r, 0.0) * 2.0
+    noise = 0.5 * ti.sin(x * 3.0) * ti.cos(y * 3.0) * ti.sin(z * 3.0)
+    return ti.max(base + noise, 0.0)
+
+
+@ti.kernel
+def render_volume_kernel(
+    out: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (H, W, 3)
+    t_near: ti.f32,
+    t_far: ti.f32,
+    n_samples: ti.i32,
+):
+    H = out.shape[0]
+    W = out.shape[1]
+    aspect = ti.f32(W) / ti.f32(H)
+    fov = math.pi / 4.0
+    f = ti.tan(fov * 0.5)
+    ex, ey, ez = 0.0, 0.0, 4.0
+    for y, x in ti.ndrange(H, W):
+        u = (2.0 * (ti.f32(x) + 0.5) / ti.f32(W) - 1.0) * f * aspect
+        v = (1.0 - 2.0 * (ti.f32(y) + 0.5) / ti.f32(H)) * f
+        dx = u
+        dy = v
+        dz = -1.0
+        dlen = ti.sqrt(dx * dx + dy * dy + dz * dz)
+        dx /= dlen
+        dy /= dlen
+        dz /= dlen
+        dt = (t_far - t_near) / ti.f32(n_samples)
+        T = 1.0
+        cr = 0.0
+        cg = 0.0
+        cb = 0.0
+        for i in range(n_samples):
+            t = t_near + (ti.f32(i) + 0.5) * dt
+            px = ex + dx * t
+            py = ey + dy * t
+            pz = ez + dz * t
+            sigma = density(px, py, pz)
+            alpha = 1.0 - ti.exp(-sigma * dt)
+            w = T * alpha
+            cr += w * 0.8
+            cg += w * (0.3 + 0.2 * ti.sin(py * 2.0))
+            cb += w * 0.6
+            T *= 1.0 - alpha
+        out[y, x, 0] = cr
+        out[y, x, 1] = cg
+        out[y, x, 2] = cb
+
+
+def render_volume(width: int, height: int, samples: int = 32) -&gt; np.ndarray:
+    out = np.zeros((height, width, 3), dtype=np.float32)
+    render_volume_kernel(out, 1.0, 6.0, int(samples))
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-11_volume_rendering-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/11_volume_rendering/pytorch/volume_renderer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章: ボリュームレンダラ統合 (PyTorch 版).
+
+`volume.py` の離散体積積分と `ray_marching.py` のサンプル生成を組み合わせ、
+任意の密度・カラー関数を与えると画像を返す最小のレンダラ.
+完全なコード: chapters/11_volume_rendering/pytorch/volume_renderer.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+from typing import Callable
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from volume import volume_integral  # noqa: E402
+
+from cg_tutorial.loader import load_chapter_module
+
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+
+DensityColorFn = Callable[[torch.Tensor], tuple[torch.Tensor, torch.Tensor]]
+
+
+def blob_density_color(points: torch.Tensor) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;球状の煙を模すブロブ密度と高さでグラデーションするカラー.
+
+    Args:
+        points: (..., 3) サンプル点
+    Returns:
+        sigma (...,), color (..., 3)
+    &quot;&quot;&quot;
+    dist = torch.linalg.norm(points, dim=-1)
+    sigma = torch.clamp(1.5 - dist * 1.2, min=0.0) * 3.0
+    up = (points[..., 1] + 1.0) * 0.5
+    color = torch.stack(
+        [0.8 + 0.2 * up, 0.5 + 0.3 * up, 0.3 + 0.6 * up],
+        dim=-1,
+    )
+    return sigma, color
+
+
+class VolumeRenderer:
+    &quot;&quot;&quot;密度・カラー関数からボリューム画像を生成するレンダラ.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        density_color_fn: DensityColorFn = blob_density_color,
+        t_near: float = 1.0,
+        t_far: float = 6.0,
+        samples: int = 64,
+        fov_deg: float = 45.0,
+    ) -&gt; None:
+        self.density_color_fn = density_color_fn
+        self.t_near = t_near
+        self.t_far = t_far
+        self.samples = samples
+        self.fov_deg = fov_deg
+
+    def render(
+        self,
+        width: int,
+        height: int,
+        eye: torch.Tensor,
+    ) -&gt; tuple[torch.Tensor, torch.Tensor]:
+        &quot;&quot;&quot;画像 (H, W, 3) と累積アルファ (H, W) を返す.&quot;&quot;&quot;
+        origins, dirs = raycast_mod.generate_rays(
+            width,
+            height,
+            math.radians(self.fov_deg),
+            eye,
+            torch.zeros(3),
+            torch.tensor([0.0, 1.0, 0.0]),
+        )
+        ts = torch.linspace(self.t_near, self.t_far, self.samples)  # (N,)
+        dt = (self.t_far - self.t_near) / self.samples
+        delta = torch.full((self.samples,), dt)  # (N,)
+        # (H, W, N, 3)
+        pts = origins.unsqueeze(-2) + ts[None, None, :, None] * dirs.unsqueeze(-2)
+        sigma, color = self.density_color_fn(pts)  # (H, W, N), (H, W, N, 3)
+        image, acc = volume_integral(sigma, color, delta.expand_as(sigma))
+        return image, acc
+
+    def density_slice(
+        self,
+        resolution: int = 128,
+        axis: int = 2,
+        coord: float = 0.0,
+        bounds: tuple[float, float] = (-1.5, 1.5),
+    ) -&gt; torch.Tensor:
+        &quot;&quot;&quot;密度場の 2D スライスを可視化用に返す (H, W).&quot;&quot;&quot;
+        lo, hi = bounds
+        xs = torch.linspace(lo, hi, resolution)
+        ys = torch.linspace(lo, hi, resolution)
+        gy, gx = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+        if axis == 2:
+            pts = torch.stack([gx, gy, torch.full_like(gx, coord)], dim=-1)
+        elif axis == 1:
+            pts = torch.stack([gx, torch.full_like(gx, coord), gy], dim=-1)
+        else:
+            pts = torch.stack([torch.full_like(gx, coord), gx, gy], dim=-1)
+        sigma, _ = self.density_color_fn(pts)
+        return sigma</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/11_volume_rendering/taichi/volume_renderer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章: ボリュームレンダラ (Taichi 版).
+
+`ray_marching.py` のカーネルを一段抽象化し、密度係数や色係数を外部から
+差し替えられるレンダラを提供する. 密度場の 2D スライスを返すユーティリティ
+も用意する.
+
+完全なコード: chapters/11_volume_rendering/taichi/volume_renderer.py
+&quot;&quot;&quot;
+import math
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.func
+def _blob_sigma(x: ti.f32, y: ti.f32, z: ti.f32) -&gt; ti.f32:
+    r = ti.sqrt(x * x + y * y + z * z)
+    return ti.max(1.5 - r * 1.2, 0.0) * 3.0
+
+
+@ti.kernel
+def _render_kernel(
+    out: ti.types.ndarray(dtype=ti.f32, ndim=3),   # (H, W, 3)
+    alpha_out: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (H, W)
+    eye_x: ti.f32,
+    eye_y: ti.f32,
+    eye_z: ti.f32,
+    t_near: ti.f32,
+    t_far: ti.f32,
+    n_samples: ti.i32,
+    fov: ti.f32,
+):
+    H = out.shape[0]
+    W = out.shape[1]
+    aspect = ti.f32(W) / ti.f32(H)
+    f = ti.tan(fov * 0.5)
+    for y, x in ti.ndrange(H, W):
+        u = (2.0 * (ti.f32(x) + 0.5) / ti.f32(W) - 1.0) * f * aspect
+        v = (1.0 - 2.0 * (ti.f32(y) + 0.5) / ti.f32(H)) * f
+        dx = u
+        dy = v
+        dz = -1.0
+        dlen = ti.sqrt(dx * dx + dy * dy + dz * dz)
+        dx /= dlen
+        dy /= dlen
+        dz /= dlen
+        dt = (t_far - t_near) / ti.f32(n_samples)
+        T = 1.0
+        cr = 0.0
+        cg = 0.0
+        cb = 0.0
+        acc = 0.0
+        for i in range(n_samples):
+            t = t_near + (ti.f32(i) + 0.5) * dt
+            px = eye_x + dx * t
+            py = eye_y + dy * t
+            pz = eye_z + dz * t
+            sigma = _blob_sigma(px, py, pz)
+            alpha = 1.0 - ti.exp(-sigma * dt)
+            w = T * alpha
+            up = (py + 1.0) * 0.5
+            cr += w * (0.8 + 0.2 * up)
+            cg += w * (0.5 + 0.3 * up)
+            cb += w * (0.3 + 0.6 * up)
+            acc += w
+            T *= 1.0 - alpha
+        out[y, x, 0] = cr
+        out[y, x, 1] = cg
+        out[y, x, 2] = cb
+        alpha_out[y, x] = acc
+
+
+@ti.kernel
+def _density_slice_kernel(
+    out: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (R, R)
+    lo: ti.f32,
+    hi: ti.f32,
+    z_coord: ti.f32,
+):
+    R = out.shape[0]
+    for j, i in ti.ndrange(R, R):
+        x = lo + (hi - lo) * (ti.f32(i) + 0.5) / ti.f32(R)
+        y = lo + (hi - lo) * (ti.f32(R - 1 - j) + 0.5) / ti.f32(R)
+        out[j, i] = _blob_sigma(x, y, z_coord)
+
+
+class VolumeRenderer:
+    &quot;&quot;&quot;Taichi カーネルを薄くラップするレンダラ.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        t_near: float = 1.0,
+        t_far: float = 6.0,
+        samples: int = 64,
+        fov_deg: float = 45.0,
+    ):
+        self.t_near = t_near
+        self.t_far = t_far
+        self.samples = samples
+        self.fov = math.radians(fov_deg)
+
+    def render(self, width: int, height: int, eye):
+        &quot;&quot;&quot;(H, W, 3) の RGB と (H, W) の累積アルファを numpy で返す.&quot;&quot;&quot;
+        img = np.zeros((height, width, 3), dtype=np.float32)
+        acc = np.zeros((height, width), dtype=np.float32)
+        ex, ey, ez = float(eye[0]), float(eye[1]), float(eye[2])
+        _render_kernel(
+            img, acc, ex, ey, ez, self.t_near, self.t_far, int(self.samples), self.fov
+        )
+        return img, acc
+
+    def density_slice(self, resolution: int = 128, z_coord: float = 0.0) -&gt; np.ndarray:
+        out = np.zeros((resolution, resolution), dtype=np.float32)
+        _density_slice_kernel(out, -1.5, 1.5, float(z_coord))
+        return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/11_volume_rendering/pytorch3d/volume_renderer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章: ボリュームレンダラ (PyTorch3D 版).
+
+PyTorch3D には `pytorch3d.renderer.VolumeRenderer` があり、離散ボクセル
+グリッドに対する emission-absorption モデルのレンダリングを提供する.
+本ファイルでは球形ブロブの密度・カラーを `Volumes` としてボクセル化し、
+レンダラに投げる最小例を示す.
+完全なコード: chapters/11_volume_rendering/pytorch3d/volume_renderer.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+try:
+    from pytorch3d.renderer import (
+        EmissionAbsorptionRaymarcher,
+        FoVPerspectiveCameras,
+        NDCMultinomialRaysampler,
+        VolumeRenderer,
+        look_at_view_transform,
+    )
+    from pytorch3d.structures import Volumes
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def build_blob_volume(grid_size: int = 64, device: torch.device | None = None) -&gt; &quot;Volumes&quot;:
+    &quot;&quot;&quot;球形ブロブの密度・色を (1, C, D, H, W) ボクセルグリッドに焼き込む.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    if device is None:
+        device = torch.device(&quot;cpu&quot;)
+    axis = torch.linspace(-1.5, 1.5, grid_size, device=device)
+    z, y, x = torch.meshgrid(axis, axis, axis, indexing=&quot;ij&quot;)
+    r = torch.sqrt(x * x + y * y + z * z)
+    sigma = torch.clamp(1.5 - r * 1.2, min=0.0) * 3.0  # (D, H, W)
+    up = (y + 1.0) * 0.5
+    color = torch.stack(
+        [0.8 + 0.2 * up, 0.5 + 0.3 * up, 0.3 + 0.6 * up],
+        dim=0,
+    )  # (3, D, H, W)
+    densities = sigma.unsqueeze(0).unsqueeze(0)  # (1, 1, D, H, W)
+    features = color.unsqueeze(0)  # (1, 3, D, H, W)
+    voxel_size = 3.0 / grid_size
+    return Volumes(densities=densities, features=features, voxel_size=voxel_size)
+
+
+def render_blob(
+    image_size: int = 128,
+    grid_size: int = 64,
+    eye: tuple[float, float, float] = (0.0, 0.0, 4.0),
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;PyTorch3D VolumeRenderer を使ってブロブをレンダリング. (H, W, 4) を返す.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    device = torch.device(&quot;cpu&quot;)
+    volumes = build_blob_volume(grid_size=grid_size, device=device)
+
+    R, T = look_at_view_transform(
+        eye=torch.tensor([eye], device=device),
+        at=torch.tensor([[0.0, 0.0, 0.0]], device=device),
+    )
+    cameras = FoVPerspectiveCameras(R=R, T=T, fov=45.0, degrees=True, device=device)
+
+    raysampler = NDCMultinomialRaysampler(
+        image_width=image_size,
+        image_height=image_size,
+        n_pts_per_ray=64,
+        min_depth=1.0,
+        max_depth=6.0,
+    )
+    raymarcher = EmissionAbsorptionRaymarcher()
+    renderer = VolumeRenderer(raysampler=raysampler, raymarcher=raymarcher)
+    images, _ = renderer(cameras=cameras, volumes=volumes)
+    return images[0]  # (H, W, 4)</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-11_volume_rendering-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/11_volume_rendering/pytorch/volume.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第11章: ボリュームレンダリング (PyTorch 版).
+
+Beer-Lambert 則、離散体積積分、ray marching を最小限で実装する.
+完全なコード: chapters/11_volume_rendering/pytorch/volume.py
+
+量子化された密度 σ(t) とカラー c(t) に対する体積積分:
+    T(t) = exp(-∫₀ᵗ σ(s) ds)          # 透過率
+    C = ∫ T(t) σ(t) c(t) dt + T(∞) c_bg
+
+離散版:
+    T_i = ∏_{j&lt;i} exp(-σ_j Δ_j)
+    α_i = 1 - exp(-σ_i Δ_i)
+    C   = Σ T_i α_i c_i
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def transmittance(sigma: torch.Tensor, delta: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;累積透過率 (..., N). T_i = Π_{j&lt;i} exp(-σ_j δ_j).&quot;&quot;&quot;
+    tau = sigma * delta
+    # 前方累積 (i 番目までの合計は含めない: exclusive cumsum)
+    cum = torch.cumsum(tau, dim=-1)
+    cum = torch.cat([torch.zeros_like(cum[..., :1]), cum[..., :-1]], dim=-1)
+    return torch.exp(-cum)
+
+
+def volume_integral(
+    sigma: torch.Tensor, color: torch.Tensor, delta: torch.Tensor
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;離散体積積分.
+
+    Args:
+        sigma: (..., N) 密度
+        color: (..., N, 3) 色
+        delta: (..., N) サンプル間距離
+    Returns:
+        (composited_color (..., 3), accumulated_alpha (...,))
+    &quot;&quot;&quot;
+    T = transmittance(sigma, delta)  # (..., N)
+    alpha = 1.0 - torch.exp(-sigma * delta)
+    w = T * alpha  # (..., N)
+    composite = (w.unsqueeze(-1) * color).sum(dim=-2)
+    acc_alpha = w.sum(dim=-1)
+    return composite, acc_alpha
+
+
+def sample_ray(o: torch.Tensor, d: torch.Tensor, t_near: float, t_far: float, n: int) -&gt; torch.Tensor:
+    &quot;&quot;&quot;レイ上に等間隔サンプル点を生成. (..., n, 3).&quot;&quot;&quot;
+    ts = torch.linspace(t_near, t_far, n)
+    return o.unsqueeze(-2) + ts[..., None] * d.unsqueeze(-2), ts</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./10_acceleration.html">← 第10章 空間加速構造</a>
+<a class="next" href="./12_differentiable.html">第12章 微分可能レンダリング →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

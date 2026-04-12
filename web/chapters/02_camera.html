@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第02章 カメラモデルと投影 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="02_camera">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#21-ピンホールカメラ-最も単純なカメラモデル">2.1 ピンホールカメラ — 最も単純なカメラモデル</a></li><li class="lv2"><a href="#22-座標系の旅-4-つのステージ">2.2 座標系の旅 — 4 つのステージ</a></li><li class="lv2"><a href="#23-ビュー行列-ワールド座標をカメラ目線にする">2.3 ビュー行列 — ワールド座標をカメラ目線にする</a></li><li class="lv3"><a href="#作り方-look_at">作り方: look_at</a></li><li class="lv2"><a href="#24-射影行列-遠近感をつける">2.4 射影行列 — 遠近感をつける</a></li><li class="lv3"><a href="#透視投影の核心トリック">透視投影の核心トリック</a></li><li class="lv3"><a href="#クリップ座標と透視除算">クリップ座標と透視除算</a></li><li class="lv2"><a href="#25-画素座標への最終変換">2.5 画素座標への最終変換</a></li><li class="lv2"><a href="#26-全体の流れを-1-本の式にする">2.6 全体の流れを 1 本の式にする</a></li><li class="lv2"><a href="#27-最小の擬似コード">2.7 最小の擬似コード</a></li><li class="lv2"><a href="#28-色空間の小話-srgb-とリニア">2.8 色空間の小話 — sRGB とリニア</a></li><li class="lv2"><a href="#29-実装への対応">2.9 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#210-つまずきポイント">2.10 つまずきポイント</a></li><li class="lv2"><a href="#211-演習">2.11 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#座標系の規約">座標系の規約</a></li><li class="lv3"><a href="#射影パイプライン">射影パイプライン</a></li><li class="lv3"><a href="#画角-fov_y">画角 (fov_y)</a></li><li class="lv3"><a href="#near-far-平面">Near / Far 平面</a></li><li class="lv3"><a href="#ガンマ補正">ガンマ補正</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">画像形成</a><span>/</span>第02章 カメラモデルと投影</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第02章-カメラと画像形成">第02章 カメラと画像形成</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>3D 空間の点を、どうやって 2D 画像の画素に結びつけるか? 光線と画素の対応を数学的に定義する。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<p>ピンホールカメラモデルは、シーン内の点を焦点を通る直線で像平面に投影する。この操作は「ワールド座標 → カメラ座標 → クリップ座標 → NDC → 画素座標」という 4 段の変換で表される。</p>
+<h2 id="数式処理手順の要点">数式・処理手順の要点</h2>
+<ol><li><strong>ビュー変換</strong> <code>V</code>: カメラの <code>eye, target, up</code> から基底 (r, u, f) を作り、列にする</li><li><strong>投影変換</strong> <code>P</code>: 垂直 FOV と aspect から 4×4 行列を作る。OpenGL 規約では <code>z ∈ [-1, 1]</code></li><li><strong>透視除算</strong>: <code>(x/w, y/w, z/w)</code> で NDC に落とす</li><li><strong>画素座標変換</strong>: <code>x_px = (x_ndc + 1)/2 · W</code>, <code>y_px = (1 - (y_ndc + 1)/2) · H</code> (Y 反転)</li></ol>
+<h2 id="擬似コード">擬似コード</h2>
+<pre><code class="lang-text">M = P @ V
+for p in points:
+    clip = M @ [p.x, p.y, p.z, 1]
+    ndc = clip[:3] / clip[3]
+    pix = ndc_to_pixel(ndc.xy)</code></pre>
+<h2 id="実装への対応関係">実装への対応関係</h2>
+<table><thead><tr><th>概念</th><th>関数</th></tr></thead><tbody><tr><td>ビュー行列</td><td><code>camera.look_at</code></td></tr><tr><td>投影行列</td><td><code>camera.perspective</code> / <code>camera.ortho</code></td></tr><tr><td>NDC → 画素</td><td><code>camera.ndc_to_pixel</code></td></tr><tr><td>統合 API</td><td><code>camera.Camera.project_points</code></td></tr><tr><td>色空間</td><td><code>color.linear_to_srgb</code> / <code>color.reinhard</code></td></tr><tr><td>ワイヤーフレーム描画</td><td><code>wireframe.render_wireframe</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/02_camera/pytorch/</code></p>
+<h2 id="データ形状">データ形状</h2>
+<ul><li>カメラ基底: <code>(3,)</code> テンソル</li><li>行列: <code>(4, 4)</code></li><li>点群: <code>(N, 3)</code></li><li>画素座標: <code>(N, 2)</code></li></ul>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>Y の上下反転</strong>: 画像座標は上が 0、数学の座標は下が -1。<code>ndc_to_pixel</code> で反転。</li><li><strong>FOV の単位</strong>: 必ず<strong>ラジアン</strong>。度で渡すと見えない微小な像になる。</li><li><strong>近クリップ</strong>: <code>near</code> を 0 にしてはいけない (割り算で発散)。</li><li><strong>右手系 vs 左手系</strong>: 本リポジトリは右手系、カメラは -Z 方向を見る。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run python chapters/02_camera/pytorch/demo.py</code> で <code>outputs/wireframe.png</code> が生成される。</li><li>キューブが画面内に正しい向きで描画されていれば OK。</li><li>NDC の原点 (0,0) が画面中央 (W/2, H/2) に対応することを <code>test_ndc_to_pixel_center</code> で検証。</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/02_camera/color_ramp.png" alt="color_ramp" loading="lazy" /><figcaption>color_ramp.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/02_camera/wireframe.png" alt="wireframe" loading="lazy" /><figcaption>wireframe.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/02_camera/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → camera.py → color.py → wireframe.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 透視投影 vs 正射影</figcaption><p class="cg-viz-desc">同じ立方体を透視投影と正射影で並べて比較します. FOV スライダーで画角を変えると透視投影の変化を体感できます.</p><div class="cg-viz" data-viz="projection" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="projection fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第2章-カメラと画像形成-3d-空間と-2d-画像をつなぐ">第2章 カメラと画像形成 — 3D 空間と 2D 画像をつなぐ</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>「3D 空間のどの点が、2D 画像のどのピクセルに写るか」を数式で書き下せるようになる。</li><li>ビュー行列と射影行列の役割を区別して説明できる。</li><li>透視除算と NDC、画素座標系の Y 反転を自分の手で扱える。</li></ul></blockquote>
+<p>前章で、点を動かす道具 (ベクトルと 4×4 行列) を手に入れました。本章ではその道具を使って、<strong>カメラ</strong>という具体的な対象をモデル化します。CG でカメラを作るとは、要するに「ワールド座標の点を、画面のピクセル座標に変換する関数を作る」ということです。</p>
+<hr />
+<h2 id="21-ピンホールカメラ-最も単純なカメラモデル">2.1 ピンホールカメラ — 最も単純なカメラモデル</h2>
+<p>現実のカメラはレンズ、絞り、シャッターと複雑ですが、CG で使うモデルは<strong>ピンホールカメラ</strong>という究極に単純化したものです。空間のある 1 点 (ピンホール = 焦点) を通る直線が、像平面上の 1 点に対応する、というだけのモデルです。</p>
+<pre><code>       シーン              像平面
+                           
+    ●———————\              
+              \——●(焦点)——|
+                           |
+    ●———————/              |● 画素</code></pre>
+<p>各シーン点から焦点を通って反対側に伸びる直線の交点が、像平面上の画素になります。実装上は「像平面を焦点の前側に置く」ことで上下反転を省く表現を使うのが普通です(ピンホールの「後ろ」に置いた像は上下逆になるため)。</p>
+<p>CG でカメラを作るときに決めるべきパラメータは:</p>
+<ul><li><strong>eye</strong>: カメラ(焦点)のワールド座標</li><li><strong>target</strong>: カメラが見る先のワールド座標</li><li><strong>up</strong>: 「上方向」をどちらにするかのヒントベクトル</li><li><strong>fov</strong> (field of view): 画角(垂直方向)、ラジアン</li><li><strong>aspect</strong>: 画面のアスペクト比 (幅 / 高さ)</li><li><strong>near, far</strong>: 近クリップ面と遠クリップ面</li></ul>
+<hr />
+<h2 id="22-座標系の旅-4-つのステージ">2.2 座標系の旅 — 4 つのステージ</h2>
+<p>シーンの点を画素に変換する処理は、<strong>4 つの座標系</strong>を順に通り抜けます。これは CG の標準パイプラインで、OpenGL, DirectX, Vulkan すべてに共通の考え方です。</p>
+<pre><code class="lang-mermaid">flowchart LR
+    W[ワールド座標&lt;br/&gt;World] --&gt;|ビュー行列 V| C[カメラ座標&lt;br/&gt;View]
+    C --&gt;|射影行列 P| K[クリップ座標&lt;br/&gt;Clip]
+    K --&gt;|透視除算 /w| N[NDC&lt;br/&gt;正規化デバイス座標]
+    N --&gt;|画面マッピング| PIX[画素座標&lt;br/&gt;Pixel]</code></pre>
+<p>それぞれのステージで「何のために」「どの変換を」適用するかをはっきりさせましょう。</p>
+<table><thead><tr><th>ステージ</th><th>座標系</th><th>意味</th></tr></thead><tbody><tr><td>① ワールド</td><td>$(x, y, z, 1)$</td><td>シーン全体共通の座標</td></tr><tr><td>② カメラ (View)</td><td>カメラを原点・ $-z$ 方向が正面</td><td>「カメラから見た」座標</td></tr><tr><td>③ クリップ</td><td>同次座標 $(x, y, z, w)$</td><td>画面内か外かを判定しやすい形</td></tr><tr><td>④ NDC</td><td>$[-1, 1]^3$</td><td>画面を正方形に正規化した座標</td></tr><tr><td>⑤ 画素</td><td>$(u, v)$ 単位ピクセル</td><td>最終的な画像のインデックス</td></tr></tbody></table>
+<hr />
+<h2 id="23-ビュー行列-ワールド座標をカメラ目線にする">2.3 ビュー行列 — ワールド座標をカメラ目線にする</h2>
+<p>カメラの位置と向きを与えられたとき、「ワールドの点 $\mathbf{p}$ をカメラから見たらどこ?」という座標に変換する行列が<strong>ビュー行列</strong> $V$ です。</p>
+<h3 id="作り方-look_at">作り方: look_at</h3>
+<p>3 つの正規直交基底 $(\mathbf{r}, \mathbf{u}, \mathbf{f})$ をカメラの姿勢として作ります:</p>
+<p>$$\mathbf{f} = \widehat{\text{eye} - \text{target}} \qquad \mathbf{r} = \widehat{\text{up} \times \mathbf{f}} \qquad \mathbf{u} = \mathbf{f} \times \mathbf{r}$$</p>
+<p>$\mathbf{f}$ は「カメラの後ろ方向」(OpenGL 系の慣習でカメラは $-z$ を見るので、$+z$ 側が「後ろ」)、$\mathbf{r}$ は右方向、$\mathbf{u}$ はカメラの上方向です。</p>
+<p>ビュー行列は「カメラの姿勢行列の<strong>逆</strong>」です。カメラを動かすのではなく、<strong>世界をカメラの位置・姿勢にあわせて動かし返す</strong>ことで、カメラを原点に固定して考えられるようにします:</p>
+<p>$$V = \begin{pmatrix} r_x & r_y & r_z & -\mathbf{r}\cdot\text{eye} \\ u_x & u_y & u_z & -\mathbf{u}\cdot\text{eye} \\ f_x & f_y & f_z & -\mathbf{f}\cdot\text{eye} \\ 0 & 0 & 0 & 1 \end{pmatrix}$$</p>
+<blockquote><p><strong>直感</strong>: カメラを 2m 右に置くと、世界側は 2m 左に動いた「ように見える」。これがビュー行列の気持ちです。</p></blockquote>
+<blockquote><p><strong>つまずき</strong>: <code>up</code> と <code>target - eye</code> が平行だと $\mathbf{r}$ がゼロベクトルになって破綻します。天頂を真上から見下ろすようなカメラを作るときは、<code>up</code> を少しずらして退避する必要があります。</p></blockquote>
+<hr />
+<h2 id="24-射影行列-遠近感をつける">2.4 射影行列 — 遠近感をつける</h2>
+<p>カメラ座標の点は、まだ遠近法のない(正投影的な)3D のままです。<strong>射影行列</strong> $P$ は、これを「遠くのものは小さく見える」透視投影に変換します。</p>
+<h3 id="透視投影の核心トリック">透視投影の核心トリック</h3>
+<p>射影行列のポイントは<strong>同次座標の $w$ 成分に $z$ を入れる</strong>ことです。これが「遠いほど小さく」を実現する仕掛けです。</p>
+<p>垂直 FOV を $\theta_y$、aspect を $a$、near を $n$、far を $f$ としたとき、OpenGL 規約の透視行列はこうなります:</p>
+<p>$$P = \begin{pmatrix} \dfrac{1}{a\tan(\theta_y/2)} & 0 & 0 & 0 \\ 0 & \dfrac{1}{\tan(\theta_y/2)} & 0 & 0 \\ 0 & 0 & \dfrac{-(f+n)}{f-n} & \dfrac{-2fn}{f-n} \\ 0 & 0 & -1 & 0 \end{pmatrix}$$</p>
+<p>驚くべきことに、<strong>最下行が $(0, 0, -1, 0)$</strong>。これが「出力の $w$ 成分にカメラ座標の $-z$ を入れる」役割を果たし、次の透視除算で遠近感を作り出します。</p>
+<h3 id="クリップ座標と透視除算">クリップ座標と透視除算</h3>
+<p>カメラ座標 $(x_c, y_c, z_c, 1)$ に $P$ を掛けた結果をクリップ座標と呼びます:</p>
+<p>$$\begin{pmatrix} x_\text{clip} \\ y_\text{clip} \\ z_\text{clip} \\ w_\text{clip} \end{pmatrix} = P \begin{pmatrix} x_c \\ y_c \\ z_c \\ 1 \end{pmatrix}$$</p>
+<p>そして各成分を $w_\text{clip}$ で割ることで NDC (Normalized Device Coordinates) になります:</p>
+<p>$$\mathbf{p}_\text{NDC} = \left(\frac{x_\text{clip}}{w_\text{clip}},\ \frac{y_\text{clip}}{w_\text{clip}},\ \frac{z_\text{clip}}{w_\text{clip}}\right)$$</p>
+<p>この割り算を<strong>透視除算</strong> (perspective divide) と呼びます。$w_\text{clip} = -z_c$ ですから、カメラから遠い点(大きな $|z_c|$)ほど $x, y$ が強く縮小される = 遠近感が生まれる、というわけです。</p>
+<p>NDC では、画面内のすべてが $[-1, 1]^3$ の立方体の中に収まります。この立方体からはみ出した点は「画面外」として後段で捨てられます(クリッピング)。</p>
+<hr />
+<h2 id="25-画素座標への最終変換">2.5 画素座標への最終変換</h2>
+<p>NDC を画面のピクセルに変換します。画面幅 $W$、高さ $H$ のとき:</p>
+<p>$$x_\text{px} = \frac{x_\text{NDC} + 1}{2} \cdot W$$ $$y_\text{px} = \left(1 - \frac{y_\text{NDC} + 1}{2}\right) \cdot H$$</p>
+<p>$x$ はそのまま $[-1, 1] \to [0, W]$ の線形変換ですが、<strong>$y$ だけは反転</strong>しています。これは CG 屋が永遠に引っかかるポイントで、理由は 2 つの慣習が衝突しているからです:</p>
+<ul><li><strong>数学の座標系</strong>: $y$ は上向きが正(NDC もこれに従う)</li><li><strong>画像の座標系</strong>: 行は上から下へ(配列のインデックス $y=0$ が上の行)</li></ul>
+<p>NDC の $y = +1$ を画素の $y = 0$ に、NDC の $y = -1$ を画素の $y = H$ に対応させるために反転が必要、というわけです。</p>
+<hr />
+<h2 id="26-全体の流れを-1-本の式にする">2.6 全体の流れを 1 本の式にする</h2>
+<p>ワールドの点 $\mathbf{p}_w$ を画素に変換する流れは、次のように書けます:</p>
+<pre><code class="lang-mermaid">flowchart TD
+    A[&quot;p_world = (x, y, z, 1)&quot;] --&gt; B[&quot;clip = P · V · p_world&quot;]
+    B --&gt; C[&quot;ndc = clip.xyz / clip.w&quot;]
+    C --&gt; D[&quot;pixel = ndc_to_pixel(ndc.xy)&quot;]
+    style B fill:#ffd,stroke:#333
+    style C fill:#ffd,stroke:#333</code></pre>
+<p>行列の観点では、$M = PV$ を<strong>1 度だけ</strong>計算しておけば、同じシーンの全点を $M\mathbf{p}_w$ で一発変換できます。透視除算は行列では表せない非線形操作なので、$M$ の適用後に別ステップで行います。</p>
+<hr />
+<h2 id="27-最小の擬似コード">2.7 最小の擬似コード</h2>
+<pre><code class="lang-python">def project_points(eye, target, up, fov_y, aspect, near, far, W, H, points):
+    V = look_at(eye, target, up)        # ビュー行列
+    P = perspective(fov_y, aspect, near, far)  # 射影行列
+    M = P @ V                            # 合成
+    pixels = []
+    for p in points:
+        p4 = [p.x, p.y, p.z, 1.0]
+        clip = M @ p4
+        if clip[3] &lt;= 0:
+            continue                     # カメラ後方は捨てる
+        ndc = clip[:3] / clip[3]         # 透視除算
+        x_px = (ndc[0] + 1) / 2 * W
+        y_px = (1 - (ndc[1] + 1) / 2) * H
+        pixels.append((x_px, y_px, ndc[2]))
+    return pixels</code></pre>
+<p>実装本体では全点をテンソル演算で一括処理しますが、アルゴリズムとしてはこの擬似コードそのままです。</p>
+<hr />
+<h2 id="28-色空間の小話-srgb-とリニア">2.8 色空間の小話 — sRGB とリニア</h2>
+<p>射影とは直接関係しませんが、画像を出力する段階でもう 1 つ知っておくべき話があります。コンピュータで計算するライティングの結果は<strong>リニア (linear) 空間</strong>の値なのに対し、画面に表示する画像は<strong>sRGB 空間</strong>の値として保存します。</p>
+<p>リニア値 $c$ を sRGB 値 $c'$ に変換するおおよその式(ガンマ補正):</p>
+<p>$$c' \approx c^{1/2.2}$$</p>
+<p>このガンマを忘れると、出力がやたらと暗い / 彩度の低い絵になります。本リポジトリでは <code>color.linear_to_srgb</code> でこの変換を行います。</p>
+<hr />
+<h2 id="29-実装への対応">2.9 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>ビュー行列</td><td><code>chapters/02_camera/pytorch/camera.py</code></td><td><code>look_at</code></td></tr><tr><td>射影行列</td><td>同上</td><td><code>perspective</code>, <code>ortho</code></td></tr><tr><td>画素変換</td><td>同上</td><td><code>ndc_to_pixel</code></td></tr><tr><td>統合 API</td><td>同上</td><td><code>Camera.project_points</code></td></tr><tr><td>ガンマ / 色空間</td><td><code>color.py</code></td><td><code>linear_to_srgb</code>, <code>reinhard</code></td></tr><tr><td>ワイヤーフレーム描画</td><td><code>wireframe.py</code></td><td><code>render_wireframe</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/02_camera/pytorch/demo.py</code></pre>
+<p><code>outputs/wireframe.png</code> にキューブのワイヤーフレームが描かれます。キューブが画面中央付近、自然な向きで描画されていれば OK です。</p>
+<hr />
+<h2 id="210-つまずきポイント">2.10 つまずきポイント</h2>
+<ol><li><strong>Y 反転を忘れる</strong>: 画像が上下逆になる。<code>ndc_to_pixel</code> 内で必ず反転する。</li><li><strong>FOV をに度で渡す</strong>: 視野角が極端に狭くなり、点のような絵になる。必ずラジアン。</li><li><strong>near = 0</strong>: 透視除算で無限大になる。<code>near &gt; 0</code> (典型的には 0.1) を徹底。</li><li><strong><code>up</code> と視線が平行</strong>: <code>look_at</code> が破綻。天頂方向の表示には <code>up</code> を少しだけ傾ける。</li><li><strong>カメラ背後の点を弾き忘れる</strong>: $w_\text{clip} \le 0$ の点は描画前にカリングする。</li><li><strong>右手系 / 左手系の違い</strong>: 本リポジトリは右手系で、カメラは $-z$ を見る。ライブラリを混ぜるなら要確認。</li></ol>
+<hr />
+<h2 id="211-演習">2.11 演習</h2>
+<ol><li><strong>look_at の検算</strong>: <code>eye = (0, 0, 5), target = (0, 0, 0), up = (0, 1, 0)</code> で $V$ を作り、$V \cdot (0, 0, 0, 1)$ が $(0, 0, -5, 1)$ になることを確認する。</li><li><strong>FOV と画面の関係</strong>: $\theta_y$ を 90°, 60°, 30° にしたときの射影結果を比較する。FOV が狭いほどオブジェクトが拡大されるはず。</li><li><strong>NDC の端点</strong>: NDC の $(+1, +1, 0)$, $(-1, -1, 0)$ がそれぞれ画面の右上と左下に対応することを <code>ndc_to_pixel</code> で確認する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>本章まででカメラと画素の対応関係が完成しました。次章ではいよいよ「画面に何を描くか」の対象 — <strong>シーンをどう表現するか</strong>に進みます。三角形メッシュ、点群、SDF、ボクセル。同じ球を表現するのに、手法ごとにこんなにも表現が違うのかという話です。</p>
+<p>→ 第 3 章 シーン表現と幾何表現</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第2章-カメラ-実装ガイド">第2章 カメラ — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>カメラは「3D 空間の点を 2D 画面に射影する」変換パイプラインです。ビュー行列（カメラの姿勢）と射影行列（遠近法）の 2 段階で構成され、この章のコードは後のすべての章で使われます。3 系統を比較すると、座標系の規約の違い（右手系 vs 左手系）が具体的に見えてきます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は <strong>右手系・列ベクトル規約</strong> (<code>M @ p</code>) で、OpenGL に近い座標系です。<code>look_at</code> でビュー行列、<code>perspective</code> で射影行列を構築し、<code>Camera</code> クラスが全パイプラインをまとめています。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>camera.py</code></strong> — <code>look_at</code>, <code>perspective</code>, <code>ortho</code>, <code>ndc_to_pixel</code> の基本関数 → <code>Camera</code> クラスの <code>project_points</code> で全段を結合</li><li><strong><code>color.py</code></strong> — <code>linear_to_srgb</code>, <code>reinhard</code> などのカラー変換。レンダリング結果の後処理で使う</li><li><strong><code>wireframe.py</code></strong> — <code>render_wireframe</code> で射影結果をワイヤフレーム描画。Bresenham のラインアルゴリズム</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>ビュー行列の構築</strong> (<code>camera.py</code>):</p>
+<pre><code class="lang-python">def look_at(eye, target, up):
+    f = normalize(target - eye)       # 前方ベクトル
+    r = normalize(cross(f, up))       # 右方ベクトル
+    u = cross(r, f)                   # 上方ベクトル（再計算で直交性保証）</code></pre>
+<p>3 つの正規直交ベクトルから 4×4 ビュー行列を組み立てます。<code>up</code> を直接使わず <code>cross</code> で再計算する点が重要です。</p>
+<p><strong>透視除算の安全処理</strong> (<code>camera.py</code>):</p>
+<pre><code class="lang-python">ndc = clip[:, :3] / clip[:, 3:].clamp_min(1e-12)</code></pre>
+<p><code>w = 0</code> に近い点（カメラ平面上の点）でゼロ除算が起きるのを <code>clamp_min</code> で防いでいます。</p>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>transform_points_kernel</code> で <strong>N 個の点の行列変換を GPU 並列化</strong> します。行列自体の構築は PyTorch に任せ、大量の点を一括変換する部分だけカーネル化しています。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>camera.py</code></strong> — 1 つのカーネルだけ。4×4 行列 × N 点の乗算を <code>for i in range(N)</code> で並列実行します。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def transform_points_kernel(points, mat, out):
+    for i in range(points.shape[0]):   # 各点が 1 スレッド
+        # 4×4 行列を手動で展開して乗算
+        inv_w = 1.0 / w if w &gt; 1e-12 else 1.0</code></pre>
+<p>PyTorch 版の <code>clip[:, :3] / clip[:, 3:]</code> が、Taichi 版では要素ごとのスカラー演算になります。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>FoVPerspectiveCameras</code> で <strong>左手系・+Z 前方</strong> を採用しています。PyTorch 版の右手系・-Z 前方とは座標系が反転しており、同じカメラ位置を指定しても内部の行列は異なります。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>camera.py</code></strong> — <code>FoVPerspectiveCameras</code> の構築とラッパー</li><li><strong><code>projection.py</code></strong> — <code>get_full_projection_transform()</code> で射影パイプラインを合成</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">R, T = look_at_view_transform(eye=eye.unsqueeze(0))
+cam = FoVPerspectiveCameras(R=R, T=T, fov=fov_y_deg)
+screen = cam.transform_points_screen(points.unsqueeze(0), image_size=...)</code></pre>
+<p><code>unsqueeze(0)</code> でバッチ次元を追加する必要があります。PyTorch3D は常にバッチ処理を前提としています。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="座標系の規約">座標系の規約</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>手系</td><td>右手系</td><td>右手系</td><td><strong>左手系</strong></td></tr><tr><td>カメラ前方</td><td>-Z</td><td>-Z</td><td><strong>+Z</strong></td></tr><tr><td>Y 軸反転</td><td><code>ndc_to_pixel</code> で明示的にフリップ</td><td>同左</td><td>ライブラリ内部で処理</td></tr></tbody></table>
+<p>この違いは「同じシーンでも最終画像が左右反転する」原因になりがちです。</p>
+<h3 id="射影パイプライン">射影パイプライン</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>行列構築</td><td><code>look_at</code> + <code>perspective</code> (手動)</td><td>PyTorch に委譲</td><td><code>FoVPerspectiveCameras</code></td></tr><tr><td>点の変換</td><td><code>clip = hom @ M.T</code></td><td><code>@ti.kernel</code> で並列</td><td><code>.transform_points_screen()</code></td></tr><tr><td>出力</td><td><code>(pixels, depth_ndc)</code></td><td><code>numpy (N, 3)</code></td><td><code>(B, N, 3)</code> バッチ</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="画角-fov_y">画角 (fov_y)</h3>
+<ul><li><strong>デフォルト</strong>: 45° (≈ 0.785 rad)</li><li><strong>狭い画角 (&lt; 30°)</strong>: 望遠レンズ的。遠近感が弱い。建築物の歪み軽減に</li><li><strong>広い画角 (&gt; 60°)</strong>: 広角レンズ的。遠近感が強い。空間の広がりを表現</li><li><strong>効果</strong>: 同じ被写体でも画角を変えるだけで印象が大きく変わる</li></ul>
+<h3 id="near-far-平面">Near / Far 平面</h3>
+<ul><li><strong>デフォルト</strong>: near=0.1, far=100.0</li><li><strong>near を小さくしすぎると</strong>: 深度バッファの精度が低下し Z ファイティングが起きる</li><li><strong>推奨</strong>: <code>far / near &lt; 1000</code> を維持すると深度精度が安定する</li></ul>
+<h3 id="ガンマ補正">ガンマ補正</h3>
+<ul><li><strong><code>linear_to_srgb(img, gamma=2.2)</code></strong>: レンダリング結果をモニタ表示用に変換</li><li><strong>効果</strong>: 適用しないと暗部が潰れて見える。2.2 が標準</li><li><strong>HDR → LDR</strong>: <code>reinhard(hdr)</code> でトーンマッピング後にガンマ補正</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>画角 45° が無難</strong> — 極端な広角・望遠は歪みが出やすい</li><li><strong>ガンマ補正を忘れない</strong> — リニア空間のまま表示すると暗すぎる</li><li><strong>ワイヤフレームで確認</strong> — 射影が正しいか <code>render_wireframe</code> で目視チェック</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版を読めばビュー行列・射影行列の構築が一行ずつ追えます。Taichi 版は大量の点を並列変換する GPU カーネルの感覚を学べます。PyTorch3D 版は左手系という規約の違いを体験でき、「同じ操作でも座標系次第で結果が変わる」ことを実感できます。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-02_camera-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-02_camera-1"><span class="role-badge">モジュール</span><span class="tab-filename">camera.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-02_camera-2"><span class="role-badge">モジュール</span><span class="tab-filename">color.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-02_camera-3"><span class="role-badge">モジュール</span><span class="tab-filename">wireframe.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-02_camera-4"><span class="role-badge">モジュール</span><span class="tab-filename">projection.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-02_camera-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/02_camera/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章 デモ: キューブのワイヤーフレーム投影.
+
+出力: chapters/02_camera/outputs/wireframe.png
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+from camera import Camera  # noqa: E402
+from color import exposure, linear_to_srgb, reinhard  # noqa: E402
+from wireframe import render_wireframe  # noqa: E402
+
+from cg_tutorial.utils.image_io import save_image  # noqa: E402
+
+CUBE = torch.tensor(
+    [
+        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+        [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+    ],
+    dtype=torch.float32,
+)
+EDGES = [
+    (0, 1), (1, 2), (2, 3), (3, 0),
+    (4, 5), (5, 6), (6, 7), (7, 4),
+    (0, 4), (1, 5), (2, 6), (3, 7),
+]
+
+
+def main() -&gt; None:
+    cam = Camera(
+        eye=torch.tensor([3.0, 3.0, 5.0]),
+        target=torch.tensor([0.0, 0.0, 0.0]),
+        up=torch.tensor([0.0, 1.0, 0.0]),
+        fov_y=math.radians(45),
+        aspect=1.0,
+        near=0.1,
+        far=100.0,
+        width=256,
+        height=256,
+    )
+    img = render_wireframe(cam, CUBE, EDGES)
+    outdir = _HERE.parent / &quot;outputs&quot;
+    save_image(outdir / &quot;wireframe.png&quot;, img, gamma=None)
+    print(f&quot;✓ saved {outdir / &#x27;wireframe.png&#x27;}&quot;)
+
+    # 色空間: 横軸リニア輝度, 上段 sRGB ガンマ補正, 中段 Reinhard, 下段 +1EV → Reinhard
+    H, W = 96, 512
+    linear = torch.linspace(0.0, 4.0, W).view(1, W, 1).expand(H, W, 3)
+    rows = [
+        linear_to_srgb(torch.clamp(linear, 0.0, 1.0)),
+        linear_to_srgb(reinhard(linear)),
+        linear_to_srgb(reinhard(exposure(linear, 1.0))),
+    ]
+    ramp = torch.cat(rows, dim=0)
+    save_image(outdir / &quot;color_ramp.png&quot;, ramp, gamma=None)
+    print(f&quot;✓ saved {outdir / &#x27;color_ramp.png&#x27;}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/02_camera/taichi/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章 デモ (Taichi 版): キューブのワイヤーフレーム投影.
+
+出力: chapters/02_camera/outputs/wireframe_taichi.png
+完全なコード: chapters/02_camera/taichi/wireframe.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+from cg_tutorial.utils.image_io import save_image
+
+_HERE = Path(__file__).resolve().parent
+
+CUBE = np.array(
+    [
+        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+        [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+    ],
+    dtype=np.float32,
+)
+EDGES = np.array(
+    [
+        [0, 1], [1, 2], [2, 3], [3, 0],
+        [4, 5], [5, 6], [6, 7], [7, 4],
+        [0, 4], [1, 5], [2, 6], [3, 7],
+    ],
+    dtype=np.int32,
+)
+
+
+def main() -&gt; None:
+    camera_pt = load_chapter_module(&quot;02_camera&quot;, &quot;pytorch&quot;, &quot;camera&quot;)
+    wireframe_ti = load_chapter_module(&quot;02_camera&quot;, &quot;taichi&quot;, &quot;wireframe&quot;)
+
+    eye = torch.tensor([3.0, 3.0, 5.0])
+    target = torch.tensor([0.0, 0.0, 0.0])
+    up = torch.tensor([0.0, 1.0, 0.0])
+    V = camera_pt.look_at(eye, target, up)
+    P = camera_pt.perspective(math.radians(45), 1.0, 0.1, 100.0)
+    mvp = (P @ V).numpy()
+
+    img = wireframe_ti.render_wireframe(CUBE, EDGES, mvp, 256, 256)
+    out = _HERE.parent / &quot;outputs&quot; / &quot;wireframe_taichi.png&quot;
+    save_image(out, img, gamma=None)
+    print(f&quot;✓ saved {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/02_camera/pytorch3d/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章 デモ (PyTorch3D 版): 立方体の投影位置を PyTorch 版ワイヤーフレームで描画.
+
+PyTorch3D で計算した画素座標を、PyTorch 版の Bresenham ラインで描く.
+3 系統の出力が同じ見た目になることを視覚確認するための補助デモ.
+
+出力: chapters/02_camera/outputs/wireframe_pytorch3d.png
+&quot;&quot;&quot;
+
+from pathlib import Path
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+from cg_tutorial.utils.image_io import save_image
+
+_HERE = Path(__file__).resolve().parent
+
+
+def main() -&gt; None:
+    proj = load_chapter_module(&quot;02_camera&quot;, &quot;pytorch3d&quot;, &quot;projection&quot;)
+    wire = load_chapter_module(&quot;02_camera&quot;, &quot;pytorch&quot;, &quot;wireframe&quot;)
+
+    cube = torch.tensor(
+        [
+            [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+            [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+        ],
+        dtype=torch.float32,
+    )
+    edges = [
+        (0, 1), (1, 2), (2, 3), (3, 0),
+        (4, 5), (5, 6), (6, 7), (7, 4),
+        (0, 4), (1, 5), (2, 6), (3, 7),
+    ]
+    pix, depth = proj.project_points(
+        cube,
+        eye=torch.tensor([3.0, 3.0, 5.0]),
+        target=torch.tensor([0.0, 0.0, 0.0]),
+        up=torch.tensor([0.0, 1.0, 0.0]),
+        fov_y_deg=45.0,
+        width=256,
+        height=256,
+    )
+    img = torch.zeros(256, 256, 3, dtype=torch.float32)
+    for a, b in edges:
+        if -1.0 &lt;= depth[a].item() &lt;= 1.0 and -1.0 &lt;= depth[b].item() &lt;= 1.0:
+            wire.rasterize_line(img, pix[a].tolist(), pix[b].tolist())
+    out = _HERE.parent / &quot;outputs&quot; / &quot;wireframe_pytorch3d.png&quot;
+    save_image(out, img, gamma=None)
+    print(f&quot;✓ saved {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-02_camera-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/02_camera/pytorch/camera.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: ピンホールカメラと行列 (PyTorch 版).
+
+完全なコード: chapters/02_camera/pytorch/camera.py
+
+- `look_at`: ワールド → カメラ (ビュー) 行列
+- `perspective`: カメラ → NDC (透視投影)
+- `ortho`: カメラ → NDC (正投影)
+- `ndc_to_pixel`: NDC → 画素座標
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import torch
+
+
+def _norm(v: torch.Tensor) -&gt; torch.Tensor:
+    return v / torch.linalg.norm(v).clamp_min(1e-8)
+
+
+def look_at(eye: torch.Tensor, target: torch.Tensor, up: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;右手系のビュー行列 (4x4). カメラは -Z 方向を見る.
+
+    数式:
+        f = normalize(target - eye)   # forward (-Z)
+        r = normalize(cross(f, up))   # right  (+X)
+        u = cross(r, f)               # up     (+Y)
+        V = [[ r, -dot(r,eye) ],
+             [ u, -dot(u,eye) ],
+             [-f,  dot(f,eye) ],
+             [ 0, 1           ]]
+    &quot;&quot;&quot;
+    f = _norm(target - eye)
+    r = _norm(torch.cross(f, _norm(up), dim=-1))
+    u = torch.cross(r, f, dim=-1)
+    M = torch.eye(4, dtype=torch.float32)
+    M[0, :3] = r
+    M[1, :3] = u
+    M[2, :3] = -f
+    M[0, 3] = -torch.dot(r, eye)
+    M[1, 3] = -torch.dot(u, eye)
+    M[2, 3] = torch.dot(f, eye)
+    return M
+
+
+def perspective(fov_y: float, aspect: float, near: float, far: float) -&gt; torch.Tensor:
+    &quot;&quot;&quot;OpenGL 形式の透視投影行列. fov_y はラジアン.&quot;&quot;&quot;
+    f = 1.0 / math.tan(fov_y / 2.0)
+    M = torch.zeros(4, 4, dtype=torch.float32)
+    M[0, 0] = f / aspect
+    M[1, 1] = f
+    M[2, 2] = (far + near) / (near - far)
+    M[2, 3] = (2 * far * near) / (near - far)
+    M[3, 2] = -1.0
+    return M
+
+
+def ortho(left: float, right: float, bottom: float, top: float, near: float, far: float) -&gt; torch.Tensor:
+    M = torch.eye(4, dtype=torch.float32)
+    M[0, 0] = 2.0 / (right - left)
+    M[1, 1] = 2.0 / (top - bottom)
+    M[2, 2] = -2.0 / (far - near)
+    M[0, 3] = -(right + left) / (right - left)
+    M[1, 3] = -(top + bottom) / (top - bottom)
+    M[2, 3] = -(far + near) / (far - near)
+    return M
+
+
+def ndc_to_pixel(ndc_xy: torch.Tensor, width: int, height: int) -&gt; torch.Tensor:
+    &quot;&quot;&quot;NDC `[-1, 1]^2` を画素座標 `[0, W]×[0, H]` に変換. Y は上下反転.&quot;&quot;&quot;
+    x = (ndc_xy[..., 0] + 1.0) * 0.5 * width
+    y = (1.0 - (ndc_xy[..., 1] + 1.0) * 0.5) * height
+    return torch.stack([x, y], dim=-1)
+
+
+@dataclass
+class Camera:
+    eye: torch.Tensor
+    target: torch.Tensor
+    up: torch.Tensor
+    fov_y: float
+    aspect: float
+    near: float
+    far: float
+    width: int
+    height: int
+
+    def view_matrix(self) -&gt; torch.Tensor:
+        return look_at(self.eye, self.target, self.up)
+
+    def projection_matrix(self) -&gt; torch.Tensor:
+        return perspective(self.fov_y, self.aspect, self.near, self.far)
+
+    def project_points(self, points_world: torch.Tensor) -&gt; torch.Tensor:
+        &quot;&quot;&quot;ワールド点 (N, 3) を画素座標 (N, 2) と深度 (N,) に投影する.
+
+        戻り値: (pixels, depth_ndc).
+        &quot;&quot;&quot;
+        V = self.view_matrix()
+        P = self.projection_matrix()
+        N = points_world.shape[0]
+        ones = torch.ones(N, 1, dtype=points_world.dtype)
+        hom = torch.cat([points_world, ones], dim=1)  # (N, 4)
+        clip = hom @ (P @ V).T  # (N, 4)
+        ndc = clip[:, :3] / clip[:, 3:4].clamp_min(1e-12)
+        pix = ndc_to_pixel(ndc[:, :2], self.width, self.height)
+        return pix, ndc[:, 2]</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/02_camera/taichi/camera.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: カメラ (Taichi 版).
+
+Taichi カーネルでビュー行列 × 投影行列 × 点群 を並列適用する.
+PyTorch 版 (chapters/02_camera/pytorch/camera.py) と結果が一致することを検証する教材.
+&quot;&quot;&quot;
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def transform_points_kernel(
+    points: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    mat: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    out: ti.types.ndarray(dtype=ti.f32, ndim=2),
+):
+    &quot;&quot;&quot;(N, 3) 点群に 4×4 同次行列 (w=1) を適用して (N, 3) を返す.
+
+    Taichi らしい書き方: 各行 i に 1 スレッド割り当て、内部ループで 4x4 を展開する.
+    &quot;&quot;&quot;
+    for i in range(points.shape[0]):
+        x = points[i, 0] * mat[0, 0] + points[i, 1] * mat[0, 1] + points[i, 2] * mat[0, 2] + mat[0, 3]
+        y = points[i, 0] * mat[1, 0] + points[i, 1] * mat[1, 1] + points[i, 2] * mat[1, 2] + mat[1, 3]
+        z = points[i, 0] * mat[2, 0] + points[i, 1] * mat[2, 1] + points[i, 2] * mat[2, 2] + mat[2, 3]
+        w = points[i, 0] * mat[3, 0] + points[i, 1] * mat[3, 1] + points[i, 2] * mat[3, 2] + mat[3, 3]
+        inv_w = 1.0 / w if ti.abs(w) &gt; 1e-12 else 1.0
+        out[i, 0] = x * inv_w
+        out[i, 1] = y * inv_w
+        out[i, 2] = z * inv_w
+
+
+def transform_points(points_np: np.ndarray, mat_np: np.ndarray) -&gt; np.ndarray:
+    out = np.zeros_like(points_np, dtype=np.float32)
+    transform_points_kernel(points_np.astype(np.float32), mat_np.astype(np.float32), out)
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/02_camera/pytorch3d/camera.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: カメラ (PyTorch3D 版).
+
+`pytorch3d.renderer.FoVPerspectiveCameras` を使うと、ビュー行列・投影行列の構築・
+ワールド→スクリーン変換を 1 行で書けます. 本リポジトリの PyTorch 版 (手組み実装) と
+何が隠蔽されているかを比較するのに使います.
+
+完全なコード: chapters/02_camera/pytorch3d/camera.py
+&quot;&quot;&quot;
+
+import torch
+
+try:
+    from pytorch3d.renderer import FoVPerspectiveCameras, look_at_view_transform
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def make_camera(eye: tuple[float, float, float], target: tuple[float, float, float], fov_y_deg: float = 45.0):
+    &quot;&quot;&quot;PyTorch3D のカメラオブジェクトを生成する.
+
+    PyTorch3D のカメラは (B, ...) バッチ次元前提なので、内部で unsqueeze する.
+    &quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    R, T = look_at_view_transform(
+        eye=torch.tensor([eye], dtype=torch.float32),
+        at=torch.tensor([target], dtype=torch.float32),
+        up=torch.tensor([[0.0, 1.0, 0.0]]),
+    )
+    return FoVPerspectiveCameras(R=R, T=T, fov=fov_y_deg, degrees=True)
+
+
+def project_points(cam, points: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(N, 3) 点群をスクリーン座標 (N, 2) に投影する.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    # PyTorch3D は (B, N, 3) を要求
+    p = points.unsqueeze(0) if points.ndim == 2 else points
+    screen = cam.transform_points_screen(p, image_size=(256, 256))
+    return screen[0, :, :2]</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-02_camera-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/02_camera/pytorch/color.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: 色空間とトーンマッピング (PyTorch 版).
+
+完全なコード: chapters/02_camera/pytorch/color.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def linear_to_srgb(linear: torch.Tensor, gamma: float = 2.2) -&gt; torch.Tensor:
+    &quot;&quot;&quot;リニア色 → sRGB 色 (簡易ガンマ補正).&quot;&quot;&quot;
+    return torch.clamp(linear, 0.0, 1.0) ** (1.0 / gamma)
+
+
+def srgb_to_linear(srgb: torch.Tensor, gamma: float = 2.2) -&gt; torch.Tensor:
+    return torch.clamp(srgb, 0.0, 1.0) ** gamma
+
+
+def reinhard(hdr: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;Reinhard トーンマッピング: L&#x27; = L / (1 + L).&quot;&quot;&quot;
+    return hdr / (1.0 + hdr)
+
+
+def exposure(hdr: torch.Tensor, ev: float = 0.0) -&gt; torch.Tensor:
+    &quot;&quot;&quot;露出補正. 2^ev 倍する.&quot;&quot;&quot;
+    return hdr * (2.0 ** ev)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-02_camera-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/02_camera/pytorch/wireframe.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: ワイヤーフレームレンダラ (PyTorch 版).
+
+メッシュを与えると、カメラから見た 2D 画像にエッジを描画する.
+完全なコード: chapters/02_camera/pytorch/wireframe.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+from camera import Camera  # noqa: E402
+
+
+def rasterize_line(img: torch.Tensor, p0: tuple[float, float], p1: tuple[float, float], color=(1.0, 1.0, 1.0)) -&gt; None:
+    &quot;&quot;&quot;Bresenham の直線描画 (in-place). img: (H, W, 3).&quot;&quot;&quot;
+    H, W, _ = img.shape
+    x0, y0 = int(p0[0]), int(p0[1])
+    x1, y1 = int(p1[0]), int(p1[1])
+    dx = abs(x1 - x0)
+    dy = -abs(y1 - y0)
+    sx = 1 if x0 &lt; x1 else -1
+    sy = 1 if y0 &lt; y1 else -1
+    err = dx + dy
+    c = torch.tensor(color, dtype=img.dtype)
+    while True:
+        if 0 &lt;= x0 &lt; W and 0 &lt;= y0 &lt; H:
+            img[y0, x0] = c
+        if x0 == x1 and y0 == y1:
+            break
+        e2 = 2 * err
+        if e2 &gt;= dy:
+            err += dy
+            x0 += sx
+        if e2 &lt;= dx:
+            err += dx
+            y0 += sy
+
+
+def render_wireframe(camera: Camera, vertices: torch.Tensor, edges: list[tuple[int, int]]) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H, W, 3) の画像テンソルにワイヤーフレームを描画して返す.&quot;&quot;&quot;
+    img = torch.zeros(camera.height, camera.width, 3, dtype=torch.float32)
+    pix, depth = camera.project_points(vertices)
+    for a, b in edges:
+        if -1.0 &lt;= depth[a].item() &lt;= 1.0 and -1.0 &lt;= depth[b].item() &lt;= 1.0:
+            rasterize_line(img, pix[a].tolist(), pix[b].tolist())
+    return img</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/02_camera/taichi/wireframe.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: ワイヤーフレームレンダラ (Taichi 版).
+
+PyTorch 版 (chapters/02_camera/pytorch/wireframe.py) と同じインタフェースで
+ワイヤーフレーム画像を生成する. 内部では以下を Taichi カーネルで行う:
+
+1. (M*V) 行列を点群に適用して NDC を得る
+2. NDC → 画素座標
+3. Bresenham で各エッジを画像に描画
+
+完全なコード: chapters/02_camera/taichi/wireframe.py
+&quot;&quot;&quot;
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def project_and_to_pixel_kernel(
+    points: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    mvp: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    width: ti.i32,
+    height: ti.i32,
+    out_pix: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    out_depth: ti.types.ndarray(dtype=ti.f32, ndim=1),
+):
+    &quot;&quot;&quot;(N, 3) 点群に 4x4 MVP を適用し、(N, 2) 画素座標 + (N,) NDC 深度を書く.&quot;&quot;&quot;
+    for i in range(points.shape[0]):
+        x = (
+            points[i, 0] * mvp[0, 0]
+            + points[i, 1] * mvp[0, 1]
+            + points[i, 2] * mvp[0, 2]
+            + mvp[0, 3]
+        )
+        y = (
+            points[i, 0] * mvp[1, 0]
+            + points[i, 1] * mvp[1, 1]
+            + points[i, 2] * mvp[1, 2]
+            + mvp[1, 3]
+        )
+        z = (
+            points[i, 0] * mvp[2, 0]
+            + points[i, 1] * mvp[2, 1]
+            + points[i, 2] * mvp[2, 2]
+            + mvp[2, 3]
+        )
+        w = (
+            points[i, 0] * mvp[3, 0]
+            + points[i, 1] * mvp[3, 1]
+            + points[i, 2] * mvp[3, 2]
+            + mvp[3, 3]
+        )
+        inv_w = 1.0 / w if ti.abs(w) &gt; 1e-12 else 1.0
+        ndc_x = x * inv_w
+        ndc_y = y * inv_w
+        ndc_z = z * inv_w
+        out_pix[i, 0] = (ndc_x + 1.0) * 0.5 * width
+        out_pix[i, 1] = (1.0 - (ndc_y + 1.0) * 0.5) * height
+        out_depth[i] = ndc_z
+
+
+@ti.kernel
+def draw_lines_kernel(
+    img: ti.types.ndarray(dtype=ti.f32, ndim=3),
+    pix: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    depth: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    edges: ti.types.ndarray(dtype=ti.i32, ndim=2),
+):
+    &quot;&quot;&quot;各エッジを Bresenham で描画する. img: (H, W, 3).
+
+    Taichi ではループ自動並列化を避けるため、エッジ単位で ti.loop_config(serialize=True)
+    を付けて逐次化する. 同じ画素へ複数エッジが書き込むこともあるが、ワイヤーフレームの
+    可視化用途では問題にならない.
+    &quot;&quot;&quot;
+    H = img.shape[0]
+    W = img.shape[1]
+    ti.loop_config(serialize=True)
+    for e in range(edges.shape[0]):
+        a = edges[e, 0]
+        b = edges[e, 1]
+        da = depth[a]
+        db = depth[b]
+        if da &gt;= -1.0 and da &lt;= 1.0 and db &gt;= -1.0 and db &lt;= 1.0:
+            x0 = ti.i32(pix[a, 0])
+            y0 = ti.i32(pix[a, 1])
+            x1 = ti.i32(pix[b, 0])
+            y1 = ti.i32(pix[b, 1])
+            dx = ti.abs(x1 - x0)
+            dy = -ti.abs(y1 - y0)
+            sx = 1 if x0 &lt; x1 else -1
+            sy = 1 if y0 &lt; y1 else -1
+            err = dx + dy
+            done = 0
+            while done == 0:
+                if x0 &gt;= 0 and x0 &lt; W and y0 &gt;= 0 and y0 &lt; H:
+                    img[y0, x0, 0] = 1.0
+                    img[y0, x0, 1] = 1.0
+                    img[y0, x0, 2] = 1.0
+                if x0 == x1 and y0 == y1:
+                    done = 1
+                else:
+                    e2 = 2 * err
+                    if e2 &gt;= dy:
+                        err += dy
+                        x0 += sx
+                    if e2 &lt;= dx:
+                        err += dx
+                        y0 += sy
+
+
+def render_wireframe(
+    vertices_np: np.ndarray,
+    edges_np: np.ndarray,
+    mvp_np: np.ndarray,
+    width: int,
+    height: int,
+) -&gt; np.ndarray:
+    &quot;&quot;&quot;(H, W, 3) float32 画像を numpy で返す.
+
+    - vertices_np: (N, 3)
+    - edges_np: (E, 2) int
+    - mvp_np: (4, 4) プロジェクション × ビュー
+    &quot;&quot;&quot;
+    verts = vertices_np.astype(np.float32)
+    mvp = mvp_np.astype(np.float32)
+    edges = edges_np.astype(np.int32)
+    n = verts.shape[0]
+    pix = np.zeros((n, 2), dtype=np.float32)
+    depth = np.zeros((n,), dtype=np.float32)
+    project_and_to_pixel_kernel(verts, mvp, width, height, pix, depth)
+    img = np.zeros((height, width, 3), dtype=np.float32)
+    draw_lines_kernel(img, pix, depth, edges)
+    return img</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-02_camera-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/02_camera/pytorch3d/projection.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第02章: 投影パイプライン (PyTorch3D 版).
+
+PyTorch 版 (chapters/02_camera/pytorch/camera.py::Camera.project_points) と
+同じ入出力 (ピクセル, NDC 深度) を PyTorch3D の `FoVPerspectiveCameras` で実現する.
+
+完全なコード: chapters/02_camera/pytorch3d/projection.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+try:
+    from pytorch3d.renderer import FoVPerspectiveCameras, look_at_view_transform
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def _make_camera(
+    eye: torch.Tensor,
+    target: torch.Tensor,
+    up: torch.Tensor,
+    fov_y_deg: float,
+    aspect: float,
+    znear: float,
+    zfar: float,
+):
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    R, T = look_at_view_transform(
+        eye=eye.unsqueeze(0),
+        at=target.unsqueeze(0),
+        up=up.unsqueeze(0),
+    )
+    return FoVPerspectiveCameras(
+        R=R,
+        T=T,
+        fov=fov_y_deg,
+        aspect_ratio=aspect,
+        znear=znear,
+        zfar=zfar,
+        degrees=True,
+    )
+
+
+def project_points(
+    points_world: torch.Tensor,
+    eye: torch.Tensor,
+    target: torch.Tensor,
+    up: torch.Tensor,
+    fov_y_deg: float,
+    width: int,
+    height: int,
+    znear: float = 0.1,
+    zfar: float = 100.0,
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;ワールド点 (N, 3) → (画素 (N, 2), NDC 深度 (N,)).
+
+    PyTorch 版と一致する座標系 (Y 軸が画面上向き) になるよう、
+    PyTorch3D の返す画面座標 (Y 下向き) を反転しない — 代わりに本関数では
+    `transform_points_screen` を使わず、`get_full_projection_transform` を
+    手動適用して PyTorch 版の `Camera.project_points` に揃える.
+    &quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+
+    cam = _make_camera(eye, target, up, fov_y_deg, width / height, znear, zfar)
+
+    # PyTorch3D は左手系で +Z がカメラ前方. ビュー × プロジェクションを取得して
+    # NDC (X right, Y up) を得る.
+    full = cam.get_full_projection_transform()
+    p = points_world.unsqueeze(0) if points_world.ndim == 2 else points_world
+    ndc = full.transform_points(p)[0]  # (N, 3), y 上向き, x 右向き
+    pix_x = (ndc[:, 0] + 1.0) * 0.5 * width
+    pix_y = (1.0 - (ndc[:, 1] + 1.0) * 0.5) * height
+    pix = torch.stack([pix_x, pix_y], dim=-1)
+    return pix, ndc[:, 2]</code></pre>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./01_math_basics.html">← 第01章 数学・幾何の基礎</a>
+<a class="next" href="./03_scene_representation.html">第03章 シーン表現と幾何表現 →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

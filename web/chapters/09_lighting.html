@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第09章 ライティングと大域照明 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="09_lighting">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</a></li><li class="lv2"><a href="#92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</a></li><li class="lv3"><a href="#つまずき-距離の単位">つまずき: 距離の単位</a></li><li class="lv2"><a href="#93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</a></li><li class="lv2"><a href="#94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</a></li><li class="lv3"><a href="#モンテカルロで面光源を扱う">モンテカルロで面光源を扱う</a></li><li class="lv3"><a href="#幾何項の中身">幾何項の中身</a></li><li class="lv2"><a href="#95-ibl-環境マップで照らす">9.5 IBL — 環境マップで照らす</a></li><li class="lv2"><a href="#96-環境光オクルージョン-ao">9.6 環境光オクルージョン (AO)</a></li><li class="lv2"><a href="#97-実装への対応">9.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#98-つまずきポイント">9.8 つまずきポイント</a></li><li class="lv2"><a href="#99-演習">9.9 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#光源の種類">光源の種類</a></li><li class="lv3"><a href="#影の実装">影の実装</a></li><li class="lv3"><a href="#光源の強度-intensity">光源の強度 (intensity)</a></li><li class="lv3"><a href="#面光源のサンプル数">面光源のサンプル数</a></li><li class="lv3"><a href="#ibl-のサンプル数">IBL のサンプル数</a></li><li class="lv3"><a href="#ao-の設定">AO の設定</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第09章 ライティングと大域照明</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第09章-ライティングと大域照明">第09章 ライティングと大域照明</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>シーンの光源モデルを定義し、直接光・間接光・環境光を計算する。本章では 解析光源 (点 / 平行 / 面)、シャドウマップ、IBL、AO、GI パストレーサーを 一通り揃え、BRDF (第08章) と組み合わせて最小限のライティングパイプラインを 構築する。</p>
+<h2 id="考え方">考え方</h2>
+<ul><li><strong>点光源</strong>: 逆二乗則で減衰、立体角ゼロ</li><li><strong>平行光源</strong>: 太陽を模した無限遠方</li><li><strong>面光源</strong>: 面上をサンプリングして多点光源として計算</li><li><strong>シャドウマップ</strong>: 光源視点で深度を記録し、シェーディング点の距離と比較</li><li><strong>IBL (Image-Based Lighting)</strong>: HDR 環境マップを半球積分。HDR アセットが</li></ul>
+<p>無い環境では <code>make_synthetic_env_map</code> で手続き的に生成</p>
+<ul><li><strong>AO (SSAO)</strong>: スクリーン空間で半球サンプリングし、深度バッファと比較</li><li><strong>GI パストレーサー</strong>: 第07章のパストレーサーに環境マップを背景放射として</li></ul>
+<p>組み合わせる</p>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>役割</th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>光源 (Point/Dir/Area)</td><td><code>pytorch/lights.py</code></td><td><code>taichi/lights.py</code></td><td><code>pytorch3d/lights.py</code></td></tr><tr><td>IBL</td><td><code>pytorch/ibl.py</code></td><td>—</td><td>(環境マップは共通)</td></tr><tr><td>シャドウ</td><td><code>pytorch/shadow_map.py</code></td><td><code>taichi/shadow.py</code></td><td>—</td></tr><tr><td>AO</td><td><code>pytorch/ao.py</code></td><td>—</td><td>—</td></tr><tr><td>GI</td><td><code>pytorch/gi_pathtracer.py</code></td><td><code>taichi/gi.py</code></td><td>—</td></tr><tr><td>統合レンダラ</td><td><code>pytorch/render_outputs.py</code></td><td>—</td><td><code>pytorch3d/render.py</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/09_lighting/</code></p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>AreaLight のサンプリング</strong>: <code>pdf = 1 / area</code>, ヒット点と光源点の距離で</li></ul>
+<p>二乗減衰</p>
+<ul><li><strong>シャドウレイの自己交差</strong>: 発射点を <code>n * eps</code> だけ法線方向にオフセット</li><li><strong>IBL の equirectangular サンプリング</strong>: <code>theta = acos(y)</code>, <code>phi = atan2(z, x)</code></li></ul>
+<h2 id="確認方法">確認方法</h2>
+<pre><code class="lang-bash">uv run pytest chapters/09_lighting/tests/ -q
+uv run python chapters/09_lighting/pytorch/render_outputs.py
+uv run marimo edit chapters/09_lighting/notebooks/01_lights.py
+uv run marimo edit chapters/09_lighting/notebooks/02_gi.py</code></pre>
+<p>出力画像は <code>chapters/09_lighting/outputs/</code> に保存される:</p>
+<ul><li><code>point_light.png</code> / <code>directional_light.png</code> / <code>area_light.png</code> — 各光源タイプ</li><li><code>env_map.png</code> / <code>ibl.png</code> — 合成環境マップと拡散 IBL</li><li><code>shadow_map.png</code> — 光源視点の深度</li><li><code>ao.png</code> — SSAO</li><li><code>gi.png</code> — IBL 統合パストレース</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/09_lighting/ao.png" alt="ao" loading="lazy" /><figcaption>ao.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/09_lighting/area_light.png" alt="area_light" loading="lazy" /><figcaption>area_light.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/09_lighting/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → lights.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 光源タイプと影</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを 2D 上面図で比較. 障害物によるシャドウレイの遮蔽も可視化. 光源をドラッグで移動可能.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="light fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第9章-ライティングと大域照明-光源のモデル化">第9章 ライティングと大域照明 — 光源のモデル化</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>点光源・平行光源・面光源の数学的モデルと用途を区別できる。</li><li>距離減衰(逆二乗則)と立体角の関係を理解する。</li><li>IBL(画像ベース照明)と環境光オクルージョンの概念を説明できる。</li></ul></blockquote>
+<p>前章では「面がどう反射するか」(BRDF)を扱いました。本章はその入力となる<strong>光源</strong>そのもののモデル化の話です。光源の種類によって数学が変わり、難易度とリアルさのトレードオフも変わります。</p>
+<hr />
+<h2 id="91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</h2>
+<p>最もよく使う 3 種類は:</p>
+<pre><code class="lang-mermaid">flowchart LR
+    L[光源]
+    L --&gt; P[点光源&lt;br/&gt;Point Light]
+    L --&gt; D[平行光源&lt;br/&gt;Directional Light]
+    L --&gt; A[面光源&lt;br/&gt;Area Light]
+    P --&gt; Pu[電球・キャンドル]
+    D --&gt; Du[太陽・無限遠]
+    A --&gt; Au[蛍光灯・窓]</code></pre>
+<p>これに加えて、環境全体を包む <strong>IBL</strong>(HDR 環境マップ)があります。</p>
+<hr />
+<h2 id="92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</h2>
+<p><strong>点光源</strong> (point light) は、位置 $\mathbf{L}_p$ に集中した無限小の光源です。立体角がゼロなので、影の境界はシャープになります(柔らかい影は作れない)。</p>
+<p>点光源からの放射照度(面に届く光の量)は<strong>距離の二乗に反比例</strong>します:</p>
+<p>$$E = \frac{I}{r^2}$$</p>
+<p>$I$ は光源の強度、$r$ はヒット点までの距離。これは「光が球面状に広がっていくとき、距離 $r$ の球面の面積が $4\pi r^2$ に比例する」ことの直接の結果です。光の総量は不変ですから、面積あたりは $1/r^2$ で薄まります。</p>
+<p>点光源でのシェーディングは:</p>
+<pre><code class="lang-python">def shade_point_light(hit, light):
+    to_light = light.position - hit.p
+    distance2 = dot(to_light, to_light)
+    l = to_light / sqrt(distance2)
+    cos_theta = max(0, dot(hit.n, l))
+    return hit.brdf(l, v) * (light.intensity / distance2) * cos_theta</code></pre>
+<h3 id="つまずき-距離の単位">つまずき: 距離の単位</h3>
+<p>点光源の <code>intensity</code> が「距離 1 のときに受ける放射照度」と解釈されるので、シーンのスケールに敏感です。ワールドをメートル単位で作ったとき、直感的な明るさになるよう <code>intensity</code> を調整する必要があります。</p>
+<hr />
+<h2 id="93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</h2>
+<p><strong>平行光源</strong> (directional light) は、無限遠の光源から平行な光線が降り注ぐ、太陽光のモデルです。位置はなく、<strong>方向</strong>だけを持ちます。</p>
+<p>距離減衰はありません(無限遠なので全点で同じ強度)。シェーディングは単純です:</p>
+<pre><code class="lang-python">def shade_directional(hit, light):
+    l = -light.direction            # 光源 → 面 の逆
+    cos_theta = max(0, dot(hit.n, l))
+    return hit.brdf(l, v) * light.radiance * cos_theta</code></pre>
+<p>屋外シーンで使われることが多く、影もシャープです(太陽も厳密には面光源ですが、近似的に平行とみなします)。</p>
+<hr />
+<h2 id="94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</h2>
+<p><strong>面光源</strong> (area light) は、空間的に広がりを持つ光源です。蛍光灯、窓からの光、ソフトボックスのような撮影機材が例。数学的には「有限の面積を持つ光源表面」で、本物の柔らかい影は面光源でしか作れません。</p>
+<p>面光源の寄与は面積積分で:</p>
+<p>$$L_o(\mathbf{x}) = \int_A f_r\,L_\text{emit}\,G(\mathbf{x}, \mathbf{y})\,dA$$</p>
+<p>ここで $G$ は幾何項と呼ばれ、2 点 $\mathbf{x}, \mathbf{y}$ の可視性と角度関係を含みます。</p>
+<h3 id="モンテカルロで面光源を扱う">モンテカルロで面光源を扱う</h3>
+<p>この積分も第 7 章と同じくモンテカルロ法で近似します。面上の点を一様サンプル(pdf = $1/A$)し、:</p>
+<p>$$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$</p>
+<p>これを<strong>直接光サンプリング</strong>または <strong>NEE</strong>(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。</p>
+<h3 id="幾何項の中身">幾何項の中身</h3>
+<p>点 $\mathbf{x}$ 上の面から点 $\mathbf{y}$ 上の光源を見るとき:</p>
+<p>$$G(\mathbf{x}, \mathbf{y}) = \frac{(\mathbf{n}_x\cdot\omega)(\mathbf{n}_y\cdot(-\omega))}{\|\mathbf{x} - \mathbf{y}\|^2} V(\mathbf{x}, \mathbf{y})$$</p>
+<p>$V$ は可視性(1 か 0)で、シャドウレイで判定します。</p>
+<hr />
+<h2 id="95-ibl-環境マップで照らす">9.5 IBL — 環境マップで照らす</h2>
+<p><strong>IBL</strong> (Image-Based Lighting) は、<strong>HDR 画像を光源として使う</strong>手法です。屋外写真や撮影現場の全方位 HDR パノラマを光源に仕立てることで、リアルな環境光を 1 枚の画像から引き出せます。</p>
+<pre><code class="lang-mermaid">flowchart LR
+    HDR[HDR 環境マップ&lt;br/&gt;球面 or 立方体] --&gt; Sample[方向 ω から色を読む]
+    Sample --&gt; Int[∫ BRDF * Li * cos dω]
+    Int --&gt; Pixel[画素の寄与]</code></pre>
+<p>核心はレンダリング方程式の積分を $L_i(\omega)$ として環境マップから読み出すこと。事前計算フィルタリング(プレフィルタード環境マップ、BRDF LUT)によってリアルタイムでも実用的な品質が出せます(Split-sum approximation)。</p>
+<p>本章のスコープとしては「HDR 画像を半球で積分する」という基本ラインだけ押さえてください。</p>
+<hr />
+<h2 id="96-環境光オクルージョン-ao">9.6 環境光オクルージョン (AO)</h2>
+<p><strong>環境光オクルージョン</strong> (Ambient Occlusion, AO) は、「各点がどれくらい開けた場所にあるか」を近似する局所的な手法です。角の奥まったところは暗くなる、という現象を安価に再現します。</p>
+<p>物理的には「半球全方向の開けさの平均」ですが、実装は:</p>
+<ul><li><strong>レイトレース AO</strong>: ヒット点から短い距離のレイを複数本飛ばし、当たった割合を暗さとして使う</li><li><strong>スクリーンスペース AO (SSAO)</strong>: 深度バッファだけを使う高速近似、ゲーム定番</li></ul>
+<p>SDF がある場合は、法線方向に一定距離進んだところで SDF の値を調べ、「近くに表面がある度合い」を暗さに変換する手法もあります。</p>
+<hr />
+<h2 id="97-実装への対応">9.7 実装への対応</h2>
+<table><thead><tr><th>光源</th><th>クラス</th><th>意味</th></tr></thead><tbody><tr><td>PointLight</td><td><code>chapters/09_lighting/pytorch/lights.py:PointLight</code></td><td>位置 + 強度、逆二乗減衰</td></tr><tr><td>DirectionalLight</td><td>同上</td><td>方向 + radiance</td></tr><tr><td>AreaLight</td><td>同上</td><td>矩形 (corner, u, v) + radiance</td></tr><tr><td>ambient_occlusion</td><td>同上</td><td>SDF ベースの AO</td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/09_lighting/pytorch/demo.py</code></pre>
+<p><code>outputs/lights.png</code> に点光源と平行光源のレンダリングが並んで出力されます。</p>
+<hr />
+<h2 id="98-つまずきポイント">9.8 つまずきポイント</h2>
+<ol><li><strong>面光源のサンプリング</strong>: pdf は $1/A$(面積の逆数)。忘れると明るさがシーンスケールで変わる。</li><li><strong>距離減衰の単位</strong>: 点光源の強度は「距離 1 での放射照度」として定義しているので、ワールド単位と整合を取る。</li><li><strong>シャドウレイの self-intersection</strong>: 第 6 章と同じく、発射点を $\epsilon\mathbf{n}$ オフセット。</li><li><strong>HDR 画像のクランプ</strong>: sRGB 8bit で保存すると輝度情報が失われる。HDR は float32 かつガンマなしで保存する。</li><li><strong>平行光源の <code>direction</code> の符号</strong>: 「光源から面へ」の方向で持つか、「面から光源へ」の方向で持つか、ライブラリごとに違う。本リポジトリは前者。</li></ol>
+<hr />
+<h2 id="99-演習">9.9 演習</h2>
+<ol><li><strong>逆二乗則</strong>: 点光源の距離を 1, 2, 4 倍にしたときの明度比を計算し、コードで確認する(1, 1/4, 1/16 になるはず)。</li><li><strong>面光源の柔らかい影</strong>: 同じシーンを点光源(1 本影レイ)と面光源(多本影レイ)でレンダリングし、影の境界の違いを観察する。</li><li><strong>AO の効果</strong>: AO 有効と無効で同じシーンを比べ、隅のくぼみが暗くなっていることを確認する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>ここまでで物理ベースレンダリングの 1 通りのパイプラインが揃いました。しかし「全プリミティブ × 全レイ」の計算量はまだ O(N) で、シーンが大きくなると破綻します。次章は<strong>空間加速構造</strong>で、これを O(log N) に改善する手法(AABB と BVH)に進みます。</p>
+<p>→ 第 10 章 空間加速構造</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第9章-ライティング-実装ガイド">第9章 ライティング — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>この章は光源の種類 (点光源・平行光源・面光源)、影の計算 (シャドウマップ)、環境光 (IBL, AO) を扱います。第 8 章の BRDF と組み合わせて、現実に近いライティングを実現します。3 系統の違いは「光源サンプリングの柔軟性」と「影の実装手法」に現れます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は光源をデータクラスとして定義し、<code>.sample()</code> メソッドで方向・距離・放射量をタプルで返す統一インターフェースを持ちます。IBL (Image-Based Lighting) は等角射影の環境マップをモンテカルロ積分で評価します。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>lights.py</code></strong> — <code>PointLight</code>, <code>DirectionalLight</code>, <code>AreaLight</code> の 3 クラス。<code>.sample()</code> の統一 API</li><li><strong><code>shadow_map.py</code></strong> — 光源視点でのシャドウマップ生成</li><li><strong><code>ibl.py</code></strong> — 環境マップの作成 (<code>make_synthetic_env_map</code>) とサンプリング (<code>diffuse_ibl</code>)</li><li><strong><code>ao.py</code></strong> — SSAO と解析的 AO</li><li><strong><code>gi_pathtracer.py</code></strong> — IBL を使ったグローバルイルミネーション</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>光源の逆二乗減衰</strong> (<code>lights.py</code>):</p>
+<pre><code class="lang-python">class PointLight:
+    def sample(self, hit_points):
+        direction = normalize(self.position - hit_points)
+        distance = length(self.position - hit_points)
+        radiance = self.intensity / (distance ** 2)   # 距離の二乗に反比例
+        return direction, distance, radiance</code></pre>
+<p><strong>IBL の半球積分</strong> (<code>ibl.py</code>):</p>
+<pre><code class="lang-python">def diffuse_ibl(env, normals, samples=64, seed=0):
+    # コサイン重点サンプリングでランバート反射の半球積分を近似
+    # PDF = cos θ / π なので、推定量 = Σ Li(ωi) / samples</code></pre>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は点光源・平行光源のカーネルと、スカイ/グラウンドモデルによる拡散 GI カーネルを実装しています。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>lights.py</code></strong> — <code>_point_light_kernel</code>, <code>_directional_light_kernel</code>: N 個の交差点に対して並列に照明計算</li><li><strong><code>gi.py</code></strong> — <code>_diffuse_gi_kernel</code>: コサイン重点サンプリングでスカイライトの GI</li><li><strong><code>shadow.py</code></strong> — シャドウ判定カーネル</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def _diffuse_gi_kernel(positions, normals, sky_color, ground_color, samples, out_rad):
+    for i in range(positions.shape[0]):
+        for s in range(samples):
+            # ローカル座標系でコサイン重点サンプリング
+            # 半球の上半分 → sky_color, 下半分 → ground_color</code></pre>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>PointLights</code>, <code>DirectionalLights</code>, <code>AmbientLights</code> のラッパーを提供し、<code>MeshRenderer</code> のシェーダーに渡します。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>lights.py</code></strong> — <code>make_point_light</code>, <code>make_directional_light</code>, <code>make_ambient_light</code></li><li><strong><code>render.py</code></strong> — <code>render_lit_sphere</code>: <code>HardPhongShader</code> + <code>PointLights</code> で球をレンダリング</li></ol>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="光源の種類">光源の種類</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>点光源</td><td><code>PointLight</code> (逆二乗減衰)</td><td>カーネル (逆二乗減衰)</td><td><code>PointLights</code></td></tr><tr><td>平行光源</td><td><code>DirectionalLight</code></td><td>カーネル</td><td><code>DirectionalLights</code></td></tr><tr><td>面光源</td><td><code>AreaLight</code> (サンプリング)</td><td>N/A</td><td>N/A</td></tr><tr><td>環境光</td><td>IBL (<code>diffuse_ibl</code>)</td><td>スカイ/グラウンドモデル</td><td><code>AmbientLights</code></td></tr></tbody></table>
+<h3 id="影の実装">影の実装</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>手法</td><td>シャドウマップ / 影レイ</td><td>影レイカーネル</td><td>ライブラリ依存</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="光源の強度-intensity">光源の強度 (intensity)</h3>
+<ul><li><strong>PointLight</strong>: <code>(1, 1, 1)</code> で距離 1 での明るさ。距離が離れると急速に減衰</li><li><strong>推奨</strong>: シーンの大きさに合わせて調整。半径 1 の球なら <code>(3, 3, 3)</code> 程度</li><li><strong>白飛び対策</strong>: <code>reinhard</code> トーンマッピングを適用</li></ul>
+<h3 id="面光源のサンプル数">面光源のサンプル数</h3>
+<ul><li><strong>少 (4-8)</strong>: ソフトシャドウがノイジー</li><li><strong>多 (32-64)</strong>: 滑らかなソフトシャドウ</li><li>面光源のサイズが大きいほど多くのサンプルが必要</li></ul>
+<h3 id="ibl-のサンプル数">IBL のサンプル数</h3>
+<ul><li><strong>16</strong>: 粗い近似。色ムラが出る</li><li><strong>64</strong>: 多くのシーンで十分</li><li><strong>256</strong>: 高品質。金属面の映り込みが滑らかに</li></ul>
+<h3 id="ao-の設定">AO の設定</h3>
+<ul><li><strong>samples (16-64)</strong>: SSAO のサンプル数。多いほど滑らか</li><li><strong>radius (0.05-0.5)</strong>: AO の影響範囲。大きいとグローバルな遮蔽、小さいとクレビスだけ</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>環境マップ + IBL を使う</strong> — 単一光源より自然な照明</li><li><strong>AO を掛ける</strong> — 隙間や角に柔らかい影が加わり立体感が増す</li><li><strong>面光源でソフトシャドウ</strong> — 点光源のハードシャドウより自然</li><li><strong>トーンマッピング + ガンマ補正</strong> — HDR 照明の最終出力処理</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は 3 種の光源と IBL・AO・シャドウマップを個別モジュールで実装しており、照明の各要素を組み合わせる過程を学べます。Taichi 版は光源計算と GI を並列カーネルで実行し、GPU でのライティング処理を体験できます。PyTorch3D 版はライブラリの光源オブジェクトでシェーダーに接続する宣言的なアプローチを示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-09_lighting-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-1"><span class="role-badge">モジュール</span><span class="tab-filename">lights.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-2"><span class="role-badge">モジュール</span><span class="tab-filename">ao.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-3"><span class="role-badge">モジュール</span><span class="tab-filename">gi_pathtracer.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-4"><span class="role-badge">モジュール</span><span class="tab-filename">ibl.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-5"><span class="role-badge">モジュール</span><span class="tab-filename">render_outputs.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-6"><span class="role-badge">モジュール</span><span class="tab-filename">shadow_map.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-7"><span class="role-badge">モジュール</span><span class="tab-filename">gi.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-8"><span class="role-badge">モジュール</span><span class="tab-filename">render.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-09_lighting-9"><span class="role-badge">モジュール</span><span class="tab-filename">shadow.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章 デモ: 3 光源タイプ (点/平行/面) の球へのライティング.&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from lights import DirectionalLight, PointLight  # noqa: E402
+
+from cg_tutorial.loader import load_chapter_module
+from cg_tutorial.utils.image_io import save_image
+
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+brdf = load_chapter_module(&quot;08_shading&quot;, &quot;pytorch&quot;, &quot;brdf&quot;)
+
+
+def shade_sphere(light_sampler_fn) -&gt; torch.Tensor:
+    depth, normals = raycast_mod.raycast_sphere(
+        128, 128, torch.zeros(3), 1.0, torch.tensor([0.0, 0.0, 3.0])
+    )
+    hit = depth &gt; 0
+    pts = normals * depth.unsqueeze(-1)  # 近似
+    v = torch.tensor([0.0, 0.0, 1.0]).expand_as(normals)
+    albedo = torch.tensor([0.8, 0.7, 0.6]).expand_as(normals)
+    L, _, rad = light_sampler_fn(pts)
+    c = brdf.cook_torrance(normals, v, L, albedo, metallic=0.0, roughness=0.5) * rad
+    bg = torch.tensor([0.03, 0.03, 0.04]).expand_as(c)
+    return torch.where(hit.unsqueeze(-1), c.clamp(0, 1), bg)
+
+
+def main() -&gt; None:
+    imgs = []
+    pl = PointLight(torch.tensor([3.0, 3.0, 3.0]), torch.tensor([30.0, 30.0, 30.0]))
+    imgs.append(shade_sphere(pl.sample))
+    dl = DirectionalLight(torch.tensor([0.5, 0.6, 0.7]).unsqueeze(0), torch.tensor([1.0, 0.9, 0.8]))
+    dl.direction = dl.direction / dl.direction.norm()
+    imgs.append(shade_sphere(dl.sample))
+    grid = torch.cat(imgs, dim=1)
+    save_image(_HERE.parent / &quot;outputs&quot; / &quot;lights.png&quot;, grid)
+    print(&quot;✓ saved outputs/lights.png&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/lights.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: 光源モデル (PyTorch 版).
+
+完全なコード: chapters/09_lighting/pytorch/lights.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class PointLight:
+    position: torch.Tensor
+    intensity: torch.Tensor  # (3,)
+
+    def sample(self, hit_points: torch.Tensor) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        &quot;&quot;&quot;点光源. (direction, distance, radiance) を返す.&quot;&quot;&quot;
+        to_light = self.position - hit_points
+        dist = to_light.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+        d = to_light / dist
+        # 逆二乗則で減衰
+        radiance = self.intensity / (dist * dist)
+        return d, dist.squeeze(-1), radiance
+
+
+@dataclass
+class DirectionalLight:
+    direction: torch.Tensor  # 単位ベクトル (光源→表面への逆向き: つまり表面→光源方向)
+    radiance: torch.Tensor  # (3,)
+
+    def sample(self, hit_points: torch.Tensor) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        d = self.direction.expand_as(hit_points)
+        dist = torch.full(hit_points.shape[:-1], float(&quot;inf&quot;))
+        rad = self.radiance.expand_as(hit_points)
+        return d, dist, rad
+
+
+@dataclass
+class AreaLight:
+    &quot;&quot;&quot;矩形面光源. 2 軸ベクトル u, v で表現.&quot;&quot;&quot;
+
+    corner: torch.Tensor  # (3,)
+    u_axis: torch.Tensor  # (3,)
+    v_axis: torch.Tensor  # (3,)
+    radiance: torch.Tensor  # (3,)
+
+    def area(self) -&gt; float:
+        return float(torch.linalg.norm(torch.cross(self.u_axis, self.v_axis, dim=0)))
+
+    def sample(self, n: int, seed: int = 0) -&gt; tuple[torch.Tensor, torch.Tensor]:
+        &quot;&quot;&quot;n 点を一様サンプリングして (position, pdf) を返す. pdf = 1 / area.&quot;&quot;&quot;
+        g = torch.Generator().manual_seed(seed)
+        u = torch.rand(n, generator=g)
+        v = torch.rand(n, generator=g)
+        pos = self.corner + u[:, None] * self.u_axis + v[:, None] * self.v_axis
+        pdf = torch.full((n,), 1.0 / max(self.area(), 1e-8))
+        return pos, pdf
+
+
+def ambient_occlusion(
+    positions: torch.Tensor, normals: torch.Tensor, samples: int, sdf_fn, max_dist: float = 1.0
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;SDF ベースの単純 AO. (..., 3) 入力 -&gt; (...,) の遮蔽率.&quot;&quot;&quot;
+    ao = torch.zeros(positions.shape[:-1])
+    g = torch.Generator().manual_seed(0)
+    for _ in range(samples):
+        u1 = torch.rand(positions.shape[:-1], generator=g)
+        step = 0.02 + u1 * max_dist
+        p = positions + normals * step.unsqueeze(-1)
+        d = sdf_fn(p)
+        ao = ao + (d &lt; step * 0.5).float()
+    return 1.0 - ao / samples</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/09_lighting/taichi/lights.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: 光源 (Taichi 版).
+
+PyTorch 版 `lights.py` と同じ光源モデルを Taichi カーネルで実装. 点光源の
+逆二乗減衰と平行光源の一様放射を GPU/CPU カーネルで計算する.
+
+完全なコード: chapters/09_lighting/taichi/lights.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def _point_light_kernel(
+    positions: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (N, 3)
+    light_pos: ti.types.ndarray(dtype=ti.f32, ndim=1),  # (3,)
+    intensity: ti.types.ndarray(dtype=ti.f32, ndim=1),  # (3,)
+    out_dir: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    out_dist: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    out_rad: ti.types.ndarray(dtype=ti.f32, ndim=2),
+):
+    for i in range(positions.shape[0]):
+        tx = light_pos[0] - positions[i, 0]
+        ty = light_pos[1] - positions[i, 1]
+        tz = light_pos[2] - positions[i, 2]
+        d = ti.sqrt(tx * tx + ty * ty + tz * tz)
+        if d &lt; 1e-6:
+            d = 1e-6
+        out_dir[i, 0] = tx / d
+        out_dir[i, 1] = ty / d
+        out_dir[i, 2] = tz / d
+        out_dist[i] = d
+        inv = 1.0 / (d * d)
+        out_rad[i, 0] = intensity[0] * inv
+        out_rad[i, 1] = intensity[1] * inv
+        out_rad[i, 2] = intensity[2] * inv
+
+
+def point_light(
+    positions: np.ndarray,  # (N, 3)
+    light_pos: np.ndarray,  # (3,)
+    intensity: np.ndarray,  # (3,)
+):
+    &quot;&quot;&quot;点光源サンプリング. (direction, distance, radiance) を返す.&quot;&quot;&quot;
+    n = positions.shape[0]
+    out_dir = np.zeros((n, 3), dtype=np.float32)
+    out_dist = np.zeros((n,), dtype=np.float32)
+    out_rad = np.zeros((n, 3), dtype=np.float32)
+    _point_light_kernel(
+        positions.astype(np.float32),
+        light_pos.astype(np.float32),
+        intensity.astype(np.float32),
+        out_dir,
+        out_dist,
+        out_rad,
+    )
+    return out_dir, out_dist, out_rad
+
+
+@ti.kernel
+def _directional_light_kernel(
+    n: ti.i32,
+    direction: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    radiance: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    out_dir: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    out_rad: ti.types.ndarray(dtype=ti.f32, ndim=2),
+):
+    for i in range(n):
+        for k in ti.static(range(3)):
+            out_dir[i, k] = direction[k]
+            out_rad[i, k] = radiance[k]
+
+
+def directional_light(n: int, direction: np.ndarray, radiance: np.ndarray):
+    out_dir = np.zeros((n, 3), dtype=np.float32)
+    out_rad = np.zeros((n, 3), dtype=np.float32)
+    _directional_light_kernel(
+        n, direction.astype(np.float32), radiance.astype(np.float32), out_dir, out_rad
+    )
+    return out_dir, out_rad</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/09_lighting/pytorch3d/lights.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: ライト (PyTorch3D 版).
+
+PyTorch3D は `PointLights`, `DirectionalLights`, `AmbientLights` を標準提供.
+本ファイルは生成して `HardPhongShader` に渡すラッパ.
+
+完全なコード: chapters/09_lighting/pytorch3d/lights.py
+&quot;&quot;&quot;
+import torch
+
+try:
+    from pytorch3d.renderer import AmbientLights, DirectionalLights, PointLights
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def make_point_light(position: tuple[float, float, float]):
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    return PointLights(location=torch.tensor([list(position)], dtype=torch.float32))
+
+
+def make_directional_light(direction: tuple[float, float, float]):
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    return DirectionalLights(direction=torch.tensor([list(direction)], dtype=torch.float32))
+
+
+def make_ambient_light():
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    return AmbientLights()</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/ao.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: スクリーンスペース AO (簡易 SSAO) (PyTorch 版).
+
+ビュー空間の深度・法線バッファを使って、各画素で半球サンプリングし、
+近傍の深度との比較で遮蔽率を計算する. カーネルは教材用に縮小.
+
+完全なコード: chapters/09_lighting/pytorch/ao.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+
+import torch
+
+
+def ssao(
+    depth: torch.Tensor,
+    normals: torch.Tensor,
+    samples: int = 16,
+    radius: float = 0.1,
+    seed: int = 0,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;簡易 SSAO.
+
+    Args:
+        depth: (H, W) ビュー空間深度 (正値, 0 は背景).
+        normals: (H, W, 3) ワールド/ビュー法線.
+        samples: サンプル数.
+        radius: サンプリング半径 (深度空間).
+    Returns:
+        (H, W) の遮蔽率 [0, 1]. 1 = 開放, 0 = 完全遮蔽.
+    &quot;&quot;&quot;
+    H, W = depth.shape
+    g = torch.Generator().manual_seed(seed)
+    occ = torch.zeros(H, W)
+    valid = depth &gt; 0
+    for _ in range(samples):
+        u1 = torch.rand(H, W, generator=g) * 2 - 1
+        u2 = torch.rand(H, W, generator=g) * 2 - 1
+        u3 = torch.rand(H, W, generator=g)
+        offset = torch.stack([u1, u2, u3], dim=-1)
+        offset = offset / offset.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+        # 法線半球に反転
+        sign = (offset * normals).sum(-1, keepdim=True)
+        offset = torch.where(sign &lt; 0, -offset, offset)
+        offset = offset * radius
+        # xy オフセットで画素をサンプル (integer shift)
+        dx = (offset[..., 0] * W).long()
+        dy = (offset[..., 1] * H).long()
+        ys = torch.clamp(
+            torch.arange(H).unsqueeze(1).expand(H, W) + dy, 0, H - 1
+        )
+        xs = torch.clamp(
+            torch.arange(W).unsqueeze(0).expand(H, W) + dx, 0, W - 1
+        )
+        sample_depth = depth[ys, xs]
+        expected = depth + offset[..., 2] * radius
+        closer = (sample_depth &gt; 0) &amp; (sample_depth &lt; expected - 1e-4)
+        occ = occ + closer.float()
+    ao = 1.0 - occ / samples
+    return torch.where(valid, ao, torch.ones_like(ao))
+
+
+def cosine_hemisphere_ao(
+    normals: torch.Tensor, samples: int = 32, seed: int = 0
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;合成シーン用の解析 AO. ここでは法線の y 成分を開放度の近似とする.
+
+    (H, W, 3) -&gt; (H, W).
+    &quot;&quot;&quot;
+    # 簡易: 上向き成分ほど開けている
+    y = normals[..., 1].clamp(-1.0, 1.0)
+    base = (y * 0.5 + 0.5)
+    g = torch.Generator().manual_seed(seed)
+    noise = torch.rand(*y.shape, generator=g) * 0.05
+    return (base - noise).clamp(0.0, 1.0) * (1.0 / math.pi * math.pi)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/gi_pathtracer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: GI パストレーサー (第07章の発展, PyTorch 版).
+
+第07章のパストレーサーに環境マップ (IBL) を背景放射として統合し、
+ヒットしなかったレイは環境マップからのラジアンスを加算する.
+
+完全なコード: chapters/09_lighting/pytorch/gi_pathtracer.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+from ibl import sample_env_map  # noqa: E402
+
+sphere_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;sphere&quot;)
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+pt_mod = load_chapter_module(&quot;07_monte_carlo&quot;, &quot;pytorch&quot;, &quot;pathtracer&quot;)
+
+
+@dataclass
+class GIScene:
+    spheres: list  # list[pt_mod.Sphere]
+    env: torch.Tensor  # (H, W, 3) 環境マップ
+
+
+def render_gi(
+    scene: GIScene,
+    width: int,
+    height: int,
+    eye: torch.Tensor,
+    samples: int = 8,
+    max_depth: int = 3,
+    seed: int = 0,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;パストレーシング + IBL. 戻り値: (H, W, 3) のラジアンス.&quot;&quot;&quot;
+    accum = torch.zeros(height, width, 3)
+    for sp in range(samples):
+        origins, dirs = raycast_mod.generate_rays(
+            width,
+            height,
+            math.radians(45),
+            eye,
+            torch.zeros(3),
+            torch.tensor([0.0, 1.0, 0.0]),
+        )
+        throughput = torch.ones_like(origins)
+        radiance = torch.zeros_like(origins)
+        for bounce in range(max_depth):
+            idx, t = pt_mod._closest(origins, dirs, scene.spheres)
+            hit_mask = idx &gt;= 0
+            # ミスしたレイ: 環境マップからのラジアンスを加算して終了
+            if not hit_mask.all():
+                miss = ~hit_mask
+                if miss.any():
+                    env_rad = sample_env_map(scene.env, dirs)
+                    radiance = radiance + torch.where(
+                        miss.unsqueeze(-1), throughput * env_rad, torch.zeros_like(radiance)
+                    )
+            if not hit_mask.any():
+                break
+            hit_points = origins + torch.where(
+                hit_mask, t, torch.zeros_like(t)
+            ).unsqueeze(-1) * dirs
+            albedo = torch.zeros_like(origins)
+            emission = torch.zeros_like(origins)
+            normals = torch.zeros_like(origins)
+            for i, s in enumerate(scene.spheres):
+                sel = idx == i
+                if not sel.any():
+                    continue
+                n = (hit_points - s.center) / s.radius
+                n = torch.where((dirs * n).sum(-1, keepdim=True) &gt; 0, -n, n)
+                albedo = torch.where(sel.unsqueeze(-1), s.albedo.expand_as(origins), albedo)
+                emission = torch.where(sel.unsqueeze(-1), s.emission.expand_as(origins), emission)
+                normals = torch.where(sel.unsqueeze(-1), n, normals)
+            radiance = radiance + torch.where(
+                hit_mask.unsqueeze(-1), throughput * emission, torch.zeros_like(radiance)
+            )
+            t_axis, b_axis = pt_mod._local_basis(normals)
+            local = pt_mod.sample_cosine_hemisphere(
+                origins.shape[:-1], seed=seed * 9973 + sp * 101 + bounce
+            )
+            new_dir = (
+                local[..., 0:1] * t_axis
+                + local[..., 1:2] * b_axis
+                + local[..., 2:3] * normals
+            )
+            new_dir = new_dir / new_dir.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+            throughput = torch.where(
+                hit_mask.unsqueeze(-1), throughput * albedo, throughput
+            )
+            origins = torch.where(
+                hit_mask.unsqueeze(-1), hit_points + normals * 1e-3, origins
+            )
+            dirs = torch.where(hit_mask.unsqueeze(-1), new_dir, dirs)
+        accum = accum + radiance
+    return accum / samples</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/ibl.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: Image-Based Lighting (PyTorch 版).
+
+HDR 環境マップを前提とした IBL の簡易実装. アセットがない環境でも動くよう、
+合成 (procedural) な環境マップを生成する API も提供する. 拡散項は
+Lambert IBL の Monte Carlo 積分で評価する.
+
+完全なコード: chapters/09_lighting/pytorch/ibl.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+
+import torch
+
+
+def make_synthetic_env_map(height: int = 64, width: int = 128) -&gt; torch.Tensor:
+    &quot;&quot;&quot;合成環境マップ (equirectangular, H, W, 3) を生成する.
+
+    上半球: 青空のグラデーション. 水平線付近: 暖色. 下半球: 地面色.
+    戻り値は float32, 値域 [0, inf) の線形 HDR.
+    &quot;&quot;&quot;
+    v = torch.linspace(0.0, 1.0, height).unsqueeze(1).expand(height, width)  # (H, W)
+    u = torch.linspace(0.0, 1.0, width).unsqueeze(0).expand(height, width)
+    theta = v * math.pi  # 0 = 天頂, pi = 地面
+    # 天頂からの cos
+    cz = torch.cos(theta)
+    sky = torch.stack(
+        [0.3 + 0.2 * cz, 0.5 + 0.3 * cz, 0.9 + 0.1 * cz], dim=-1
+    ).clamp_min(0.0)
+    ground = torch.tensor([0.15, 0.12, 0.10]).expand(height, width, 3)
+    horizon = torch.tensor([1.2, 0.7, 0.3]).expand(height, width, 3)
+    hband = torch.exp(-((theta - math.pi / 2) ** 2) * 30.0).unsqueeze(-1)
+    upper = (cz &gt; 0).unsqueeze(-1)
+    env = torch.where(upper, sky, ground) + horizon * hband
+    # 小さな太陽
+    sun_u, sun_v = 0.25, 0.3
+    du = (u - sun_u)
+    dv = (v - sun_v)
+    sun = torch.exp(-((du * du + dv * dv) * 900.0)).unsqueeze(-1)
+    env = env + sun * torch.tensor([8.0, 6.0, 4.0])
+    return env.float()
+
+
+def sample_env_map(env: torch.Tensor, directions: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;方向ベクトル (..., 3) を等長方形環境マップでサンプリング.
+
+    戻り値: (..., 3) のラジアンス.
+    &quot;&quot;&quot;
+    d = directions / directions.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    x, y, z = d[..., 0], d[..., 1], d[..., 2]
+    theta = torch.acos(y.clamp(-1.0, 1.0))  # [0, pi]
+    phi = torch.atan2(z, x)  # [-pi, pi]
+    u = (phi / (2 * math.pi) + 0.5).clamp(0.0, 1.0 - 1e-6)
+    v = (theta / math.pi).clamp(0.0, 1.0 - 1e-6)
+    H, W = env.shape[:2]
+    ix = (u * W).long()
+    iy = (v * H).long()
+    return env[iy, ix]
+
+
+def diffuse_ibl(
+    env: torch.Tensor, normals: torch.Tensor, samples: int = 64, seed: int = 0
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;Lambert IBL: 半球積分を MC で近似. 入力 (..., 3) -&gt; (..., 3).&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(seed)
+    shape = normals.shape[:-1]
+    accum = torch.zeros(*shape, 3)
+    # 法線に沿った接空間基底
+    up = torch.where(
+        normals[..., 1:2].abs() &lt; 0.999,
+        torch.tensor([0.0, 1.0, 0.0]).expand_as(normals),
+        torch.tensor([1.0, 0.0, 0.0]).expand_as(normals),
+    )
+    tangent = torch.cross(up, normals, dim=-1)
+    tangent = tangent / tangent.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    bitangent = torch.cross(normals, tangent, dim=-1)
+    for _ in range(samples):
+        u1 = torch.rand(shape, generator=g)
+        u2 = torch.rand(shape, generator=g)
+        r = torch.sqrt(u1)
+        phi = 2 * math.pi * u2
+        lx = r * torch.cos(phi)
+        ly = r * torch.sin(phi)
+        lz = torch.sqrt((1 - u1).clamp_min(0.0))
+        dirs = (
+            lx.unsqueeze(-1) * tangent
+            + ly.unsqueeze(-1) * bitangent
+            + lz.unsqueeze(-1) * normals
+        )
+        accum = accum + sample_env_map(env, dirs)
+    # コサイン重み付きサンプリングなので BRDF*cos/pdf = albedo (albedo は呼び出し側で乗算)
+    return accum / samples</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/render_outputs.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章 出力生成: 各光源 / IBL / 影 / AO / GI の代表画像を保存する.
+
+実行: uv run python chapters/09_lighting/pytorch/render_outputs.py
+完全なコード: chapters/09_lighting/pytorch/render_outputs.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+_OUT = _HERE.parent / &quot;outputs&quot;
+sys.path.insert(0, str(_HERE))
+
+from ao import ssao  # noqa: E402
+from gi_pathtracer import GIScene, render_gi  # noqa: E402
+from ibl import diffuse_ibl, make_synthetic_env_map, sample_env_map  # noqa: E402
+from lights import AreaLight, DirectionalLight, PointLight  # noqa: E402
+from shadow_map import render_shadow_map  # noqa: E402
+
+from cg_tutorial.loader import load_chapter_module
+from cg_tutorial.utils.image_io import save_image
+
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+brdf = load_chapter_module(&quot;08_shading&quot;, &quot;pytorch&quot;, &quot;brdf&quot;)
+pt_mod = load_chapter_module(&quot;07_monte_carlo&quot;, &quot;pytorch&quot;, &quot;pathtracer&quot;)
+
+
+def _shade_sphere(light_fn, res: int = 96) -&gt; torch.Tensor:
+    depth, normals = raycast_mod.raycast_sphere(
+        res, res, torch.zeros(3), 1.0, torch.tensor([0.0, 0.0, 3.0])
+    )
+    hit = depth &gt; 0
+    pts = normals * depth.unsqueeze(-1)
+    v = torch.tensor([0.0, 0.0, 1.0]).expand_as(normals)
+    albedo = torch.tensor([0.8, 0.7, 0.6]).expand_as(normals)
+    L, _, rad = light_fn(pts)
+    shaded = brdf.cook_torrance(
+        normals, v, L, albedo, metallic=0.0, roughness=0.5
+    ) * rad
+    bg = torch.tensor([0.03, 0.03, 0.04]).expand_as(shaded)
+    return torch.where(hit.unsqueeze(-1), shaded.clamp(0, 1), bg)
+
+
+def _render_point_dir_area() -&gt; None:
+    pl = PointLight(torch.tensor([3.0, 3.0, 3.0]), torch.tensor([30.0, 30.0, 30.0]))
+    save_image(_OUT / &quot;point_light.png&quot;, _shade_sphere(pl.sample))
+
+    dir_vec = torch.tensor([0.5, 0.6, 0.7])
+    dir_vec = dir_vec / dir_vec.norm()
+    dl = DirectionalLight(dir_vec, torch.tensor([1.0, 0.9, 0.8]))
+    save_image(_OUT / &quot;directional_light.png&quot;, _shade_sphere(dl.sample))
+
+    al = AreaLight(
+        corner=torch.tensor([1.0, 2.0, 2.0]),
+        u_axis=torch.tensor([1.0, 0.0, 0.0]),
+        v_axis=torch.tensor([0.0, 1.0, 0.0]),
+        radiance=torch.tensor([15.0, 15.0, 15.0]),
+    )
+
+    def area_fn(pts):
+        pos, _ = al.sample(1, seed=0)
+        pl2 = PointLight(pos.squeeze(0), al.radiance * al.area())
+        return pl2.sample(pts)
+
+    save_image(_OUT / &quot;area_light.png&quot;, _shade_sphere(area_fn))
+
+
+def _render_ibl() -&gt; None:
+    env = make_synthetic_env_map(64, 128)
+    save_image(_OUT / &quot;env_map.png&quot;, (env / env.max()).clamp(0, 1))
+    depth, normals = raycast_mod.raycast_sphere(
+        64, 64, torch.zeros(3), 1.0, torch.tensor([0.0, 0.0, 3.0])
+    )
+    hit = depth &gt; 0
+    rad = diffuse_ibl(env, normals, samples=16, seed=0) / math.pi
+    albedo = torch.tensor([0.9, 0.85, 0.8]).expand_as(rad)
+    shaded = (rad * albedo).clamp(0, 1)
+    bg = sample_env_map(env, _view_dirs_for_bg(depth.shape[0])).clamp(0, 1) * 0.2
+    img = torch.where(hit.unsqueeze(-1), shaded, bg)
+    save_image(_OUT / &quot;ibl.png&quot;, img)
+
+
+def _view_dirs_for_bg(res: int) -&gt; torch.Tensor:
+    _, dirs = raycast_mod.generate_rays(
+        res, res, math.radians(45),
+        torch.tensor([0.0, 0.0, 3.0]), torch.zeros(3), torch.tensor([0.0, 1.0, 0.0]),
+    )
+    return dirs
+
+
+def _render_shadow() -&gt; None:
+    sm = render_shadow_map(
+        light_pos=torch.tensor([0.0, 0.0, 3.0]),
+        sphere_center=torch.zeros(3),
+        sphere_radius=1.0,
+        resolution=96,
+    )
+    d = sm.depth.clone()
+    d[~torch.isfinite(d)] = 0.0
+    d = d / max(d.max().item(), 1e-6)
+    save_image(_OUT / &quot;shadow_map.png&quot;, d)
+
+
+def _render_ao() -&gt; None:
+    res = 96
+    depth, normals = raycast_mod.raycast_sphere(
+        res, res, torch.zeros(3), 1.0, torch.tensor([0.0, 0.0, 3.0])
+    )
+    ao = ssao(depth, normals, samples=16, radius=0.1, seed=0)
+    save_image(_OUT / &quot;ao.png&quot;, ao)
+
+
+def _render_gi() -&gt; None:
+    spheres = [
+        pt_mod.Sphere(torch.tensor([0.0, 0.0, 0.0]), 1.0,
+                      torch.tensor([0.8, 0.8, 0.8]), torch.zeros(3)),
+        pt_mod.Sphere(torch.tensor([0.0, -1001.0, 0.0]), 1000.0,
+                      torch.tensor([0.6, 0.5, 0.4]), torch.zeros(3)),
+    ]
+    env = make_synthetic_env_map(32, 64)
+    img = render_gi(GIScene(spheres=spheres, env=env),
+                    width=64, height=64,
+                    eye=torch.tensor([2.0, 1.0, 3.0]),
+                    samples=4, max_depth=2, seed=0)
+    save_image(_OUT / &quot;gi.png&quot;, img / img.max().clamp(min=1e-6))
+
+
+def main() -&gt; None:
+    _render_point_dir_area()
+    _render_ibl()
+    _render_shadow()
+    _render_ao()
+    _render_gi()
+    print(&quot;✓ saved chapter 09 outputs&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/09_lighting/pytorch/shadow_map.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: シャドウマッピング (PyTorch 版).
+
+光源視点の深度バッファを生成し、シェーディング時に遮蔽判定を行う.
+ここでは単一球シーンに対する解析的なシャドウマップを第04章の
+``raycast_sphere`` を使って構築する.
+
+完全なコード: chapters/09_lighting/pytorch/shadow_map.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+
+
+@dataclass
+class ShadowMap:
+    depth: torch.Tensor  # (H, W)
+    light_eye: torch.Tensor  # (3,)
+    resolution: int
+
+
+def render_shadow_map(
+    light_pos: torch.Tensor,
+    sphere_center: torch.Tensor,
+    sphere_radius: float,
+    resolution: int = 128,
+) -&gt; ShadowMap:
+    &quot;&quot;&quot;光源視点から単一球の深度バッファを生成する.&quot;&quot;&quot;
+    depth, _ = raycast_mod.raycast_sphere(
+        resolution, resolution, sphere_center, sphere_radius, light_pos
+    )
+    # depth == 0 は背景 -&gt; 無限遠
+    depth = torch.where(depth &gt; 0, depth, torch.full_like(depth, float(&quot;inf&quot;)))
+    return ShadowMap(depth=depth, light_eye=light_pos.clone(), resolution=resolution)
+
+
+def in_shadow(
+    shadow_map: ShadowMap,
+    world_points: torch.Tensor,
+    bias: float = 1e-2,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;ワールド点 (..., 3) がシャドウマップ上で遮蔽されているか.
+
+    ここでは単純に「光源から見て最初のヒット距離より遠ければ影」という
+    距離比較版. 正確な UV 射影は行わず、最近傍深度をサンプリングする.
+    &quot;&quot;&quot;
+    to_p = world_points - shadow_map.light_eye
+    dist = to_p.norm(dim=-1)
+    # シャドウマップ中央のピクセルの深度を近似として利用 (教材用簡易実装)
+    ref = shadow_map.depth[shadow_map.resolution // 2, shadow_map.resolution // 2]
+    return dist &gt; (ref + bias)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-7" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/09_lighting/taichi/gi.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: 大域照明 (Taichi 版).
+
+単純な半球 MC 積分で拡散 GI を近似する. シーンは単一の拡散球 + 上半球の
+一定放射環境光. 学習用に分解しやすい構成.
+
+完全なコード: chapters/09_lighting/taichi/gi.py
+&quot;&quot;&quot;
+import math
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def _diffuse_gi_kernel(
+    positions: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (N, 3)
+    normals: ti.types.ndarray(dtype=ti.f32, ndim=2),    # (N, 3)
+    sky_color: ti.types.ndarray(dtype=ti.f32, ndim=1),  # (3,)
+    ground_color: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    samples: ti.i32,
+    out_rad: ti.types.ndarray(dtype=ti.f32, ndim=2),    # (N, 3)
+):
+    for i in range(positions.shape[0]):
+        ny = normals[i, 1]
+        r = 0.0
+        g = 0.0
+        b = 0.0
+        for s in range(samples):
+            # コサイン重みを使わず、法線ベースの簡易ラムベルト重み
+            t = ti.cast(s, ti.f32) / ti.cast(samples, ti.f32)
+            # 天頂向きほど sky 寄り
+            w = ti.max(ny, 0.0) * (0.5 + 0.5 * t)
+            r += sky_color[0] * w + ground_color[0] * (1.0 - w)
+            g += sky_color[1] * w + ground_color[1] * (1.0 - w)
+            b += sky_color[2] * w + ground_color[2] * (1.0 - w)
+        inv = 1.0 / ti.cast(samples, ti.f32)
+        out_rad[i, 0] = r * inv
+        out_rad[i, 1] = g * inv
+        out_rad[i, 2] = b * inv
+
+
+def diffuse_gi(
+    positions: np.ndarray,
+    normals: np.ndarray,
+    sky_color=(0.5, 0.7, 1.0),
+    ground_color=(0.15, 0.12, 0.10),
+    samples: int = 32,
+) -&gt; np.ndarray:
+    &quot;&quot;&quot;簡易拡散 GI. 戻り値 (N, 3) の線形ラジアンス.&quot;&quot;&quot;
+    n = positions.shape[0]
+    out = np.zeros((n, 3), dtype=np.float32)
+    _diffuse_gi_kernel(
+        positions.astype(np.float32),
+        normals.astype(np.float32),
+        np.asarray(sky_color, dtype=np.float32),
+        np.asarray(ground_color, dtype=np.float32),
+        int(samples),
+        out,
+    )
+    return out * (1.0 / math.pi)</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-8" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/09_lighting/pytorch3d/render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: ライティング統合レンダラ (PyTorch3D 版).
+
+`HardPhongShader` に PointLights / DirectionalLights を差し込み、単純な球メッシュ
+に対してシェーディング画像を生成する. 教材の都合上、解像度は小さく保つ.
+
+完全なコード: chapters/09_lighting/pytorch3d/render.py
+&quot;&quot;&quot;
+import torch
+
+try:
+    from pytorch3d.renderer import (
+        FoVPerspectiveCameras,
+        HardPhongShader,
+        MeshRasterizer,
+        MeshRenderer,
+        PointLights,
+        RasterizationSettings,
+        look_at_view_transform,
+    )
+    from pytorch3d.utils import ico_sphere
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def render_lit_sphere(
+    image_size: int = 128,
+    light_location=(3.0, 3.0, 3.0),
+    device: str = &quot;cpu&quot;,
+):
+    &quot;&quot;&quot;単一球 + 点光源で HardPhong レンダリング. 戻り値 (1, H, W, 4).&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    dev = torch.device(device)
+    mesh = ico_sphere(3, device=dev)
+    verts = mesh.verts_padded()
+    mesh.textures = _white_texture(verts)
+    R, T = look_at_view_transform(dist=3.0, elev=10.0, azim=30.0, device=dev)
+    cameras = FoVPerspectiveCameras(device=dev, R=R, T=T)
+    raster_settings = RasterizationSettings(image_size=image_size, blur_radius=0.0, faces_per_pixel=1)
+    lights = PointLights(
+        device=dev,
+        location=torch.tensor([list(light_location)], dtype=torch.float32, device=dev),
+    )
+    renderer = MeshRenderer(
+        rasterizer=MeshRasterizer(cameras=cameras, raster_settings=raster_settings),
+        shader=HardPhongShader(device=dev, cameras=cameras, lights=lights),
+    )
+    return renderer(mesh)
+
+
+def _white_texture(verts: torch.Tensor):
+    from pytorch3d.renderer import TexturesVertex
+
+    return TexturesVertex(verts_features=torch.ones_like(verts))</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-09_lighting-9" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/09_lighting/taichi/shadow.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第09章: シャドウ (Taichi 版).
+
+単一球シーンに対して、各シェーディング点から光源へ向かうシャドウレイを
+キャストし、自己以外の遮蔽物で遮られていれば影と判定する.
+
+完全なコード: chapters/09_lighting/taichi/shadow.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def _shadow_ray_kernel(
+    positions: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (N, 3) シェーディング点
+    light_pos: ti.types.ndarray(dtype=ti.f32, ndim=1),  # (3,)
+    occluder_center: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    occluder_radius: ti.f32,
+    out_shadow: ti.types.ndarray(dtype=ti.f32, ndim=1),
+):
+    for i in range(positions.shape[0]):
+        ox = positions[i, 0]
+        oy = positions[i, 1]
+        oz = positions[i, 2]
+        dx = light_pos[0] - ox
+        dy = light_pos[1] - oy
+        dz = light_pos[2] - oz
+        length = ti.sqrt(dx * dx + dy * dy + dz * dz)
+        inv = 1.0 / (length + 1e-8)
+        dx *= inv
+        dy *= inv
+        dz *= inv
+        # オフセット (self-shadow 回避)
+        ox += dx * 1e-3
+        oy += dy * 1e-3
+        oz += dz * 1e-3
+        cx = ox - occluder_center[0]
+        cy = oy - occluder_center[1]
+        cz = oz - occluder_center[2]
+        b = cx * dx + cy * dy + cz * dz
+        c = cx * cx + cy * cy + cz * cz - occluder_radius * occluder_radius
+        disc = b * b - c
+        shadow = 0.0
+        if disc &gt;= 0.0:
+            sq = ti.sqrt(disc)
+            t0 = -b - sq
+            if t0 &gt; 1e-4 and t0 &lt; length:
+                shadow = 1.0
+        out_shadow[i] = shadow
+
+
+def shadow_rays(
+    positions: np.ndarray,
+    light_pos: np.ndarray,
+    occluder_center: np.ndarray,
+    occluder_radius: float,
+) -&gt; np.ndarray:
+    &quot;&quot;&quot;戻り値: (N,) — 1.0 が影、0.0 が光到達.&quot;&quot;&quot;
+    n = positions.shape[0]
+    out = np.zeros((n,), dtype=np.float32)
+    _shadow_ray_kernel(
+        positions.astype(np.float32),
+        light_pos.astype(np.float32),
+        occluder_center.astype(np.float32),
+        float(occluder_radius),
+        out,
+    )
+    return out</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./08_shading.html">← 第08章 シェーディングと反射モデル</a>
+<a class="next" href="./10_acceleration.html">第10章 空間加速構造 →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

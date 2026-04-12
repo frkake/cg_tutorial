@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>カリキュラム — CG Tutorial</title>
+    <link rel="stylesheet" href="./assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="curriculum">
+    <header class="navbar">
+      <a class="brand" href="./index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="./curriculum.html">カリキュラム</a>
+        <a href="./compare.html">3 系統比較</a>
+        <a href="./setup.html">環境構築</a>
+        <a href="./glossary.html">用語集</a>
+        <a href="./playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#学習軸">学習軸</a></li><li class="lv2"><a href="#章一覧と依存関係">章一覧と依存関係</a></li><li class="lv2"><a href="#所要感-目安">所要感 (目安)</a></li><li class="lv2"><a href="#各章のテンプレート">各章のテンプレート</a></li><li class="lv2"><a href="#3-系統実装の位置づけ">3 系統実装の位置づけ</a></li><li class="lv2"><a href="#学習順">学習順</a></li></ul></nav>
+      <main class="content">
+        
+        <h1 id="カリキュラム-全14章">カリキュラム — 全14章</h1>
+<p>本リポジトリは CG レンダリングを<strong>体系的に</strong>学べる 14 章構成です。各章は前章の知識を前提として積み上がりますが、章内は独立して開発・保守できるディレクトリに分かれています。</p>
+<h2 id="学習軸">学習軸</h2>
+<p>CG レンダリングは次の 6 つの軸で整理できます。章タイトルを俯瞰するとき、この軸を意識すると「なぜこの順番で学ぶのか」が見えます。</p>
+<table><thead><tr><th>軸</th><th>概要</th><th>該当章</th></tr></thead><tbody><tr><td><strong>画像形成</strong></td><td>3D 空間から 2D 画像を作る仕組み</td><td>02, 05</td></tr><tr><td><strong>可視性</strong></td><td>何が見えるかを決める</td><td>04, 10</td></tr><tr><td><strong>光輸送</strong></td><td>光がどう伝わるかを計算する</td><td>06, 07, 08, 09</td></tr><tr><td><strong>表現</strong></td><td>シーン / ジオメトリをどう記述するか</td><td>03, 11, 13, 14</td></tr><tr><td><strong>高速化</strong></td><td>計算コストを下げる</td><td>10, 14</td></tr><tr><td><strong>最適化</strong></td><td>レンダリングを使って逆に解を求める</td><td>12, 13, 14</td></tr></tbody></table>
+<h2 id="章一覧と依存関係">章一覧と依存関係</h2>
+<pre><code>01 math_basics            (基礎)
+ ├─ 02 camera             (画像形成)
+ │   ├─ 05 rasterization  (画像形成)
+ │   └─ 04 intersection   (可視性)
+ │       ├─ 06 ray_tracing        (光輸送)
+ │       │   ├─ 07 monte_carlo    (光輸送)
+ │       │   │   └─ 09 lighting   (光輸送・大域照明)
+ │       │   └─ 08 shading        (光輸送)
+ │       └─ 10 acceleration       (高速化)
+ ├─ 03 scene_representation       (表現)
+ │   ├─ 11 volume_rendering       (光輸送・表現)
+ │   │   ├─ 13 nerf               (表現・最適化)
+ │   │   └─ 14 gaussian_splatting (表現・最適化)
+ │   └─ 12 differentiable         (最適化)
+ │       ├─ 13 nerf
+ │       └─ 14 gaussian_splatting</code></pre>
+<h2 id="所要感-目安">所要感 (目安)</h2>
+<table><thead><tr><th>章</th><th>難易度</th><th>目安時間</th></tr></thead><tbody><tr><td>01 math_basics</td><td>★☆☆</td><td>2h</td></tr><tr><td>02 camera</td><td>★☆☆</td><td>3h</td></tr><tr><td>03 scene_representation</td><td>★★☆</td><td>3h</td></tr><tr><td>04 intersection</td><td>★★☆</td><td>4h</td></tr><tr><td>05 rasterization</td><td>★★★</td><td>6h</td></tr><tr><td>06 ray_tracing</td><td>★★☆</td><td>4h</td></tr><tr><td>07 monte_carlo</td><td>★★★</td><td>6h</td></tr><tr><td>08 shading</td><td>★★☆</td><td>4h</td></tr><tr><td>09 lighting</td><td>★★★</td><td>5h</td></tr><tr><td>10 acceleration</td><td>★★★</td><td>5h</td></tr><tr><td>11 volume_rendering</td><td>★★☆</td><td>4h</td></tr><tr><td>12 differentiable</td><td>★★★</td><td>6h</td></tr><tr><td>13 nerf</td><td>★★★★</td><td>10h</td></tr><tr><td>14 gaussian_splatting</td><td>★★★★</td><td>10h</td></tr></tbody></table>
+<p>合計約 70 時間 (独習ペース)。</p>
+<h2 id="各章のテンプレート">各章のテンプレート</h2>
+<p>全ての章ドキュメント (<code>docs/chapters/NN_*.md</code>) は以下の 8 項目を必ず含みます:</p>
+<ol><li><strong>問題設定</strong> — その章で解きたい問題は何か</li><li><strong>アルゴリズムの考え方</strong> — 直感的な解説</li><li><strong>数式・処理手順の要点</strong> — 必要な数式と手順</li><li><strong>擬似コード / 処理フロー</strong> — 実装に落とす前の骨格</li><li><strong>実装への対応関係</strong> — どのファイル / 関数がどの数式に対応するか</li><li><strong>重要なデータ構造とテンソル形状</strong> — 入出力の形を明示</li><li><strong>典型的なバグとつまずきどころ</strong> — よくある間違いとその兆候</li><li><strong>出力画像による確認方法</strong> — 何が見えれば正しいか</li></ol>
+<h2 id="3-系統実装の位置づけ">3 系統実装の位置づけ</h2>
+<table><thead><tr><th>系統</th><th>役割</th><th>主な強み</th><th>学習の起点として</th></tr></thead><tbody><tr><td><strong>PyTorch</strong></td><td>主実装</td><td>汎用性・微分可能・GPU</td><td>◎ まずこれを読む</td></tr><tr><td><strong>Taichi</strong></td><td>カーネル実装の比較</td><td>GPU カーネル DSL、低レベル</td><td>○ 実装パラダイムの違いを学ぶ</td></tr><tr><td><strong>PyTorch3D</strong></td><td>抽象化の比較</td><td>高レベル API (Meshes, Cameras, Renderer)</td><td>○ ライブラリが何を隠蔽しているか学ぶ</td></tr></tbody></table>
+<p>詳細は <a href="comparison.md"><code>docs/comparison.md</code></a>。</p>
+<h2 id="学習順">学習順</h2>
+<p><strong>推奨</strong>: 章番号順に進める。各章は「仕様 → テスト → PyTorch → Taichi → PyTorch3D → ノートブック → 検証」の順で学ぶと定着しやすい。</p>
+<p><strong>時短コース</strong>: 画像が出る瞬間を早く見たい場合は、01 → 02 → 04 → 06 → 05 の順でも良い (Whitted レイトレーシングが先、ラスタライズは後)。</p>
+<p><strong>NeRF 最速コース</strong>: 01 → 02 → 03 → 11 → 12 → 13。古典レンダリングは後回し。</p>
+        
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="./assets/js/nav.js"></script>
+    <script type="module" src="./assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

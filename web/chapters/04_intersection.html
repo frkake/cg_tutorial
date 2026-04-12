@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第04章 可視性と交差判定 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="04_intersection">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#41-レイとは何か">4.1 レイとは何か</a></li><li class="lv2"><a href="#42-球とレイの交差-代数的な基本">4.2 球とレイの交差 — 代数的な基本</a></li><li class="lv3"><a href="#ヒット点の法線">ヒット点の法線</a></li><li class="lv2"><a href="#43-平面とレイの交差">4.3 平面とレイの交差</a></li><li class="lv2"><a href="#44-三角形との交差-möllertrumbore-法">4.4 三角形との交差 — Möller–Trumbore 法</a></li><li class="lv3"><a href="#バリセントリック座標の復習">バリセントリック座標の復習</a></li><li class="lv3"><a href="#möllertrumbore-の式">Möller–Trumbore の式</a></li><li class="lv3"><a href="#頂点属性の補間">頂点属性の補間</a></li><li class="lv2"><a href="#45-全体のフロー">4.5 全体のフロー</a></li><li class="lv2"><a href="#46-最小の擬似コード">4.6 最小の擬似コード</a></li><li class="lv2"><a href="#47-実装への対応">4.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#48-つまずきポイント">4.8 つまずきポイント</a></li><li class="lv2"><a href="#49-演習">4.9 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#交差判定のアプローチ">交差判定のアプローチ</a></li><li class="lv3"><a href="#レイ生成">レイ生成</a></li><li class="lv3"><a href="#エプシロン値">エプシロン値</a></li><li class="lv3"><a href="#画像解像度">画像解像度</a></li><li class="lv3"><a href="#カメラ配置">カメラ配置</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">可視性</a><span>/</span>第04章 可視性と交差判定</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第04章-可視性判定と交差判定">第04章 可視性判定と交差判定</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>レイ (半直線) とジオメトリ (球・平面・三角形) の最近接交差点を求める。これが全てのレイトレーシング系手法の土台。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<ul><li><strong>球</strong>: <code>||o + td - c||² = r²</code> を展開して <code>t</code> の二次方程式を解く。判別式で hit/miss。</li><li><strong>平面</strong>: <code>n·(o + td - p) = 0</code> から <code>t = n·(p - o) / n·d</code>。</li><li><strong>三角形</strong>: Möller–Trumbore 法。面法線を計算せずに、バリセントリック (u, v) と <code>t</code> を同時に求める。</li><li><strong>バリセントリック補間</strong>: 頂点属性 <code>a0, a1, a2</code> を <code>w·a0 + u·a1 + v·a2</code> で補間 (<code>w = 1-u-v</code>)。</li></ul>
+<h2 id="数式">数式</h2>
+<h3 id="球">球</h3>
+<p><code>t = -b ± √(b² - c)</code> where <code>b = (o-c)·d</code>, <code>c = |o-c|² - r²</code></p>
+<h3 id="三角形-möllertrumbore">三角形 (Möller–Trumbore)</h3>
+<pre><code>e1 = v1 - v0, e2 = v2 - v0
+p = d × e2, det = e1·p
+u = (o - v0)·p / det
+q = (o - v0) × e1
+v = d·q / det
+t = e2·q / det
+hit iff det &gt; ε, u ≥ 0, v ≥ 0, u+v ≤ 1</code></pre>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>Ray</td><td><code>chapters/04_intersection/pytorch/ray.py:Rays</code></td></tr><tr><td>球</td><td><code>sphere.py:intersect_sphere</code></td></tr><tr><td>平面</td><td><code>plane.py:intersect_plane</code></td></tr><tr><td>三角形</td><td><code>triangle.py:intersect_triangle</code></td></tr><tr><td>補間</td><td><code>triangle.py:interpolate_barycentric</code></td></tr><tr><td>画像レイキャスト</td><td><code>raycast.py:raycast_sphere</code></td></tr></tbody></table>
+<h2 id="データ形状">データ形状</h2>
+<ul><li>ray origin/direction: <code>(..., 3)</code> — バッチ対応</li><li>hit_mask: <code>(...,)</code> bool</li><li>t: <code>(...,)</code> (+inf = no hit)</li><li>bary uv: <code>(..., 2)</code></li></ul>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>ゼロ除算</strong>: 平面で <code>denom ≈ 0</code> (レイ平行) の処理を忘れない。<code>torch.where</code> で安全化。</li><li><strong>self-intersect</strong>: <code>t &gt; ε</code> (1e-6 程度) を閾値に。0 だとシャドウレイが自分に当たる。</li><li><strong>方向の正規化</strong>: <code>direction</code> は常に正規化しておく。非正規化だと <code>t</code> の単位が壊れる。</li><li><strong>CCW 規約</strong>: 外向き法線は CCW 頂点順から。CW と混ぜない。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>pytest chapters/04_intersection/tests/</code> — 8 ケース全通過</li><li><code>python chapters/04_intersection/pytorch/demo.py</code> → <code>outputs/depth.png</code> + <code>outputs/normal.png</code></li><li>球がグラデーション (左下が緑、右上が青) の法線画像であれば正しい。</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/04_intersection/depth.png" alt="depth" loading="lazy" /><figcaption>depth.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/04_intersection/depth_taichi.png" alt="depth_taichi" loading="lazy" /><figcaption>depth_taichi.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/04_intersection/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → raycast.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: レイ-三角形交差判定</figcaption><p class="cg-viz-desc">Möller–Trumbore アルゴリズムの各ステップ (行列式, バリセントリック座標 u, v) をリアルタイムで表示. 三角形頂点とレイ原点をドラッグで操作可能.</p><div class="cg-viz" data-viz="intersection" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="intersection fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: レイパラメータ・球交差・平面交差・ε回避・属性補間</figcaption><p class="cg-viz-desc">レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.</p><div class="cg-viz" data-viz="ch04_diagrams" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="ch04_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第4章-交差判定-レイとジオメトリを出会わせる">第4章 交差判定 — レイとジオメトリを出会わせる</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>レイ(半直線)のパラメータ表記 $\mathbf{o} + t\mathbf{d}$ を自在に使えるようになる。</li><li>球・平面・三角形とレイの交差判定を、数式から自分で導出できる。</li><li>Möller–Trumbore の三角形交差がなぜ定数的に速いのか、直感を持って説明できる。</li></ul></blockquote>
+<p>前章まででシーンの表現を手に入れました。本章からは、いよいよ<strong>光をシミュレートする</strong>側に入ります。レイトレーシング系の手法はすべて「ある半直線が、シーンのどこと衝突するか?」という 1 つの問いに帰着します。この問いに答える道具をここで揃えます。</p>
+<hr />
+<h2 id="41-レイとは何か">4.1 レイとは何か</h2>
+<p><strong>レイ</strong> (ray) は、空間の 1 点 $\mathbf{o}$(origin, 原点)から、単位ベクトル $\mathbf{d}$(direction, 方向)の向きに伸びる<strong>半直線</strong>です。パラメータ $t \ge 0$ で点を表すと:</p>
+<p>$$\mathbf{r}(t) = \mathbf{o} + t\mathbf{d}$$</p>
+<p>$t = 0$ が起点、$t$ が大きくなるにつれてレイが進む、というイメージです。CG ではこの $t$ を<strong>距離</strong>として扱うのが普通で、そのためには <strong>$\mathbf{d}$ は単位ベクトル</strong>(正規化されている)である必要があります。非正規化だと $t$ が意味を持たない単位になります。</p>
+<pre><code class="lang-mermaid">flowchart LR
+    O([o&lt;br/&gt;origin]) --&gt;|t=1| P1[p1]
+    P1 --&gt;|t=2| P2[p2]
+    P2 --&gt;|t=3| P3[p3]</code></pre>
+<p>CG が求めたいのは、典型的には「<strong>このレイがシーンの何かに当たるとすれば、最も近い当たり点はどこか?</strong>」、つまり $t > 0$ の最小の交差パラメータ $t^*$ を求めることです。</p>
+<hr />
+<h2 id="42-球とレイの交差-代数的な基本">4.2 球とレイの交差 — 代数的な基本</h2>
+<p>中心 $\mathbf{c}$ 、半径 $r$ の球面上の点は $\|\mathbf{p} - \mathbf{c}\|^2 = r^2$ を満たします。レイの式を代入すると:</p>
+<p>$$\|\mathbf{o} + t\mathbf{d} - \mathbf{c}\|^2 = r^2$$</p>
+<p>左辺を展開しましょう。$\mathbf{m} = \mathbf{o} - \mathbf{c}$ とおくと:</p>
+<p>$$\|\mathbf{m} + t\mathbf{d}\|^2 = \mathbf{m}\cdot\mathbf{m} + 2t\mathbf{m}\cdot\mathbf{d} + t^2 \mathbf{d}\cdot\mathbf{d} = r^2$$</p>
+<p>$\mathbf{d}$ は単位ベクトルなので $\mathbf{d}\cdot\mathbf{d} = 1$。よって $t$ についての 2 次方程式:</p>
+<p>$$t^2 + 2(\mathbf{m}\cdot\mathbf{d})\,t + (\mathbf{m}\cdot\mathbf{m} - r^2) = 0$$</p>
+<p>$b = \mathbf{m}\cdot\mathbf{d}$、$c = \mathbf{m}\cdot\mathbf{m} - r^2$ とおくと、解は:</p>
+<p>$$t = -b \pm \sqrt{b^2 - c}$$</p>
+<p>判別式 $b^2 - c$ の符号でケース分けします:</p>
+<table><thead><tr><th>判別式</th><th>解釈</th></tr></thead><tbody><tr><td>$< 0$</td><td>交差なし(ヒットしない)</td></tr><tr><td>$= 0$</td><td>接する(重解)</td></tr><tr><td>$> 0$</td><td>2 点で交差</td></tr></tbody></table>
+<p>2 点交差の場合、$t_1 = -b - \sqrt{\cdot}$ と $t_2 = -b + \sqrt{\cdot}$ のうち、$t > 0$ を満たす<strong>小さい方</strong>が最近接ヒットです。$t_1 < 0$ なら原点が球内部にある(カメラが球の中)ということで、 $t_2$ を使います。</p>
+<h3 id="ヒット点の法線">ヒット点の法線</h3>
+<p>ヒット点 $\mathbf{p} = \mathbf{o} + t\mathbf{d}$ における球の外向き法線は、球の中心からヒット点へのベクトルを正規化したもの:</p>
+<p>$$\mathbf{n} = \widehat{\mathbf{p} - \mathbf{c}}$$</p>
+<p>シンプルですね。球はジオメトリとして美しいので、教材の最初のテストに最適です。</p>
+<hr />
+<h2 id="43-平面とレイの交差">4.3 平面とレイの交差</h2>
+<p>点 $\mathbf{p}_0$ を通り、法線 $\mathbf{n}$ の平面の方程式は $\mathbf{n}\cdot(\mathbf{p} - \mathbf{p}_0) = 0$ です。レイの式を代入して $t$ について解くと:</p>
+<p>$$\mathbf{n}\cdot(\mathbf{o} + t\mathbf{d} - \mathbf{p}_0) = 0 \quad \Rightarrow \quad t = \frac{\mathbf{n}\cdot(\mathbf{p}_0 - \mathbf{o})}{\mathbf{n}\cdot\mathbf{d}}$$</p>
+<p>分母 $\mathbf{n}\cdot\mathbf{d}$ が重要です:</p>
+<ul><li><strong>$\mathbf{n}\cdot\mathbf{d} = 0$</strong>: レイが平面と平行。交差しない(または無数の交差)。</li><li><strong>$\mathbf{n}\cdot\mathbf{d} > 0$</strong>: レイが平面の裏側から入射。</li><li><strong>$\mathbf{n}\cdot\mathbf{d} < 0$</strong>: レイが平面の表側から入射(法線に向かって近づく)。</li></ul>
+<p>実装上は <code>denom ≈ 0</code> のケースをゼロ除算から守る必要があります。<code>torch.where</code> や小さな $\epsilon$ でのガードが定石です。</p>
+<hr />
+<h2 id="44-三角形との交差-möllertrumbore-法">4.4 三角形との交差 — Möller–Trumbore 法</h2>
+<p>三角形を平面として扱い、上の平面交差で $t$ を求めた後で「ヒット点が三角形の内側か」をチェックする素朴な方法もあります。しかしこれは遅いし、浮動小数点誤差に弱い。</p>
+<p>業界標準の <strong>Möller–Trumbore</strong> 法は、この 2 ステップをバリセントリック座標を使って 1 度にやってしまいます。</p>
+<h3 id="バリセントリック座標の復習">バリセントリック座標の復習</h3>
+<p>三角形の内部の任意の点は、3 頂点の重み付き平均で表せます:</p>
+<p>$$\mathbf{p} = w_0 \mathbf{v}_0 + w_1 \mathbf{v}_1 + w_2 \mathbf{v}_2, \quad w_0 + w_1 + w_2 = 1$$</p>
+<p>点が三角形の内部にあるのは $w_0, w_1, w_2 \ge 0$ のときだけ。$u = w_1, v = w_2$ とおけば $w_0 = 1 - u - v$ で、条件は $u \ge 0, v \ge 0, u + v \le 1$ にまとまります。</p>
+<h3 id="möllertrumbore-の式">Möller–Trumbore の式</h3>
+<p>レイと三角形の交差は、次の 1 本の連立方程式として書けます:</p>
+<p>$$\mathbf{o} + t\mathbf{d} = (1 - u - v)\mathbf{v}_0 + u\mathbf{v}_1 + v\mathbf{v}_2$$</p>
+<p>未知数 3 つ($t, u, v$)、式は 3 本(x, y, z 成分)。線形代数としてはクラメルの公式で解けますが、三角関数なしのきれいな式にまとめるためにエッジベクトルと外積を使います:</p>
+<p>$$\mathbf{e}_1 = \mathbf{v}_1 - \mathbf{v}_0, \quad \mathbf{e}_2 = \mathbf{v}_2 - \mathbf{v}_0$$</p>
+<p>$$\mathbf{p} = \mathbf{d}\times\mathbf{e}_2, \quad \text{det} = \mathbf{e}_1\cdot\mathbf{p}$$</p>
+<p>ここで <code>det</code> が 0 に近いなら、レイと三角形が平行で交差しません。さもなくば:</p>
+<p>$$\mathbf{s} = \mathbf{o} - \mathbf{v}_0$$ $$u = (\mathbf{s}\cdot\mathbf{p}) / \text{det}$$ $$\mathbf{q} = \mathbf{s}\times\mathbf{e}_1$$ $$v = (\mathbf{d}\cdot\mathbf{q}) / \text{det}$$ $$t = (\mathbf{e}_2\cdot\mathbf{q}) / \text{det}$$</p>
+<p>ヒット条件:</p>
+<p>$$\text{det} > \epsilon, \quad u \ge 0, \quad v \ge 0, \quad u + v \le 1, \quad t > \epsilon$$</p>
+<p>この式は、三角形の頂点以外の前計算(面法線など)を必要としないので、<strong>アニメするメッシュやインスタンス化された三角形</strong>でも高速に動きます。バッチ処理にも向いていて、GPU で大量の三角形 × 大量のレイを一気に捌けます。</p>
+<h3 id="頂点属性の補間">頂点属性の補間</h3>
+<p>交差点でのテクスチャ座標や色は、$(u, v)$ をそのまま重みとして使って補間できます:</p>
+<p>$$\text{attr}(\mathbf{p}) = (1 - u - v)\,a_0 + u\,a_1 + v\,a_2$$</p>
+<p>これはバリセントリック補間の一般形で、ラスタライズ(第 5 章)でも同じ式が出てきます。</p>
+<hr />
+<h2 id="45-全体のフロー">4.5 全体のフロー</h2>
+<p>レイトレース側からのフローを図にしておきましょう。</p>
+<pre><code class="lang-mermaid">flowchart TD
+    Start([レイ r = o + td]) --&gt; Loop{シーンの&lt;br/&gt;全プリミティブ}
+    Loop --&gt; Test[intersect_*(r, prim)]
+    Test --&gt; Hit{ヒットか?}
+    Hit --&gt;|Yes| Update[t* = min(t*, t)&lt;br/&gt;best = prim]
+    Hit --&gt;|No| Next[次へ]
+    Update --&gt; Next
+    Next --&gt; Loop
+    Loop --&gt;|全部終わり| Done([最近接ヒット t*])</code></pre>
+<p>ナイーブには全プリミティブを試します。O(N) ですね。第 10 章の BVH で、ここを O(log N) にする話をします。</p>
+<hr />
+<h2 id="46-最小の擬似コード">4.6 最小の擬似コード</h2>
+<pre><code class="lang-python">def closest_hit(ray, primitives, t_max=1e30):
+    best = None
+    best_t = t_max
+    for prim in primitives:
+        hit, t = intersect(ray, prim)
+        if hit and t &lt; best_t:
+            best_t = t
+            best = prim
+    return best, best_t</code></pre>
+<p><code>intersect</code> は球・平面・三角形それぞれの実装にディスパッチします。実運用ではオブジェクト単位ではなくテンソル一括で処理するのが普通で、<code>hit_mask</code>, <code>t</code>, <code>bary_uv</code> といったバッチ対応の配列を返します。</p>
+<hr />
+<h2 id="47-実装への対応">4.7 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>Ray</td><td><code>chapters/04_intersection/pytorch/ray.py</code></td><td><code>Rays</code></td></tr><tr><td>球交差</td><td><code>sphere.py</code></td><td><code>intersect_sphere</code></td></tr><tr><td>平面交差</td><td><code>plane.py</code></td><td><code>intersect_plane</code></td></tr><tr><td>三角形交差</td><td><code>triangle.py</code></td><td><code>intersect_triangle</code></td></tr><tr><td>バリセントリック補間</td><td><code>triangle.py</code></td><td><code>interpolate_barycentric</code></td></tr><tr><td>画像レイキャスト</td><td><code>raycast.py</code></td><td><code>raycast_sphere</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run pytest chapters/04_intersection/tests/
+uv run python chapters/04_intersection/pytorch/demo.py</code></pre>
+<p><code>outputs/depth.png</code> と <code>outputs/normal.png</code> が生成されます。法線画像では球がグラデーション(左下が緑、右上が青など)で表示されます。これは法線 $(x, y, z)$ を RGB に対応させた可視化です。</p>
+<hr />
+<h2 id="48-つまずきポイント">4.8 つまずきポイント</h2>
+<ol><li><strong>方向ベクトルの非正規化</strong>: <code>direction</code> を正規化し忘れると、$t$ が歪んだ単位になって比較が壊れる。</li><li><strong>self-intersection</strong>: ヒット点から新たにレイを飛ばすとき、$t > \epsilon$ (1e-4 〜 1e-3 程度) を条件にしないと、自分自身に当たってしまう。影が真っ黒になるバグの定番原因。</li><li><strong>ゼロ除算</strong>: 平面の <code>denom ≈ 0</code>、Möller–Trumbore の <code>det ≈ 0</code> は必ずガードする。</li><li><strong>CCW 規約</strong>: 頂点順序で法線が反転する。シーン全体で統一する。</li><li><strong>入射方向と反射方向の混同</strong>: 「レイの向き $\mathbf{d}$」は入射方向。シェーディングでは $-\mathbf{d}$(視線の逆向き)を使う場面もあるので要注意。</li></ol>
+<hr />
+<h2 id="49-演習">4.9 演習</h2>
+<ol><li><strong>球交差の導出</strong>: $\mathbf{o} = (0, 0, 5), \mathbf{d} = (0, 0, -1)$, 球 $\mathbf{c} = (0, 0, 0), r = 1$ のとき、ヒット $t$ が 4 と 6 になることを手計算で確認する。</li><li><strong>退化ケース</strong>: $\mathbf{d}$ が 平面の法線と直交($\mathbf{n}\cdot\mathbf{d} = 0$)のとき、実装が NaN を返さないことを確認する。</li><li><strong>バリセントリック補間</strong>: 三角形の 3 頂点に色 (赤/緑/青) を割り当て、各バリセントリック $(u, v)$ で色補間した結果が中心で灰色になることを確認する。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>本章の交差判定はレイトレースの土台でした。次章では、<strong>対極のアプローチ</strong> — シーン側から画素を決めるラスタライズに進みます。同じ「三角形と画素の対応」という問題を、全く別の視点から解くことになります。</p>
+<p>→ 第 5 章 ラスタライズ</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第4章-交差判定-実装ガイド">第4章 交差判定 — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>レイ (半直線) と幾何形状の交差判定は、レイトレーシングの基盤です。この章では <strong>レイ-球</strong>、<strong>レイ-平面</strong>、<strong>レイ-三角形</strong> (Möller–Trumbore 法) の 3 種を実装しています。PyTorch 版で数式とコードの対応を理解し、Taichi 版で GPU カーネル化の感覚を掴み、PyTorch3D 版で「ラスタライズベースの可視性判定」という別アプローチを見ます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版はレイをバッチで扱います。<code>(H, W, 3)</code> 形状の origins / directions に対して、交差判定を全画素一括で実行します。<code>Rays</code> データクラスが <code>at(t)</code> メソッドを持ち、交差点の計算が直感的に書けます。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>ray.py</code></strong> — <code>Rays</code> データクラスの定義。<code>origin + t * direction</code> がレイの方程式</li><li><strong><code>sphere.py</code></strong> — <code>intersect_sphere</code>: 二次方程式を解く。判別式で交差有無を判定</li><li><strong><code>plane.py</code></strong> — <code>intersect_plane</code>: 平面方程式にレイを代入</li><li><strong><code>triangle.py</code></strong> — <code>intersect_triangle</code>: Möller–Trumbore 法。行列式・バリセントリック座標を同時に計算</li><li><strong><code>raycast.py</code></strong> — <code>generate_rays</code> (カメラからレイ生成) + <code>cast</code> (シーン全体の G-buffer 生成)</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>Möller–Trumbore 法</strong> (<code>triangle.py</code>):</p>
+<pre><code class="lang-python">p = cross(direction, e2)        # 行列式の一部
+det = dot(e1, p)                # 三角形とレイの平行度
+u = dot(t_vec, p) / det         # バリセントリック座標 u
+q = cross(t_vec, e1)
+v = dot(direction, q) / det     # バリセントリック座標 v
+t = dot(e2, q) / det            # 交差距離</code></pre>
+<p>1 回の交差判定で <strong>距離 t とバリセントリック座標 (u, v)</strong> が同時に得られます。<code>u ≥ 0, v ≥ 0, u+v ≤ 1</code> が三角形内部の条件です。</p>
+<p><strong>自己交差の回避</strong> (<code>reflection.py</code>, <code>shadow.py</code>):</p>
+<pre><code class="lang-python">def offset_origin(hit_point, normal, eps=1e-3):
+    return hit_point + eps * normal</code></pre>
+<p>反射レイや影レイの始点を法線方向にわずかにずらすことで、出発点の三角形との誤交差を防ぎます。</p>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>intersection.py</code> にレイ-球交差のカーネルがあり、N 本のレイを並列処理します。レイ生成は <code>ray.py</code> の <code>make_pinhole_rays</code> で numpy ベースです。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>ray.py</code></strong> — <code>make_pinhole_rays</code>: PyTorch 版と同じアルゴリズムを numpy で実装</li><li><strong><code>intersection.py</code></strong> — <code>intersect_sphere_kernel</code>: 1 スレッド = 1 レイ</li><li><strong><code>raycast.py</code></strong> — 統合パイプライン</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def intersect_sphere_kernel(origins, directions, center, radius, out_t, out_hit):
+    for i in range(origins.shape[0]):
+        b = ox * dx + oy * dy + oz * dz   # 内積をスカラーで展開</code></pre>
+<p>PyTorch 版の <code>(a * b).sum(dim=-1)</code> が、各成分のスカラー積の和になっています。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <strong>レイキャスティングではなくラスタライズ</strong> で可視性を判定します。<code>MeshRasterizer</code> が各画素で最も近い面を特定し、<code>fragments.zbuf</code> に深度を書き込みます。結果的に「どの面が見えるか」は同じですが、アプローチが根本的に異なります。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>intersection.py</code></strong> — <code>rasterize_sphere_depth</code>: icosphere メッシュを作成 → ラスタライズ → <code>zbuf</code> を深度画像として返す。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">fragments = rasterizer(meshes)
+zbuf = fragments.zbuf[0, ..., 0]  # (H, W) 深度
+zbuf[zbuf &lt; 0] = float(&quot;inf&quot;)     # ヒットなし → inf</code></pre>
+<p>レイを飛ばさずに深度画像が得られます。GPU ラスタライザはこの操作をハードウェアで高速に実行します。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="交差判定のアプローチ">交差判定のアプローチ</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>手法</td><td>レイ-プリミティブ交差</td><td>レイ-プリミティブ交差 (カーネル)</td><td>ラスタライズ (面 → 画素)</td></tr><tr><td>並列軸</td><td>レイ (テンソル演算)</td><td>レイ (スレッド)</td><td>面 (GPU ラスタライザ)</td></tr><tr><td>出力</td><td><code>(t, hit_mask)</code> テンソル</td><td><code>(t, hit)</code> numpy</td><td><code>zbuf</code> 深度バッファ</td></tr><tr><td>三角形交差</td><td>Möller–Trumbore</td><td>なし (球のみ)</td><td>内部実装 (見えない)</td></tr></tbody></table>
+<h3 id="レイ生成">レイ生成</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>実装</td><td><code>generate_rays</code> (meshgrid + 正規化)</td><td><code>make_pinhole_rays</code> (同等)</td><td>カメラが暗黙的に生成</td></tr><tr><td>出力形状</td><td><code>(H, W, 3)</code> torch.Tensor</td><td><code>(H, W, 3)</code> numpy</td><td>N/A</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="エプシロン値">エプシロン値</h3>
+<ul><li><strong>自己交差回避</strong> (<code>eps=1e-3</code>): 小さすぎるとアクネ (黒い斑点) が出る。大きすぎると影が浮く</li><li><strong>退化三角形判定</strong> (<code>EPS=1e-7</code>): 行列式がゼロに近い三角形をスキップ</li><li><strong>推奨</strong>: デフォルトのまま変更しないのが安全</li></ul>
+<h3 id="画像解像度">画像解像度</h3>
+<ul><li><strong>デフォルト</strong>: 256×256</li><li><strong>推奨</strong>: 512×512 で球の輪郭が滑らかに</li><li>レイトレーシングの計算量は解像度に比例 (O(H×W))</li></ul>
+<h3 id="カメラ配置">カメラ配置</h3>
+<ul><li><strong>eye</strong>: <code>(0, 0, 3)</code> がデフォルト。距離を変えると球の見かけの大きさが変わる</li><li><strong>fov_y</strong>: 45° がデフォルト。画角を狭くすると望遠効果</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>解像度を上げる</strong> — 球のエッジのジャギーが減る</li><li><strong>法線を色に変換して確認</strong> — <code>normal * 0.5 + 0.5</code> で法線マップを可視化</li><li><strong>複数オブジェクトのシーン</strong> — <code>closest_hit</code> で最も近い交差を選択</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は Möller–Trumbore 法の数式がコードに直訳されており、交差判定の理論を学ぶのに最適です。Taichi 版は球交差のカーネル化で「1 レイ = 1 スレッド」の GPU 思考を体験できます。PyTorch3D 版は「レイを飛ばさずにラスタライズで可視性を得る」という別パラダイムを示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-04_intersection-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-04_intersection-1"><span class="role-badge">モジュール</span><span class="tab-filename">raycast.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-04_intersection-2"><span class="role-badge">モジュール</span><span class="tab-filename">plane.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-04_intersection-3"><span class="role-badge">モジュール</span><span class="tab-filename">ray.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-04_intersection-4"><span class="role-badge">モジュール</span><span class="tab-filename">sphere.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-04_intersection-5"><span class="role-badge">モジュール</span><span class="tab-filename">triangle.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-04_intersection-6"><span class="role-badge">モジュール</span><span class="tab-filename">intersection.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/04_intersection/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章 デモ: 単一球の深度 / 法線画像.&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from raycast import raycast_sphere  # noqa: E402
+
+from cg_tutorial.utils.image_io import save_image  # noqa: E402
+
+
+def main() -&gt; None:
+    depth, normals = raycast_sphere(
+        256, 256, center=torch.zeros(3), radius=1.0, eye=torch.tensor([0.0, 0.0, 3.0])
+    )
+    out_dir = _HERE.parent / &quot;outputs&quot;
+    # 深度を [0,1] 正規化
+    depth_vis = (depth - depth[depth &gt; 0].min()) / (depth.max() - depth[depth &gt; 0].min() + 1e-8)
+    depth_vis = torch.where(depth &gt; 0, 1.0 - depth_vis, torch.zeros_like(depth_vis))
+    save_image(out_dir / &quot;depth.png&quot;, depth_vis.unsqueeze(-1).repeat(1, 1, 3), gamma=None)
+    # 法線を [-1,1] -&gt; [0,1]
+    normal_vis = normals * 0.5 + 0.5
+    save_image(out_dir / &quot;normal.png&quot;, normal_vis, gamma=None)
+    print(f&quot;✓ saved {out_dir}/depth.png and normal.png&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/04_intersection/taichi/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章 デモ: 単一球の深度 / 法線画像 (Taichi 版).
+
+PyTorch 版 ``pytorch/demo.py`` と同じパラメータで実行し、出力画像を
+``outputs/depth_taichi.png`` / ``outputs/normal_taichi.png`` に保存する.
+&quot;&quot;&quot;
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from raycast import raycast_sphere  # noqa: E402
+
+from cg_tutorial.utils.image_io import save_image  # noqa: E402
+
+
+def main() -&gt; None:
+    depth, normal = raycast_sphere(
+        256,
+        256,
+        center=np.zeros(3, dtype=np.float32),
+        radius=1.0,
+        eye=np.array([0.0, 0.0, 3.0], dtype=np.float32),
+    )
+    out_dir = _HERE.parent / &quot;outputs&quot;
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    mask = depth &gt; 0
+    if mask.any():
+        d_min = float(depth[mask].min())
+        d_max = float(depth.max())
+        norm = (depth - d_min) / max(d_max - d_min, 1e-8)
+        depth_vis = np.where(mask, 1.0 - norm, 0.0).astype(np.float32)
+    else:
+        depth_vis = depth
+    save_image(
+        out_dir / &quot;depth_taichi.png&quot;,
+        torch.from_numpy(depth_vis).unsqueeze(-1).repeat(1, 1, 3),
+        gamma=None,
+    )
+    normal_vis = (normal * 0.5 + 0.5).astype(np.float32)
+    save_image(out_dir / &quot;normal_taichi.png&quot;, torch.from_numpy(normal_vis), gamma=None)
+    print(f&quot;✓ saved {out_dir}/depth_taichi.png and normal_taichi.png&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/04_intersection/pytorch/raycast.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: レイキャスタ (深度 / 法線画像生成) (PyTorch 版).
+
+完全なコード: chapters/04_intersection/pytorch/raycast.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from sphere import intersect_sphere  # noqa: E402
+
+
+def generate_rays(
+    width: int, height: int, fov_y: float, eye: torch.Tensor, target: torch.Tensor, up: torch.Tensor
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;ピンホールカメラから (H, W) 本のレイを生成. 戻り値 (origin, direction) 形状 (H, W, 3).&quot;&quot;&quot;
+    aspect = width / height
+    f = math.tan(fov_y * 0.5)
+    # 右手系基底
+    forward = (target - eye)
+    forward = forward / forward.norm().clamp_min(1e-8)
+    right = torch.cross(forward, up / up.norm(), dim=0)
+    right = right / right.norm().clamp_min(1e-8)
+    true_up = torch.cross(right, forward, dim=0)
+
+    y = torch.linspace(1.0 - 1.0 / height, -1.0 + 1.0 / height, height)
+    x = torch.linspace(-1.0 + 1.0 / width, 1.0 - 1.0 / width, width)
+    yy, xx = torch.meshgrid(y, x, indexing=&quot;ij&quot;)
+    dirs = (
+        xx.unsqueeze(-1) * (aspect * f) * right
+        + yy.unsqueeze(-1) * f * true_up
+        + forward
+    )
+    dirs = dirs / dirs.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    origins = eye.expand_as(dirs).clone()
+    return origins, dirs
+
+
+def raycast_sphere(
+    width: int,
+    height: int,
+    center: torch.Tensor,
+    radius: float,
+    eye: torch.Tensor,
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;単一球に対してレイキャストし、(H, W) の depth と (H, W, 3) の normal 画像を返す.&quot;&quot;&quot;
+    origins, dirs = generate_rays(
+        width,
+        height,
+        math.radians(45),
+        eye,
+        torch.zeros(3),
+        torch.tensor([0.0, 1.0, 0.0]),
+    )
+    t, hit = intersect_sphere(origins, dirs, center, radius)
+    hit_points = origins + t.unsqueeze(-1) * dirs
+    normals = (hit_points - center) / radius
+    normals = torch.where(hit.unsqueeze(-1), normals, torch.zeros_like(normals))
+    depth = torch.where(hit, t, torch.zeros_like(t))
+    return depth, normals</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/04_intersection/taichi/raycast.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: レイキャスタ (Taichi 版).
+
+PyTorch 版 ``pytorch/raycast.py::raycast_sphere`` と同じ仕様で単一球に対する
+深度画像と法線画像を生成する. カーネルレベルでは 1 ピクセル = 1 スレッドで
+球交差と法線計算を行い、戻り値は numpy 配列.
+
+完全なコード: chapters/04_intersection/taichi/raycast.py
+&quot;&quot;&quot;
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+from ray import make_pinhole_rays  # noqa: E402
+
+
+@ti.kernel
+def _raycast_sphere_kernel(
+    origins: ti.types.ndarray(dtype=ti.f32, ndim=3),
+    directions: ti.types.ndarray(dtype=ti.f32, ndim=3),
+    center: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    radius: ti.f32,
+    out_depth: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    out_normal: ti.types.ndarray(dtype=ti.f32, ndim=3),
+):
+    &quot;&quot;&quot;(H, W, 3) origins/dirs と単一球の交差. 交差なし画素は深度 0, 法線 0.&quot;&quot;&quot;
+    for i, j in ti.ndrange(origins.shape[0], origins.shape[1]):
+        ox = origins[i, j, 0] - center[0]
+        oy = origins[i, j, 1] - center[1]
+        oz = origins[i, j, 2] - center[2]
+        dx = directions[i, j, 0]
+        dy = directions[i, j, 1]
+        dz = directions[i, j, 2]
+        b = ox * dx + oy * dy + oz * dz
+        c = ox * ox + oy * oy + oz * oz - radius * radius
+        disc = b * b - c
+        depth = 0.0
+        nx = 0.0
+        ny = 0.0
+        nz = 0.0
+        if disc &gt;= 0.0:
+            sq = ti.sqrt(disc)
+            t0 = -b - sq
+            t1 = -b + sq
+            cand = t0 if t0 &gt; 1e-6 else t1
+            if cand &gt; 1e-6:
+                depth = cand
+                hx = origins[i, j, 0] + cand * dx
+                hy = origins[i, j, 1] + cand * dy
+                hz = origins[i, j, 2] + cand * dz
+                nx = (hx - center[0]) / radius
+                ny = (hy - center[1]) / radius
+                nz = (hz - center[2]) / radius
+        out_depth[i, j] = depth
+        out_normal[i, j, 0] = nx
+        out_normal[i, j, 1] = ny
+        out_normal[i, j, 2] = nz
+
+
+def raycast_sphere(
+    width: int,
+    height: int,
+    center: np.ndarray,
+    radius: float,
+    eye: np.ndarray,
+    fov_y_deg: float = 45.0,
+) -&gt; tuple[np.ndarray, np.ndarray]:
+    &quot;&quot;&quot;単一球に対するレイキャスト. 戻り値 depth (H, W), normal (H, W, 3).&quot;&quot;&quot;
+    rays = make_pinhole_rays(
+        width,
+        height,
+        math.radians(fov_y_deg),
+        eye.astype(np.float32),
+        np.zeros(3, dtype=np.float32),
+        np.array([0.0, 1.0, 0.0], dtype=np.float32),
+    )
+    depth = np.zeros((height, width), dtype=np.float32)
+    normal = np.zeros((height, width, 3), dtype=np.float32)
+    _raycast_sphere_kernel(
+        rays.origin,
+        rays.direction,
+        center.astype(np.float32),
+        float(radius),
+        depth,
+        normal,
+    )
+    return depth, normal</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/04_intersection/pytorch/plane.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: レイ-平面交差 (PyTorch 版).&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def intersect_plane(
+    origin: torch.Tensor, direction: torch.Tensor, point: torch.Tensor, normal: torch.Tensor
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;無限平面との交差. 交差なしは +inf.&quot;&quot;&quot;
+    denom = (direction * normal).sum(dim=-1)
+    parallel = denom.abs() &lt; 1e-6
+    safe_denom = torch.where(parallel, torch.ones_like(denom), denom)
+    t = ((point - origin) * normal).sum(dim=-1) / safe_denom
+    hit = (~parallel) &amp; (t &gt; 1e-6)
+    t = torch.where(hit, t, torch.full_like(t, float(&quot;inf&quot;)))
+    return t, hit</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/04_intersection/pytorch/ray.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: レイ (PyTorch 版).&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import torch
+
+
+@dataclass
+class Rays:
+    &quot;&quot;&quot;バッチレイ. origin, direction いずれも (..., 3).&quot;&quot;&quot;
+
+    origin: torch.Tensor
+    direction: torch.Tensor
+
+    def at(self, t: torch.Tensor) -&gt; torch.Tensor:
+        &quot;&quot;&quot;レイ上 t 位置の点. t: (...,) -&gt; (..., 3).&quot;&quot;&quot;
+        return self.origin + t.unsqueeze(-1) * self.direction</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/04_intersection/taichi/ray.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: レイ (Taichi 版).
+
+Taichi カーネルでは Python dataclass をそのまま渡せないため、本モジュールでは
+``numpy.ndarray`` を入出力とするユーティリティ関数を提供する. PyTorch 版
+``Rays`` と同じインタフェース (origin, direction, at) を持つ dataclass も
+Python レベルで提供し、ノートブック・テストからの利用を容易にする.
+
+完全なコード: chapters/04_intersection/taichi/ray.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass
+class Rays:
+    &quot;&quot;&quot;バッチレイ (numpy). origin, direction いずれも shape (..., 3), float32.&quot;&quot;&quot;
+
+    origin: np.ndarray
+    direction: np.ndarray
+
+    def at(self, t: np.ndarray) -&gt; np.ndarray:
+        &quot;&quot;&quot;レイ上 t 位置の点. t: (...,) -&gt; (..., 3).&quot;&quot;&quot;
+        return self.origin + t[..., None] * self.direction
+
+
+def make_pinhole_rays(
+    width: int,
+    height: int,
+    fov_y: float,
+    eye: np.ndarray,
+    target: np.ndarray,
+    up: np.ndarray,
+) -&gt; Rays:
+    &quot;&quot;&quot;ピンホールカメラから (H, W) 本のレイを生成 (numpy 実装).
+
+    PyTorch 版 ``pytorch/raycast.py::generate_rays`` と同じ基底を構築する.
+    戻り値 origin/direction の形状は (H, W, 3), dtype は float32.
+    &quot;&quot;&quot;
+    import math
+
+    aspect = width / height
+    f = math.tan(fov_y * 0.5)
+    forward = target - eye
+    forward = forward / max(float(np.linalg.norm(forward)), 1e-8)
+    right = np.cross(forward, up / max(float(np.linalg.norm(up)), 1e-8))
+    right = right / max(float(np.linalg.norm(right)), 1e-8)
+    true_up = np.cross(right, forward)
+
+    ys = np.linspace(1.0 - 1.0 / height, -1.0 + 1.0 / height, height, dtype=np.float32)
+    xs = np.linspace(-1.0 + 1.0 / width, 1.0 - 1.0 / width, width, dtype=np.float32)
+    yy, xx = np.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    dirs = (
+        xx[..., None] * (aspect * f) * right.astype(np.float32)
+        + yy[..., None] * f * true_up.astype(np.float32)
+        + forward.astype(np.float32)
+    )
+    norms = np.linalg.norm(dirs, axis=-1, keepdims=True)
+    dirs = dirs / np.clip(norms, 1e-8, None)
+    origins = np.broadcast_to(eye.astype(np.float32), dirs.shape).copy()
+    return Rays(origin=origins.astype(np.float32), direction=dirs.astype(np.float32))</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/04_intersection/pytorch/sphere.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: レイ-球交差 (PyTorch 版).
+
+完全なコード: chapters/04_intersection/pytorch/sphere.py
+
+二次方程式 `||o + t·d - c||^2 = r^2` を展開して `t` を解く.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def intersect_sphere(
+    origin: torch.Tensor, direction: torch.Tensor, center: torch.Tensor, radius: float
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;(..., 3) のレイと単一球の交差.
+
+    戻り値: (t, hit_mask). t は最小正交差距離、交差なしは +inf.
+    direction は正規化済みを想定.
+    &quot;&quot;&quot;
+    oc = origin - center
+    b = (oc * direction).sum(dim=-1)
+    c = (oc * oc).sum(dim=-1) - radius * radius
+    disc = b * b - c
+    hit = disc &gt;= 0.0
+    sqrt_disc = torch.sqrt(torch.clamp(disc, min=0.0))
+    t0 = -b - sqrt_disc
+    t1 = -b + sqrt_disc
+    # 最小正の t を選ぶ
+    t = torch.where(t0 &gt; 1e-6, t0, t1)
+    hit = hit &amp; (t &gt; 1e-6)
+    t = torch.where(hit, t, torch.full_like(t, float(&quot;inf&quot;)))
+    return t, hit</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/04_intersection/pytorch/triangle.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: Möller–Trumbore によるレイ-三角形交差 (PyTorch 版).
+
+完全なコード: chapters/04_intersection/pytorch/triangle.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+EPS = 1e-7
+
+
+def intersect_triangle(
+    origin: torch.Tensor,
+    direction: torch.Tensor,
+    v0: torch.Tensor,
+    v1: torch.Tensor,
+    v2: torch.Tensor,
+) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;バッチレイと単一三角形の交差.
+
+    戻り値:
+        t: (...,) 交差距離 (+inf が無交差)
+        bary_uv: (..., 2) バリセントリック (u, v), w = 1 - u - v
+        hit_mask: (...,) bool
+    &quot;&quot;&quot;
+    e1 = v1 - v0
+    e2 = v2 - v0
+    p = torch.cross(direction, e2.expand_as(direction), dim=-1)
+    det = (e1 * p).sum(dim=-1)
+    valid = det.abs() &gt; EPS
+    inv_det = 1.0 / det.clamp(min=EPS)
+    # det が負でも処理できるようにサイン込みで
+    inv_det = torch.where(det.abs() &gt; EPS, 1.0 / det, torch.zeros_like(det))
+    t_vec = origin - v0
+    u = (t_vec * p).sum(dim=-1) * inv_det
+    q = torch.cross(t_vec, e1.expand_as(t_vec), dim=-1)
+    v = (direction * q).sum(dim=-1) * inv_det
+    t = (e2.expand_as(q) * q).sum(dim=-1) * inv_det
+    hit = valid &amp; (u &gt;= 0) &amp; (v &gt;= 0) &amp; (u + v &lt;= 1) &amp; (t &gt; EPS)
+    t = torch.where(hit, t, torch.full_like(t, float(&quot;inf&quot;)))
+    bary = torch.stack([u, v], dim=-1)
+    return t, bary, hit
+
+
+def interpolate_barycentric(
+    bary_uv: torch.Tensor, a0: torch.Tensor, a1: torch.Tensor, a2: torch.Tensor
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;頂点属性のバリセントリック補間. a* は (..., C), bary_uv は (..., 2).&quot;&quot;&quot;
+    u = bary_uv[..., 0:1]
+    v = bary_uv[..., 1:2]
+    w = 1.0 - u - v
+    return w * a0 + u * a1 + v * a2</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-04_intersection-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/04_intersection/taichi/intersection.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: 交差判定 (Taichi 版).
+
+レイ-球交差を Taichi カーネルで実装する. PyTorch 版 (`sphere.py`) と同じ二次方程式を
+1 スレッド 1 レイの粒度で並列評価する.
+
+完全なコード: chapters/04_intersection/taichi/intersection.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def intersect_sphere_kernel(
+    origins: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    directions: ti.types.ndarray(dtype=ti.f32, ndim=2),
+    center: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    radius: ti.f32,
+    out_t: ti.types.ndarray(dtype=ti.f32, ndim=1),
+    out_hit: ti.types.ndarray(dtype=ti.i32, ndim=1),
+):
+    &quot;&quot;&quot;(N, 3) origins/directions と単一球の交差. out_t, out_hit: (N,).&quot;&quot;&quot;
+    for i in range(origins.shape[0]):
+        ox = origins[i, 0] - center[0]
+        oy = origins[i, 1] - center[1]
+        oz = origins[i, 2] - center[2]
+        b = ox * directions[i, 0] + oy * directions[i, 1] + oz * directions[i, 2]
+        c = ox * ox + oy * oy + oz * oz - radius * radius
+        disc = b * b - c
+        t = 1e30
+        h = 0
+        if disc &gt;= 0.0:
+            sq = ti.sqrt(disc)
+            t0 = -b - sq
+            t1 = -b + sq
+            cand = t0 if t0 &gt; 1e-6 else t1
+            if cand &gt; 1e-6:
+                t = cand
+                h = 1
+        out_t[i] = t
+        out_hit[i] = h
+
+
+def intersect_sphere_np(
+    origins: np.ndarray, dirs: np.ndarray, center: np.ndarray, radius: float
+):
+    n = origins.shape[0]
+    t = np.zeros(n, dtype=np.float32)
+    hit = np.zeros(n, dtype=np.int32)
+    intersect_sphere_kernel(
+        origins.astype(np.float32),
+        dirs.astype(np.float32),
+        center.astype(np.float32),
+        float(radius),
+        t,
+        hit,
+    )
+    return t, hit.astype(bool)</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/04_intersection/pytorch3d/intersection.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第04章: 交差判定 (PyTorch3D 版).
+
+PyTorch3D の `ops.point_mesh_distance` など、交差判定そのものは直接 API 化されて
+いません. 代わりに `Meshes` を `MeshRasterizer` 経由でラスタライズし、`pix_to_face`
+バッファから「どのレイがどの面に当たったか」を取得するのが PyTorch3D 流です.
+
+本ファイルでは最小例として球メッシュをレンダラに通して深度画像を得る方法を示す.
+完全なコード: chapters/04_intersection/pytorch3d/intersection.py
+&quot;&quot;&quot;
+import torch
+
+try:
+    from pytorch3d.io import load_obj
+    from pytorch3d.renderer import (
+        FoVPerspectiveCameras,
+        MeshRasterizer,
+        RasterizationSettings,
+        look_at_view_transform,
+    )
+    from pytorch3d.structures import Meshes
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def rasterize_sphere_depth(mesh_path: str, image_size: int = 128):
+    &quot;&quot;&quot;球 OBJ を PyTorch3D で「ラスタライズ = 可視性判定」して fragments を返す.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    verts, faces, _ = load_obj(mesh_path)
+    mesh = Meshes(verts=[verts], faces=[faces.verts_idx])
+    R, T = look_at_view_transform(eye=torch.tensor([[0.0, 0.0, 3.0]]), at=torch.tensor([[0.0, 0.0, 0.0]]))
+    cam = FoVPerspectiveCameras(R=R, T=T, fov=45.0, degrees=True)
+    settings = RasterizationSettings(image_size=image_size, blur_radius=0.0, faces_per_pixel=1)
+    rasterizer = MeshRasterizer(cameras=cam, raster_settings=settings)
+    fragments = rasterizer(mesh)
+    # fragments.zbuf: (1, H, W, 1) — 当たらない画素は -1.0
+    return fragments.zbuf[0, :, :, 0]</code></pre>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./03_scene_representation.html">← 第03章 シーン表現と幾何表現</a>
+<a class="next" href="./05_rasterization.html">第05章 ラスタライズ →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

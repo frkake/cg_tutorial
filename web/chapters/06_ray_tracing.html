@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第06章 レイトレーシングの基礎 — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="06_ray_tracing">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</a></li><li class="lv2"><a href="#62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</a></li><li class="lv2"><a href="#63-反射レイの作り方">6.3 反射レイの作り方</a></li><li class="lv2"><a href="#64-影レイ-遮蔽を調べる">6.4 影レイ — 遮蔽を調べる</a></li><li class="lv3"><a href="#self-intersection-問題">self-intersection 問題</a></li><li class="lv2"><a href="#65-shade-関数-直接光の計算">6.5 shade 関数 — 直接光の計算</a></li><li class="lv2"><a href="#66-全体の流れ">6.6 全体の流れ</a></li><li class="lv2"><a href="#67-実装への対応">6.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#68-つまずきポイント">6.8 つまずきポイント</a></li><li class="lv2"><a href="#69-演習">6.9 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#再帰処理">再帰処理</a></li><li class="lv3"><a href="#再帰深度-depth">再帰深度 (depth)</a></li><li class="lv3"><a href="#反射率-reflectivity">反射率 (reflectivity)</a></li><li class="lv3"><a href="#光源の強度と位置">光源の強度と位置</a></li><li class="lv3"><a href="#自己交差の回避-eps">自己交差の回避 (eps)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第06章 レイトレーシングの基礎</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第06章-レイトレーシングの基礎">第06章 レイトレーシングの基礎</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>画素ごとにレイを飛ばし、ヒットした表面を再帰的にトレースして、反射・屈折・影を含む画像を生成する。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<ol><li>カメラから 1 ピクセルに 1 本レイを飛ばす</li><li>最近ヒットを見つける</li><li>ヒット点で BRDF + 直接光計算 (影レイ)</li><li>反射・屈折方向に再帰トレース (深度制限あり)</li></ol>
+<h2 id="処理フロー">処理フロー</h2>
+<pre><code>trace(ray, depth):
+    if depth == 0: return 0
+    hit = closest_hit(ray)
+    if not hit: return background
+    direct = shade(hit, lights)  # 影レイを飛ばす
+    refl  = trace(reflect_ray(hit), depth-1)
+    return (1-k) * direct + k * refl</code></pre>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>関数 / ファイル</th></tr></thead><tbody><tr><td>シーン表現</td><td><code>scene.Scene</code>, <code>whitted.SphereObj</code></td></tr><tr><td>プリセット</td><td><code>scene.mirror_sphere_scene</code> / <code>glass_sphere_scene</code> / <code>shadowed_scene</code></td></tr><tr><td>点光源</td><td><code>whitted.PointLight</code></td></tr><tr><td>最近ヒット</td><td><code>whitted.closest_hit</code></td></tr><tr><td>プライマリレイ</td><td><code>raycaster.cast</code> (色/深度/法線辞書)</td></tr><tr><td>反射レイ</td><td><code>reflection.reflect</code></td></tr><tr><td>屈折レイ (Snell)</td><td><code>refraction.refract</code> (全反射フラグ)</td></tr><tr><td>影レイ</td><td><code>shadow.in_shadow</code></td></tr><tr><td>シェード + 影</td><td><code>whitted.shade_at_hit</code></td></tr><tr><td>再帰トレース</td><td><code>whitted.trace</code></td></tr><tr><td>画像生成</td><td><code>whitted.render</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/06_ray_tracing/pytorch/</code></p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>self-intersection</strong>: ヒット点から反射/影レイを飛ばすとき、法線方向に <code>1e-3</code> オフセットする。</li><li><strong>反射レイの向き</strong>: <code>r = d - 2(d·n)n</code> で <code>d</code> は <strong>入射方向</strong> (視線)、<code>n</code> は単位法線。</li><li><strong>再帰深度制限</strong>: 無限ループを防ぐため <code>depth &gt; 0</code> を毎回チェック。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>demo.py</code> → <code>outputs/whitted.png</code> に 4 球 (3 色 + 地面) のシーン。</li><li>反射球に他球の像が映り、影が地面に落ちていれば OK。</li><li>シーンプリセット出力: <code>outputs/mirror_sphere.png</code>, <code>outputs/glass_sphere.png</code>, <code>outputs/shadowed_scene.png</code> (各 128×128)。</li><li>ノートブック <code>notebooks/01_ray_tracing.py</code> (marimo) でミラー/影シーンを対話的に確認できる。</li><li>Taichi 版は <code>taichi/scene.py::render_scene</code> で同じプリセットを kernel で描画可能。</li><li>PyTorch3D 版は <code>pytorch3d/raycast.py::raycast_sphere_scene</code> で MeshRasterizer から可視性/深度を取得する最小例を示す。</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/06_ray_tracing/glass_sphere.png" alt="glass_sphere" loading="lazy" /><figcaption>glass_sphere.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/06_ray_tracing/mirror_sphere.png" alt="mirror_sphere" loading="lazy" /><figcaption>mirror_sphere.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/06_ray_tracing/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → whitted.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: レイキャスト</figcaption><p class="cg-viz-desc">3 つの球と地面に対して、カメラ位置と光源方向をドラッグして変更できます. 各ピクセルで最近傍交差を取り、Lambert 反射でシェーディングした結果を描画します.</p><div class="cg-viz" data-viz="raycast" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="raycast fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="textbook">
+<h1 id="第6章-レイトレーシング-画素から光を追いかける">第6章 レイトレーシング — 画素から光を追いかける</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>Whitted 型レイトレーサの再帰構造(直接光 + 反射 + 影)を説明できる。</li><li>反射レイと影レイの発射点・方向の計算式を導出できる。</li><li>再帰深度制限と self-intersection 回避の必要性を理解する。</li></ul></blockquote>
+<p>前章のラスタライズは「プリミティブから画素へ」の流れでした。本章は逆に、<strong>画素から光を追いかける</strong>手法に戻ります。物理的な光は光源から出発してシーンに散乱し、目に届きますが、目に届かない光を計算しても無駄なので、<strong>逆向きに目から光線を飛ばす</strong>のがレイトレースの発想です。</p>
+<hr />
+<h2 id="61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</h2>
+<p>レイトレースの元祖は 1980 年の Turner Whitted の論文です。このアルゴリズムは次の 3 種類の効果を統一的に扱えます:</p>
+<ul><li><strong>直接光</strong>: 光源からヒット点への寄与(BRDF × 光の強度)</li><li><strong>影</strong>: ヒット点から光源までの間に遮蔽物があるかを<strong>影レイ</strong>で判定</li><li><strong>鏡面反射・屈折</strong>: ヒット点から反射方向/屈折方向に<strong>新しいレイを再帰的に飛ばす</strong></li></ul>
+<p>「再帰」がキーワードで、1 本の最初のレイ(プライマリレイ)から派生するレイが木構造を成します:</p>
+<pre><code class="lang-mermaid">flowchart TD
+    C[camera 画素] --&gt;|primary| H1[ヒット 1]
+    H1 --&gt;|shadow| L1[光源 1]
+    H1 --&gt;|reflection| H2[ヒット 2]
+    H2 --&gt;|shadow| L2[光源]
+    H2 --&gt;|reflection| H3[ヒット 3]
+    H3 --&gt;|depth=0| Stop[停止]</code></pre>
+<hr />
+<h2 id="62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</h2>
+<p>擬似コードにすると、わずか 10 行程度で主要な機能が表現できます:</p>
+<pre><code class="lang-python">def trace(ray, depth):
+    if depth == 0:
+        return BLACK
+    hit = closest_hit(ray, scene)
+    if hit is None:
+        return background_color
+    direct = shade(hit, lights)        # 直接光(影レイを含む)
+    refl_ray = reflect(ray, hit)       # 反射レイ
+    refl_color = trace(refl_ray, depth - 1)
+    k = hit.material.reflectivity
+    return (1 - k) * direct + k * refl_color</code></pre>
+<p>再帰の深さを <code>depth</code> で制限するのが重要です。鏡同士が向かい合っていると理論上無限回跳ねますから、ここで止めないと計算が終わりません。</p>
+<hr />
+<h2 id="63-反射レイの作り方">6.3 反射レイの作り方</h2>
+<p>入射方向 $\mathbf{d}$(視線方向、単位ベクトル)、ヒット点の法線 $\mathbf{n}$ に対して、鏡面反射の方向 $\mathbf{r}$ は:</p>
+<p>$$\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}$$</p>
+<p>導出は簡単です。$\mathbf{d}$ を法線方向の成分と接線方向の成分に分解し、法線方向の成分だけ符号反転すれば反射になります。$(\mathbf{d}\cdot\mathbf{n})$ が<strong>符号付きの法線方向成分</strong>で、それを 2 倍して引けば反転します。</p>
+<pre><code class="lang-mermaid">flowchart LR
+    D[d 入射] --&gt; H((表面))
+    H --&gt; R[r 反射]
+    N[n 法線] -.-&gt; H</code></pre>
+<p>実装上の注意:</p>
+<ul><li>$\mathbf{n}$ は単位ベクトル。非正規化だと反射角が狂う。</li><li>$\mathbf{d}$ も単位ベクトル。</li><li>鏡面反射を繰り返すと誤差が蓄積するので、毎回正規化し直す。</li></ul>
+<hr />
+<h2 id="64-影レイ-遮蔽を調べる">6.4 影レイ — 遮蔽を調べる</h2>
+<p>ヒット点 $\mathbf{p}$ から各光源 $\mathbf{L}$ に向けてレイを飛ばし、<strong>途中に何もなければ</strong> 光が届いていると判断します:</p>
+<pre><code class="lang-python">def in_shadow(p, light, scene):
+    direction = normalize(light.position - p)
+    distance = ||light.position - p||
+    shadow_ray = Ray(p + eps * n, direction)
+    hit, t = closest_hit(shadow_ray, scene)
+    return hit is not None and t &lt; distance</code></pre>
+<h3 id="self-intersection-問題">self-intersection 問題</h3>
+<p>ヒット点からレイを飛ばすと、同じ三角形に<strong>自分自身</strong>が当たってしまうことがあります。浮動小数点の丸め誤差でヒット点がほんのわずか表面の内側にあるとき、新しいレイが $t \approx 0$ で自己交差するのです。結果としては「光源に行けない」と判定され、画面全体が真っ黒になります。</p>
+<p>回避策は単純で、発射点を法線方向に<strong>わずかにオフセット</strong>します:</p>
+<p>$$\mathbf{o}_\text{new} = \mathbf{p} + \epsilon \mathbf{n}, \quad \epsilon \approx 10^{-3}$$</p>
+<p>あるいは、$t > \epsilon$ を交差判定の条件に入れます(第 4 章でも触れました)。この 2 つを組み合わせるのが鉄板です。</p>
+<hr />
+<h2 id="65-shade-関数-直接光の計算">6.5 shade 関数 — 直接光の計算</h2>
+<p>ヒット点で実際の色を決めるのが <code>shade</code> 関数です。一番単純な Lambert 拡散 + 影だと:</p>
+<pre><code class="lang-python">def shade(hit, lights):
+    color = AMBIENT * hit.material.albedo  # 環境光
+    for light in lights:
+        if in_shadow(hit.p, light, scene):
+            continue
+        l = normalize(light.pos - hit.p)
+        cos_theta = max(0, dot(hit.n, l))
+        color += hit.material.albedo * light.intensity * cos_theta
+    return color</code></pre>
+<p><code>cos_theta</code> の部分が第 1 章で予告した<strong>ランバート反射</strong>です。法線と光の方向の内積で明るさが決まる、という関係。背面(<code>cos_theta &lt; 0</code>)は <code>max(0, ...)</code> でクランプします。光がそこに届いていないので真っ暗が正解です。</p>
+<p>シェーディングモデルの奥深い話は第 8 章で詳しく扱います。ここでは「影 + Lambert 」という最小構成に留めます。</p>
+<hr />
+<h2 id="66-全体の流れ">6.6 全体の流れ</h2>
+<pre><code class="lang-mermaid">flowchart TD
+    Pixel([画素 i, j]) --&gt; Primary[プライマリレイを作る&lt;br/&gt;camera から画素方向]
+    Primary --&gt; Trace[trace ray, depth]
+    Trace --&gt; Depth{depth == 0?}
+    Depth --&gt;|Yes| ReturnBlack[返す: 黒]
+    Depth --&gt;|No| Hit{closest_hit}
+    Hit --&gt;|miss| Bg[返す: 背景色]
+    Hit --&gt;|hit| Shade[shade: 直接光 + 影]
+    Shade --&gt; Refl[reflect_ray]
+    Refl --&gt; Recurse[trace ray&#x27;, depth-1]
+    Recurse --&gt; Mix[混合: 直接 * 1-k + 反射 * k]
+    Mix --&gt; ReturnC[返す: 色]</code></pre>
+<hr />
+<h2 id="67-実装への対応">6.7 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>球オブジェクト</td><td><code>chapters/06_ray_tracing/pytorch/whitted.py</code></td><td><code>SphereObj</code></td></tr><tr><td>点光源</td><td>同上</td><td><code>PointLight</code></td></tr><tr><td>最近ヒット</td><td>同上</td><td><code>closest_hit</code></td></tr><tr><td>シェード + 影</td><td>同上</td><td><code>shade_at_hit</code></td></tr><tr><td>再帰トレース</td><td>同上</td><td><code>trace</code></td></tr><tr><td>画像生成</td><td>同上</td><td><code>render</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/06_ray_tracing/pytorch/demo.py</code></pre>
+<p><code>outputs/whitted.png</code> に 4 つの球(3 色 + 地面)のシーンが出力されます。反射する球には他の球の像が映り、地面には影が落ちているはずです。これが出れば Whitted の 3 要素がすべて動いている証拠です。</p>
+<hr />
+<h2 id="68-つまずきポイント">6.8 つまずきポイント</h2>
+<ol><li><strong>self-intersection</strong>: ヒット点から飛ばす全てのレイは <code>eps</code> 分だけオフセットする。</li><li><strong>反射方向の符号</strong>: $\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}$。$\mathbf{d}$ を入射方向、$\mathbf{n}$ を外向き単位法線と取り違えないこと。</li><li><strong>再帰深度制限</strong>: <code>depth == 0</code> のチェックを最初に入れる。忘れると鏡同士のシーンでスタックオーバーフロー。</li><li><strong>反射率の初期値</strong>: マテリアルに <code>reflectivity</code> を持たせ忘れると、混合が意味不明になる。デフォルト 0(完全拡散)推奨。</li><li><strong>影判定の距離チェック</strong>: 光源より先の障害物に当たった場合は影にしてはいけない。<code>t &lt; distance_to_light</code> を条件に入れる。</li></ol>
+<hr />
+<h2 id="69-演習">6.9 演習</h2>
+<ol><li><strong>反射方向の検算</strong>: $\mathbf{d} = (1, -1, 0)/\sqrt 2$、$\mathbf{n} = (0, 1, 0)$ のとき、反射方向が $(1, 1, 0)/\sqrt 2$ になることを確認する。</li><li><strong>depth による違い</strong>: <code>depth = 1, 2, 3</code> で出力を比べる。1 なら反射なし、2 なら 1 回反射、のような階段状の差が出るはず。</li><li><strong>影の有無</strong>: <code>in_shadow</code> 判定をスキップした場合と正しく判定した場合で、地面の陰影がどう変わるかを見る。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>Whitted はシンプルですが、大域照明(光が何度も拡散反射する効果)や<strong>柔らかい影</strong>、<strong>ぼやけた反射</strong>を扱えません。これらを自然に扱うには、レイの方向を<strong>確率的に</strong>サンプリングする必要があります。次章はモンテカルロレンダリングの世界に入ります。</p>
+<p>→ 第 7 章 モンテカルロレンダリング</p>
+</section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第6章-レイトレーシング-実装ガイド">第6章 レイトレーシング — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>Whitted スタイルのレイトレーシングは「カメラからレイを飛ばし、物体に当たったら反射・屈折・影の計算を再帰的に行う」アルゴリズムです。第 4 章の交差判定を組み合わせて、鏡面反射と影が自然に出る絵を生成します。3 系統の違いは「再帰的な処理をどう並列化するか」に現れます。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版は <code>(H, W, 3)</code> のバッチレイに対してベクトル演算で処理します。<code>trace</code> 関数が再帰的にレイを追跡し、<code>closest_hit</code> → <code>shade_at_hit</code> → 反射レイ生成 → 再帰 というループで構成されています。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>scene.py</code></strong> — <code>SphereObj</code> (反射率付き球) と <code>PointLight</code> のデータ定義</li><li><strong><code>raycaster.py</code></strong> — <code>primary_rays</code> (カメラからのレイ生成)、<code>cast</code> (G-buffer 生成)</li><li><strong><code>whitted.py</code></strong> — <code>closest_hit</code> → <code>shade_at_hit</code> → <code>trace</code> の再帰パイプライン</li><li><strong><code>reflection.py</code></strong> — <code>reflect</code> (反射ベクトル)、<code>offset_origin</code> (自己交差回避)</li><li><strong><code>refraction.py</code></strong> — <code>refract</code> (Snell の法則)、全反射の判定</li><li><strong><code>shadow.py</code></strong> — <code>in_shadow</code> (影レイ判定)</li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>再帰的レイトレース</strong> (<code>whitted.py</code>):</p>
+<pre><code class="lang-python">def trace(origins, dirs, spheres, light, depth=3, background=(0.05, 0.05, 0.1)):
+    if depth == 0:
+        return torch.tensor(background).expand_as(origins)
+    # 直接照明 + 反射
+    color = shade_at_hit(...)
+    refl_color = trace(refl_origins, refl_dirs, spheres, light, depth - 1)
+    color = color * (1 - reflectivity) + refl_color * reflectivity</code></pre>
+<p><code>depth</code> が再帰の最大回数です。反射率 <code>reflectivity</code> で直接照明と反射色をブレンドします。</p>
+<p><strong>影の判定</strong> (<code>shadow.py</code>):</p>
+<pre><code class="lang-python">def in_shadow(hit_points, normals, light_position, closest_hit_fn, eps=1e-3):
+    shadow_origins = hit_points + eps * normals   # 自己交差回避
+    shadow_dirs = normalize(light_position - shadow_origins)
+    _, t = closest_hit_fn(shadow_origins, shadow_dirs)
+    return t &lt; distance_to_light</code></pre>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>@ti.kernel</code> で 1 画素 = 1 スレッドのレンダリングカーネルを実装しています。再帰がカーネル内で展開されるため、全画素が独立に再帰的レイトレースを実行します。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>whitted.py</code></strong> — <code>render_sphere_kernel</code> が全処理を 1 カーネルに凝縮。<code>scene.py</code> でシーンデータを numpy 化。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">@ti.kernel
+def render_sphere_kernel(out, cx, cy, cz, radius, light_x, light_y, light_z):
+    for y, x in ti.ndrange(H, W):
+        # レイ生成 → 交差判定 → シェーディング → すべてインライン</code></pre>
+<p>PyTorch 版では 6 ファイルに分散していた処理が 1 カーネルに集約されています。GPU カーネルでは関数呼び出しのオーバーヘッドを避けるため、インライン化が自然です。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版はレイトレースではなく <strong>ラスタライズ + 後処理</strong> で近似します。<code>MeshRasterizer</code> で可視性を判定し、<code>pix_to_face</code> と <code>zbuf</code> を取得します。影や反射はライブラリのシェーダーに含まれません。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>raycast.py</code></strong> — <code>raycast_sphere_scene</code>: icosphere をラスタライズして深度と面 ID を返す。</p>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="再帰処理">再帰処理</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>手法</td><td>Python 再帰 + バッチ演算</td><td>カーネル内ループ</td><td>サポートなし (ラスタライズのみ)</td></tr><tr><td>並列軸</td><td>全画素同時 (テンソル)</td><td>各画素独立 (スレッド)</td><td>N/A</td></tr><tr><td>反射</td><td><code>trace</code> の再帰呼び出し</td><td>インラインで展開</td><td>N/A</td></tr><tr><td>影</td><td><code>in_shadow</code> 関数</td><td>カーネル内で判定</td><td>N/A</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="再帰深度-depth">再帰深度 (depth)</h3>
+<ul><li><strong>デフォルト</strong>: 3</li><li><strong>1</strong>: 直接照明のみ（反射なし）</li><li><strong>3-5</strong>: 鏡面球が互いに映り込む。5 以上はほぼ変化なし</li><li><strong>コスト</strong>: 深度 N でレイ数が最大 N 倍</li></ul>
+<h3 id="反射率-reflectivity">反射率 (reflectivity)</h3>
+<ul><li><strong>0.0</strong>: 完全拡散体。影だけ見える</li><li><strong>0.3-0.5</strong>: 部分的な鏡面反射。現実の金属に近い</li><li><strong>0.9-1.0</strong>: ほぼ完全鏡面。環境が鮮明に映る</li></ul>
+<h3 id="光源の強度と位置">光源の強度と位置</h3>
+<ul><li><strong>position</strong>: 光源を球の上に置くと影が短く、横に置くと長い影が出る</li><li><strong>intensity</strong>: 大きいと明るすぎて飽和 (白飛び)。<code>reinhard</code> トーンマッピングで対処</li></ul>
+<h3 id="自己交差の回避-eps">自己交差の回避 (eps)</h3>
+<ul><li><strong>デフォルト</strong>: 1e-3</li><li><strong>小さすぎる</strong> (&lt; 1e-5): アクネ (黒点) が出る</li><li><strong>大きすぎる</strong> (&gt; 1e-1): 影やオブジェクトが浮いて見える</li></ul>
+<h3 id="より綺麗なレンダリングのために">より綺麗なレンダリングのために</h3>
+<ol><li><strong>解像度 512 以上</strong> — 球のシルエットと影の境界が滑らかに</li><li><strong>depth=3 以上</strong> — 球同士の相互反射が見える</li><li><strong>背景色を暗めに</strong> — <code>(0.05, 0.05, 0.1)</code> で反射が映える</li><li><strong>複数球を配置</strong> — 相互反射と影の掛かり合いで奥行き感が出る</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版はレイトレーシングの各段階 (交差・シェーディング・反射・影) が独立関数に分かれており、アルゴリズムの構造が追いやすいです。Taichi 版は全処理を 1 カーネルに凝縮しており、GPU プログラミングのインライン化の考え方を学べます。PyTorch3D 版は「レイを使わない可視性判定」というラスタライズの強みを対比として示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-06_ray_tracing-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-1"><span class="role-badge">モジュール</span><span class="tab-filename">whitted.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-2"><span class="role-badge">モジュール</span><span class="tab-filename">raycaster.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-3"><span class="role-badge">モジュール</span><span class="tab-filename">reflection.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-4"><span class="role-badge">モジュール</span><span class="tab-filename">refraction.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-5"><span class="role-badge">モジュール</span><span class="tab-filename">scene.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-6"><span class="role-badge">モジュール</span><span class="tab-filename">shadow.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-06_ray_tracing-7"><span class="role-badge">モジュール</span><span class="tab-filename">raycast.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章 デモ: 3 球 + 反射付き.&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from whitted import PointLight, SphereObj, render  # noqa: E402
+
+from cg_tutorial.utils.image_io import save_image  # noqa: E402
+
+
+def main() -&gt; None:
+    spheres = [
+        SphereObj(torch.tensor([0.0, 0.0, 0.0]), 1.0, torch.tensor([0.9, 0.3, 0.3]), reflectivity=0.3),
+        SphereObj(torch.tensor([-1.2, -0.2, 1.5]), 0.6, torch.tensor([0.3, 0.9, 0.3]), reflectivity=0.0),
+        SphereObj(torch.tensor([1.3, 0.3, -0.5]), 0.7, torch.tensor([0.3, 0.3, 0.9]), reflectivity=0.6),
+        SphereObj(torch.tensor([0.0, -101.0, 0.0]), 100.0, torch.tensor([0.6, 0.6, 0.6]), reflectivity=0.1),
+    ]
+    light = PointLight(torch.tensor([4.0, 6.0, 5.0]), torch.tensor([1.0, 1.0, 1.0]))
+    img = render(256, 256, spheres, light, eye=torch.tensor([0.0, 2.0, 5.0]))
+    out = _HERE.parent / &quot;outputs&quot; / &quot;whitted.png&quot;
+    save_image(out, img.clamp(0, 1))
+    print(f&quot;✓ saved {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/whitted.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: Whitted-style レイトレーサー (PyTorch 版).
+
+完全なコード: chapters/06_ray_tracing/pytorch/whitted.py
+
+最小限の機能: 球のシーン + 拡散反射 + 影 + 反射 (再帰). 教材向けに可読性最優先.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+
+from cg_tutorial.loader import load_chapter_module
+
+sphere_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;sphere&quot;)
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+
+
+@dataclass
+class SphereObj:
+    center: torch.Tensor
+    radius: float
+    color: torch.Tensor
+    reflectivity: float = 0.0
+
+
+@dataclass
+class PointLight:
+    position: torch.Tensor
+    intensity: torch.Tensor  # (3,)
+
+
+def closest_hit(
+    origins: torch.Tensor, dirs: torch.Tensor, spheres: list[SphereObj]
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;(H, W, 3) の origins/dirs に対し、最近ヒット球の index と t を返す.
+
+    戻り値: (idx, t). idx: (H, W) int, -1 が miss. t: (H, W) float, +inf が miss.
+    &quot;&quot;&quot;
+    best_t = torch.full(origins.shape[:-1], float(&quot;inf&quot;))
+    best_idx = torch.full(origins.shape[:-1], -1, dtype=torch.int64)
+    for i, s in enumerate(spheres):
+        t, hit = sphere_mod.intersect_sphere(origins, dirs, s.center, s.radius)
+        closer = hit &amp; (t &lt; best_t)
+        best_t = torch.where(closer, t, best_t)
+        best_idx = torch.where(closer, torch.full_like(best_idx, i), best_idx)
+    return best_idx, best_t
+
+
+def shade_at_hit(
+    hit_points: torch.Tensor,
+    normals: torch.Tensor,
+    view_dirs: torch.Tensor,
+    sphere_colors: torch.Tensor,
+    light: PointLight,
+    spheres: list[SphereObj],
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;簡易 Lambert + 影.&quot;&quot;&quot;
+    to_light = light.position - hit_points
+    light_dist = to_light.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+    L = to_light / light_dist
+    # shadow ray
+    shadow_origin = hit_points + normals * 1e-3
+    _, shadow_t = closest_hit(shadow_origin, L, spheres)
+    in_shadow = shadow_t &lt; light_dist.squeeze(-1)
+    ndotl = torch.clamp((normals * L).sum(dim=-1, keepdim=True), min=0.0)
+    direct = sphere_colors * light.intensity * ndotl
+    direct = torch.where(in_shadow.unsqueeze(-1), sphere_colors * 0.1, direct)
+    return direct
+
+
+def trace(
+    origins: torch.Tensor,
+    dirs: torch.Tensor,
+    spheres: list[SphereObj],
+    light: PointLight,
+    depth: int = 3,
+    background: tuple[float, float, float] = (0.05, 0.05, 0.1),
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;再帰トレース. 反射のみ (屈折は簡略版のため未実装). 戻り値: (..., 3).&quot;&quot;&quot;
+    if depth == 0:
+        return torch.zeros_like(origins)
+    idx, t = closest_hit(origins, dirs, spheres)
+    bg = torch.tensor(background)
+    result = bg.expand_as(origins).clone()
+    hit_mask = idx &gt;= 0
+    if not hit_mask.any():
+        return result
+    hit_points = origins + t.unsqueeze(-1) * dirs
+    # 球ごとにベクトル化せず簡単に: ループ
+    sphere_color_buf = torch.zeros_like(origins)
+    normals_buf = torch.zeros_like(origins)
+    reflectivity_buf = torch.zeros(origins.shape[:-1])
+    for i, s in enumerate(spheres):
+        sel = idx == i
+        if not sel.any():
+            continue
+        normals = (hit_points - s.center) / s.radius
+        sphere_color_buf = torch.where(sel.unsqueeze(-1), s.color.expand_as(origins), sphere_color_buf)
+        normals_buf = torch.where(sel.unsqueeze(-1), normals, normals_buf)
+        reflectivity_buf = torch.where(sel, torch.full_like(reflectivity_buf, s.reflectivity), reflectivity_buf)
+    direct = shade_at_hit(hit_points, normals_buf, -dirs, sphere_color_buf, light, spheres)
+    # 反射レイ
+    refl_dirs = dirs - 2.0 * (dirs * normals_buf).sum(dim=-1, keepdim=True) * normals_buf
+    refl_origin = hit_points + normals_buf * 1e-3
+    refl_color = trace(refl_origin, refl_dirs, spheres, light, depth - 1, background)
+    combined = (1.0 - reflectivity_buf.unsqueeze(-1)) * direct + reflectivity_buf.unsqueeze(-1) * refl_color
+    result = torch.where(hit_mask.unsqueeze(-1), combined, result)
+    return result
+
+
+def render(
+    width: int,
+    height: int,
+    spheres: list[SphereObj],
+    light: PointLight,
+    eye: torch.Tensor,
+    target: torch.Tensor = torch.zeros(3),
+    fov_y: float = math.radians(45),
+    depth: int = 3,
+) -&gt; torch.Tensor:
+    origins, dirs = raycast_mod.generate_rays(
+        width, height, fov_y, eye, target, torch.tensor([0.0, 1.0, 0.0])
+    )
+    return trace(origins, dirs, spheres, light, depth)</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/06_ray_tracing/taichi/whitted.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: Whitted レイトレーサ (Taichi 版).
+
+教材向けの単純版: 単一球 + 拡散反射のみ (反射・屈折は省略). 1 スレッド 1 画素で
+並列化する感覚を示す.
+
+完全なコード: chapters/06_ray_tracing/taichi/whitted.py
+&quot;&quot;&quot;
+import math
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@ti.kernel
+def render_sphere_kernel(
+    out: ti.types.ndarray(dtype=ti.f32, ndim=3),  # (H, W, 3)
+    cx: ti.f32,
+    cy: ti.f32,
+    cz: ti.f32,
+    radius: ti.f32,
+    light_x: ti.f32,
+    light_y: ti.f32,
+    light_z: ti.f32,
+):
+    H = out.shape[0]
+    W = out.shape[1]
+    aspect = ti.f32(W) / ti.f32(H)
+    fov = math.pi / 4.0
+    f = ti.tan(fov * 0.5)
+    ex, ey, ez = 0.0, 0.0, 3.0
+    for y, x in ti.ndrange(H, W):
+        u = (2.0 * (ti.f32(x) + 0.5) / ti.f32(W) - 1.0) * f * aspect
+        v = (1.0 - 2.0 * (ti.f32(y) + 0.5) / ti.f32(H)) * f
+        dx = u
+        dy = v
+        dz = -1.0
+        dlen = ti.sqrt(dx * dx + dy * dy + dz * dz)
+        dx /= dlen
+        dy /= dlen
+        dz /= dlen
+        ox = ex - cx
+        oy = ey - cy
+        oz = ez - cz
+        b = ox * dx + oy * dy + oz * dz
+        c = ox * ox + oy * oy + oz * oz - radius * radius
+        disc = b * b - c
+        r = 0.05
+        g = 0.05
+        bl = 0.1
+        if disc &gt; 0.0:
+            t = -b - ti.sqrt(disc)
+            if t &gt; 1e-3:
+                px = ex + dx * t
+                py = ey + dy * t
+                pz = ez + dz * t
+                nx = (px - cx) / radius
+                ny = (py - cy) / radius
+                nz = (pz - cz) / radius
+                lx = light_x - px
+                ly = light_y - py
+                lz = light_z - pz
+                ll = ti.sqrt(lx * lx + ly * ly + lz * lz) + 1e-8
+                lx /= ll
+                ly /= ll
+                lz /= ll
+                nl = ti.max(nx * lx + ny * ly + nz * lz, 0.0)
+                r = 0.9 * nl
+                g = 0.5 * nl
+                bl = 0.3 * nl
+        out[y, x, 0] = r
+        out[y, x, 1] = g
+        out[y, x, 2] = bl
+
+
+def render_sphere(width: int, height: int) -&gt; np.ndarray:
+    img = np.zeros((height, width, 3), dtype=np.float32)
+    render_sphere_kernel(img, 0.0, 0.0, 0.0, 1.0, 3.0, 3.0, 3.0)
+    return img</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/raycaster.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: プライマリレイキャスティングレンダラ (PyTorch 版).
+
+``whitted.py`` は再帰トレース込みの完成版. 本モジュールは「プライマリレイだけ」を
+飛ばして最近ヒット結果 (色 / 深度 / 法線) を返す教材向けの薄い層で、影・反射を
+加える前段として働く.
+
+完全なコード: chapters/06_ray_tracing/pytorch/raycaster.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+raycast_mod = load_chapter_module(&quot;04_intersection&quot;, &quot;pytorch&quot;, &quot;raycast&quot;)
+whitted = load_chapter_module(&quot;06_ray_tracing&quot;, &quot;pytorch&quot;, &quot;whitted&quot;)
+
+
+def primary_rays(
+    width: int,
+    height: int,
+    eye: torch.Tensor,
+    target: torch.Tensor = torch.zeros(3),
+    fov_y: float = math.radians(45.0),
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;ピンホールから (H, W, 3) の origins/dirs を生成する.&quot;&quot;&quot;
+    return raycast_mod.generate_rays(
+        width, height, fov_y, eye, target, torch.tensor([0.0, 1.0, 0.0])
+    )
+
+
+def cast(
+    width: int,
+    height: int,
+    spheres: list[whitted.SphereObj],
+    eye: torch.Tensor,
+    background: tuple[float, float, float] = (0.05, 0.05, 0.1),
+) -&gt; dict[str, torch.Tensor]:
+    &quot;&quot;&quot;プライマリレイのみを飛ばしヒット情報をまとめた辞書を返す.
+
+    Keys:
+        color:   (H, W, 3) 拡散色 (ライティングなし, ヒットしない画素は背景).
+        depth:   (H, W) float, miss は +inf.
+        normal:  (H, W, 3), miss は 0.
+        hit:     (H, W) bool.
+    &quot;&quot;&quot;
+    origins, dirs = primary_rays(width, height, eye)
+    idx, t = whitted.closest_hit(origins, dirs, spheres)
+    hit_mask = idx &gt;= 0
+    hit_points = origins + t.unsqueeze(-1) * dirs
+    color = torch.tensor(background).expand_as(origins).clone()
+    normal = torch.zeros_like(origins)
+    for i, s in enumerate(spheres):
+        sel = idx == i
+        if not sel.any():
+            continue
+        n = (hit_points - s.center) / s.radius
+        color = torch.where(sel.unsqueeze(-1), s.color.expand_as(color), color)
+        normal = torch.where(sel.unsqueeze(-1), n, normal)
+    depth = torch.where(hit_mask, t, torch.full_like(t, float(&quot;inf&quot;)))
+    return {&quot;color&quot;: color, &quot;depth&quot;: depth, &quot;normal&quot;: normal, &quot;hit&quot;: hit_mask}</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/reflection.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: 反射レイの計算 (PyTorch 版).
+
+鏡面反射の方向: ``r = d - 2 (d · n) n``. ``d`` は入射方向 (視線方向と同じ向き、
+面に向かう単位ベクトル), ``n`` は面の外向き単位法線. 反射レイの原点は自己交差を
+避けるため ``hit + n * eps`` とする.
+
+完全なコード: chapters/06_ray_tracing/pytorch/reflection.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def reflect(direction: torch.Tensor, normal: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;鏡面反射方向を計算する.
+
+    Args:
+        direction: (..., 3) 入射方向 (単位ベクトル, 面に向かう向き).
+        normal:    (..., 3) 単位法線 (外向き).
+
+    Returns:
+        (..., 3) 反射方向 (単位ベクトル).
+    &quot;&quot;&quot;
+    d_dot_n = (direction * normal).sum(dim=-1, keepdim=True)
+    return direction - 2.0 * d_dot_n * normal
+
+
+def offset_origin(
+    hit_point: torch.Tensor, normal: torch.Tensor, eps: float = 1e-3
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;self-intersection 回避のため法線方向に微小オフセットした原点を返す.&quot;&quot;&quot;
+    return hit_point + normal * eps</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/refraction.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: 屈折レイの計算 (PyTorch 版, Snell の法則).
+
+Snell の法則 ``n1 sinθ1 = n2 sinθ2`` をベクトル形式で解く.
+全反射 (total internal reflection) の場合は反射方向を返す. 入射側の判定は
+``cosθ = -d · n`` の符号で行い、負 (= 内側から外への入射) の場合は法線と
+屈折率比を反転する.
+
+完全なコード: chapters/06_ray_tracing/pytorch/refraction.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def refract(
+    direction: torch.Tensor,
+    normal: torch.Tensor,
+    ior: float,
+) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    &quot;&quot;&quot;屈折方向を計算する. 全反射の場合はフラグを立てて反射方向を返す.
+
+    Args:
+        direction: (..., 3) 入射方向 (単位ベクトル).
+        normal:    (..., 3) 外向き単位法線.
+        ior:       物体の屈折率 (真空 = 1, 入射側は 1 を仮定).
+
+    Returns:
+        (refracted, valid) — refracted: (..., 3) 屈折方向 (単位), valid: (...,) bool.
+        valid=False の画素は全反射なので呼び出し側は反射方向を使う.
+    &quot;&quot;&quot;
+    cos_i = -(direction * normal).sum(dim=-1, keepdim=True)  # (...,1)
+    # 入射側/出射側を判定して eta と法線を整える
+    entering = cos_i &gt; 0.0
+    n = torch.where(entering, normal, -normal)
+    cos_i = cos_i.abs()
+    eta = torch.where(entering, torch.full_like(cos_i, 1.0 / ior), torch.full_like(cos_i, ior))
+    # Snell: sin^2 θt = eta^2 (1 - cos^2 θi)
+    sin2_t = eta * eta * (1.0 - cos_i * cos_i)
+    valid = (sin2_t &lt;= 1.0).squeeze(-1)
+    cos_t = torch.sqrt(torch.clamp(1.0 - sin2_t, min=0.0))
+    refracted = eta * direction + (eta * cos_i - cos_t) * n
+    refracted = refracted / refracted.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    return refracted, valid</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/scene.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: シーン定義 (PyTorch 版).
+
+複数オブジェクトと光源をまとめた軽量コンテナと、教材用の 3 プリセット:
+- ``mirror_sphere_scene``: 鏡面球 1 つ + 着色球 + 地面
+- ``glass_sphere_scene``:  ガラス球 + 着色球 + 地面
+- ``shadowed_scene``:      拡散球 3 つ + 地面 (影が目立つ配置)
+
+完全なコード: chapters/06_ray_tracing/pytorch/scene.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import torch
+
+from cg_tutorial.loader import load_chapter_module
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+whitted = load_chapter_module(&quot;06_ray_tracing&quot;, &quot;pytorch&quot;, &quot;whitted&quot;)
+
+SphereObj = whitted.SphereObj
+PointLight = whitted.PointLight
+
+
+@dataclass
+class Scene:
+    &quot;&quot;&quot;球リスト + 単一点光源 + 背景色をまとめた最小シーン.&quot;&quot;&quot;
+
+    spheres: list[SphereObj]
+    light: PointLight
+    background: tuple[float, float, float] = (0.05, 0.05, 0.1)
+    # 屈折率 (球インデックスごと, 0.0 = 屈折なし)
+    iors: list[float] = field(default_factory=list)
+
+
+def _ground() -&gt; SphereObj:
+    return SphereObj(
+        center=torch.tensor([0.0, -101.0, 0.0]),
+        radius=100.0,
+        color=torch.tensor([0.6, 0.6, 0.6]),
+        reflectivity=0.1,
+    )
+
+
+def mirror_sphere_scene() -&gt; Scene:
+    &quot;&quot;&quot;中央に鏡面球、左右に色球、下に地面.&quot;&quot;&quot;
+    spheres = [
+        SphereObj(torch.tensor([0.0, 0.0, 0.0]), 1.0, torch.tensor([0.9, 0.9, 0.9]), reflectivity=0.9),
+        SphereObj(torch.tensor([-1.6, -0.2, 0.8]), 0.6, torch.tensor([0.9, 0.2, 0.2]), reflectivity=0.0),
+        SphereObj(torch.tensor([1.5, 0.1, 0.5]), 0.7, torch.tensor([0.2, 0.6, 0.9]), reflectivity=0.0),
+        _ground(),
+    ]
+    light = PointLight(torch.tensor([4.0, 6.0, 5.0]), torch.tensor([1.0, 1.0, 1.0]))
+    return Scene(spheres=spheres, light=light, iors=[0.0] * len(spheres))
+
+
+def glass_sphere_scene() -&gt; Scene:
+    &quot;&quot;&quot;中央にガラス球 (屈折率 1.5) + 背景に着色球 + 地面.&quot;&quot;&quot;
+    spheres = [
+        SphereObj(torch.tensor([0.0, 0.0, 0.0]), 1.0, torch.tensor([0.95, 0.95, 1.0]), reflectivity=0.1),
+        SphereObj(torch.tensor([0.0, 0.0, -2.5]), 0.9, torch.tensor([0.9, 0.4, 0.2]), reflectivity=0.0),
+        SphereObj(torch.tensor([-2.0, 0.0, -1.0]), 0.6, torch.tensor([0.2, 0.9, 0.4]), reflectivity=0.0),
+        _ground(),
+    ]
+    light = PointLight(torch.tensor([5.0, 6.0, 5.0]), torch.tensor([1.0, 1.0, 1.0]))
+    iors = [1.5, 0.0, 0.0, 0.0]
+    return Scene(spheres=spheres, light=light, iors=iors)
+
+
+def shadowed_scene() -&gt; Scene:
+    &quot;&quot;&quot;拡散球 3 つ + 地面. 影の重なりを確認するための配置.&quot;&quot;&quot;
+    spheres = [
+        SphereObj(torch.tensor([-1.0, 0.0, 0.0]), 0.8, torch.tensor([0.9, 0.3, 0.3]), reflectivity=0.0),
+        SphereObj(torch.tensor([1.0, 0.0, 0.0]), 0.8, torch.tensor([0.3, 0.9, 0.3]), reflectivity=0.0),
+        SphereObj(torch.tensor([0.0, 0.0, -1.5]), 0.8, torch.tensor([0.3, 0.3, 0.9]), reflectivity=0.0),
+        _ground(),
+    ]
+    light = PointLight(torch.tensor([3.0, 5.0, 4.0]), torch.tensor([1.0, 1.0, 1.0]))
+    return Scene(spheres=spheres, light=light, iors=[0.0] * len(spheres))</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/06_ray_tracing/taichi/scene.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: シーン定義 (Taichi 版).
+
+Taichi カーネルでは Python dataclass を直接渡せないため、球リストを
+numpy 配列 ``(N, 4)`` (= cx, cy, cz, radius) と色配列 ``(N, 3)`` に
+フラット化して渡すユーティリティを提供する. ``pytorch/scene.py`` と同じ
+プリセット (mirror / glass / shadowed) の numpy 版を返す.
+
+完全なコード: chapters/06_ray_tracing/taichi/scene.py
+&quot;&quot;&quot;
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+
+@dataclass
+class NpScene:
+    &quot;&quot;&quot;numpy ベースの軽量シーン. Taichi カーネルに平坦配列で渡せる.&quot;&quot;&quot;
+
+    spheres: np.ndarray  # (N, 4) float32: cx, cy, cz, r
+    colors: np.ndarray   # (N, 3) float32
+    reflectivity: np.ndarray  # (N,) float32
+    light_pos: np.ndarray    # (3,) float32
+    light_color: np.ndarray  # (3,) float32
+    background: np.ndarray   # (3,) float32
+
+
+def _make(
+    spheres: list[tuple[tuple[float, float, float], float, tuple[float, float, float], float]],
+    light_pos: tuple[float, float, float],
+    background: tuple[float, float, float] = (0.05, 0.05, 0.1),
+) -&gt; NpScene:
+    n = len(spheres)
+    sphere_arr = np.zeros((n, 4), dtype=np.float32)
+    color_arr = np.zeros((n, 3), dtype=np.float32)
+    refl = np.zeros((n,), dtype=np.float32)
+    for i, (c, r, col, k) in enumerate(spheres):
+        sphere_arr[i, :3] = c
+        sphere_arr[i, 3] = r
+        color_arr[i] = col
+        refl[i] = k
+    return NpScene(
+        spheres=sphere_arr,
+        colors=color_arr,
+        reflectivity=refl,
+        light_pos=np.array(light_pos, dtype=np.float32),
+        light_color=np.array([1.0, 1.0, 1.0], dtype=np.float32),
+        background=np.array(background, dtype=np.float32),
+    )
+
+
+def mirror_sphere_scene() -&gt; NpScene:
+    return _make(
+        spheres=[
+            ((0.0, 0.0, 0.0), 1.0, (0.9, 0.9, 0.9), 0.9),
+            ((-1.6, -0.2, 0.8), 0.6, (0.9, 0.2, 0.2), 0.0),
+            ((1.5, 0.1, 0.5), 0.7, (0.2, 0.6, 0.9), 0.0),
+            ((0.0, -101.0, 0.0), 100.0, (0.6, 0.6, 0.6), 0.1),
+        ],
+        light_pos=(4.0, 6.0, 5.0),
+    )
+
+
+def glass_sphere_scene() -&gt; NpScene:
+    # 反射の強さで擬似的に見せる (Taichi 版は屈折未実装)
+    return _make(
+        spheres=[
+            ((0.0, 0.0, 0.0), 1.0, (0.95, 0.95, 1.0), 0.5),
+            ((0.0, 0.0, -2.5), 0.9, (0.9, 0.4, 0.2), 0.0),
+            ((-2.0, 0.0, -1.0), 0.6, (0.2, 0.9, 0.4), 0.0),
+            ((0.0, -101.0, 0.0), 100.0, (0.6, 0.6, 0.6), 0.1),
+        ],
+        light_pos=(5.0, 6.0, 5.0),
+    )
+
+
+def shadowed_scene() -&gt; NpScene:
+    return _make(
+        spheres=[
+            ((-1.0, 0.0, 0.0), 0.8, (0.9, 0.3, 0.3), 0.0),
+            ((1.0, 0.0, 0.0), 0.8, (0.3, 0.9, 0.3), 0.0),
+            ((0.0, 0.0, -1.5), 0.8, (0.3, 0.3, 0.9), 0.0),
+            ((0.0, -101.0, 0.0), 100.0, (0.6, 0.6, 0.6), 0.1),
+        ],
+        light_pos=(3.0, 5.0, 4.0),
+    )
+
+
+@ti.kernel
+def _render_scene_kernel(
+    out: ti.types.ndarray(dtype=ti.f32, ndim=3),   # (H, W, 3)
+    spheres: ti.types.ndarray(dtype=ti.f32, ndim=2),  # (N, 4)
+    colors: ti.types.ndarray(dtype=ti.f32, ndim=2),   # (N, 3)
+    reflectivity: ti.types.ndarray(dtype=ti.f32, ndim=1),  # (N,)
+    light_pos: ti.types.ndarray(dtype=ti.f32, ndim=1),  # (3,)
+    bg: ti.types.ndarray(dtype=ti.f32, ndim=1),   # (3,)
+    eye_x: ti.f32,
+    eye_y: ti.f32,
+    eye_z: ti.f32,
+):
+    H = out.shape[0]
+    W = out.shape[1]
+    N = spheres.shape[0]
+    aspect = ti.f32(W) / ti.f32(H)
+    fov = math.pi / 4.0
+    f = ti.tan(fov * 0.5)
+    for y, x in ti.ndrange(H, W):
+        u = (2.0 * (ti.f32(x) + 0.5) / ti.f32(W) - 1.0) * f * aspect
+        v = (1.0 - 2.0 * (ti.f32(y) + 0.5) / ti.f32(H)) * f
+        dx, dy, dz = u, v, -1.0
+        dl = ti.sqrt(dx * dx + dy * dy + dz * dz)
+        dx /= dl; dy /= dl; dz /= dl  # noqa: E702
+        best_t = 1e9
+        best_i = -1
+        for i in range(N):
+            cx = spheres[i, 0]; cy = spheres[i, 1]; cz = spheres[i, 2]; r = spheres[i, 3]  # noqa: E702
+            ox = eye_x - cx; oy = eye_y - cy; oz = eye_z - cz  # noqa: E702
+            b = ox * dx + oy * dy + oz * dz
+            c = ox * ox + oy * oy + oz * oz - r * r
+            disc = b * b - c
+            if disc &gt; 0.0:
+                t = -b - ti.sqrt(disc)
+                if t &gt; 1e-3 and t &lt; best_t:
+                    best_t = t
+                    best_i = i
+        rr = bg[0]; gg = bg[1]; bb = bg[2]  # noqa: E702
+        if best_i &gt;= 0:
+            cx = spheres[best_i, 0]; cy = spheres[best_i, 1]; cz = spheres[best_i, 2]; r = spheres[best_i, 3]  # noqa: E702
+            px = eye_x + dx * best_t
+            py = eye_y + dy * best_t
+            pz = eye_z + dz * best_t
+            nx = (px - cx) / r; ny = (py - cy) / r; nz = (pz - cz) / r  # noqa: E702
+            lx = light_pos[0] - px; ly = light_pos[1] - py; lz = light_pos[2] - pz  # noqa: E702
+            ll = ti.sqrt(lx * lx + ly * ly + lz * lz) + 1e-8
+            lx /= ll; ly /= ll; lz /= ll  # noqa: E702
+            # shadow
+            sx = px + nx * 1e-3; sy = py + ny * 1e-3; sz = pz + nz * 1e-3  # noqa: E702
+            shadowed = 0
+            for j in range(N):
+                cx2 = spheres[j, 0]; cy2 = spheres[j, 1]; cz2 = spheres[j, 2]; r2 = spheres[j, 3]  # noqa: E702
+                ox2 = sx - cx2; oy2 = sy - cy2; oz2 = sz - cz2  # noqa: E702
+                b2 = ox2 * lx + oy2 * ly + oz2 * lz
+                c2 = ox2 * ox2 + oy2 * oy2 + oz2 * oz2 - r2 * r2
+                d2 = b2 * b2 - c2
+                if d2 &gt; 0.0:
+                    t2 = -b2 - ti.sqrt(d2)
+                    if t2 &gt; 1e-3 and t2 &lt; ll:
+                        shadowed = 1
+            nl = ti.max(nx * lx + ny * ly + nz * lz, 0.0)
+            amb = 0.1
+            shade = amb if shadowed == 1 else (amb + (1.0 - amb) * nl)
+            base_r = colors[best_i, 0] * shade
+            base_g = colors[best_i, 1] * shade
+            base_b = colors[best_i, 2] * shade
+            k = reflectivity[best_i]
+            rr = (1.0 - k) * base_r + k * base_r  # 反射色は教材簡略版のため base と同じ
+            gg = (1.0 - k) * base_g + k * base_g
+            bb = (1.0 - k) * base_b + k * base_b
+        out[y, x, 0] = rr
+        out[y, x, 1] = gg
+        out[y, x, 2] = bb
+
+
+def render_scene(scene: NpScene, width: int, height: int, eye: tuple[float, float, float] = (0.0, 2.0, 5.0)) -&gt; np.ndarray:
+    img = np.zeros((height, width, 3), dtype=np.float32)
+    _render_scene_kernel(
+        img,
+        scene.spheres,
+        scene.colors,
+        scene.reflectivity,
+        scene.light_pos,
+        scene.background,
+        float(eye[0]),
+        float(eye[1]),
+        float(eye[2]),
+    )
+    return img</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/06_ray_tracing/pytorch/shadow.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: シャドウレイ (PyTorch 版).
+
+ヒット点から光源方向にレイを飛ばし、途中に別のオブジェクトがあるかを判定する.
+あれば影 (in_shadow=True). 数値誤差対策として原点を法線方向に微小オフセットし、
+光源との距離より手前でヒットした場合のみ遮蔽と見なす.
+
+完全なコード: chapters/06_ray_tracing/pytorch/shadow.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from typing import Callable
+
+import torch
+
+
+def in_shadow(
+    hit_points: torch.Tensor,
+    normals: torch.Tensor,
+    light_position: torch.Tensor,
+    closest_hit_fn: Callable[[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]],
+    eps: float = 1e-3,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;シャドウレイで遮蔽判定を行う.
+
+    Args:
+        hit_points:     (..., 3) ヒット点.
+        normals:        (..., 3) 単位法線 (外向き).
+        light_position: (3,) 点光源位置.
+        closest_hit_fn: 最近ヒット関数 (origins, dirs) -&gt; (idx, t). idx=-1 miss.
+        eps:            自己交差回避オフセット.
+
+    Returns:
+        (...,) bool — 遮蔽されているかどうか.
+    &quot;&quot;&quot;
+    to_light = light_position - hit_points
+    dist = to_light.norm(dim=-1).clamp_min(1e-8)
+    L = to_light / dist.unsqueeze(-1)
+    origin = hit_points + normals * eps
+    _, t = closest_hit_fn(origin, L)
+    return t &lt; dist</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-06_ray_tracing-7" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/06_ray_tracing/pytorch3d/raycast.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第06章: レイキャスティング (PyTorch3D 版).
+
+PyTorch3D は「レイ本数 N のバッチでシーンの可視サーフェス属性を取得する」タイプの
+API (``MeshRasterizer``, ``RayBundle``) を提供する. 本モジュールでは
+``MeshRasterizer`` を使って球メッシュに対する可視性バッファ (= どのレイがどの面に
+ヒットしたか) と深度を取得する最小例を示す. 影・反射・屈折は PyTorch3D の API では
+直接提供されないため、教材上は「可視性取得までを PyTorch3D で、二次レイは PyTorch
+版を使う」ハイブリッドを想定する.
+
+完全なコード: chapters/06_ray_tracing/pytorch3d/raycast.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+try:
+    from pytorch3d.renderer import (
+        FoVPerspectiveCameras,
+        MeshRasterizer,
+        RasterizationSettings,
+        look_at_view_transform,
+    )
+    from pytorch3d.structures import Meshes
+    from pytorch3d.utils import ico_sphere
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def raycast_sphere_scene(
+    image_size: int = 128,
+    eye: tuple[float, float, float] = (0.0, 0.0, 3.0),
+):
+    &quot;&quot;&quot;単一球 (ico_sphere) に対して MeshRasterizer で可視性と深度を取得する.
+
+    戻り値: (pix_to_face, zbuf) — 形状 (H, W) / (H, W). 当たらない画素は -1.
+    &quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    mesh: Meshes = ico_sphere(level=3)
+    R, T = look_at_view_transform(
+        eye=torch.tensor([list(eye)], dtype=torch.float32),
+        at=torch.zeros((1, 3)),
+    )
+    cam = FoVPerspectiveCameras(R=R, T=T, fov=45.0, degrees=True)
+    settings = RasterizationSettings(image_size=image_size, blur_radius=0.0, faces_per_pixel=1)
+    rasterizer = MeshRasterizer(cameras=cam, raster_settings=settings)
+    fragments = rasterizer(mesh)
+    pix_to_face = fragments.pix_to_face[0, :, :, 0]
+    zbuf = fragments.zbuf[0, :, :, 0]
+    return pix_to_face, zbuf</code></pre>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./05_rasterization.html">← 第05章 ラスタライズ</a>
+<a class="next" href="./07_monte_carlo.html">第07章 モンテカルロレンダリング →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第12章 微分可能レンダリング — CG Tutorial</title>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+        svg: { fontCache: 'global' }
+      };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body data-page="12_differentiable">
+    <header class="navbar">
+      <a class="brand" href="../index.html">CG Tutorial</a>
+      <nav aria-label="メインナビ">
+        <a href="../curriculum.html">カリキュラム</a>
+        <a href="../compare.html">3 系統比較</a>
+        <a href="../setup.html">環境構築</a>
+        <a href="../glossary.html">用語集</a>
+        <a href="../playground.html">プレイグラウンド</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#viz">インタラクティブ可視化</a></li><li class="lv2"><a href="#optim-progress">最適化の進行</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#ソフト化の手法">ソフト化の手法</a></li><li class="lv3"><a href="#sharpness-ソフト化の鋭さ">sharpness (ソフト化の鋭さ)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#イテレーション数-iters">イテレーション数 (iters)</a></li><li class="lv3"><a href="#blur_radius-pytorch3d">blur_radius (PyTorch3D)</a></li><li class="lv3"><a href="#より良い最適化結果のために">より良い最適化結果のために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <main class="content">
+        <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第12章 微分可能レンダリング</p>
+        <section class="chapter-summary">
+<h2 id="summary">章サマリ</h2>
+<h1 id="第12章-微分可能レンダリング">第12章 微分可能レンダリング</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>画像 $I^*$ を与えられたとき, それを作り出したシーンパラメータ $\theta$ (位置, 色, カメラ, テクスチャ, メッシュ頂点 …) を推定したい. つまり</p>
+<p>$$\theta^* = \arg\min_\theta \; \mathcal{L}(\mathrm{Render}(\theta),\; I^*)$$</p>
+<p>を勾配降下で解く. 難所は <strong>レンダラが微分可能であること</strong>.</p>
+<h2 id="考え方">考え方</h2>
+<p>古典的ラスタライザには <code>if pixel_inside_triangle:</code> のような 硬い判定があり, 勾配がゼロもしくは不連続になる. これを <strong>滑らかな ソフトマスク</strong> に置き換えると $\partial \text{画素}/\partial \theta$ が全域で有限になる.</p>
+<ul><li><strong>ソフトディスク</strong>: $\alpha = \sigma\big((r^2 - \|p - c\|^2)\kappa\big)$</li><li><strong>ソフト三角形</strong>: エッジ関数 $E_i(p)$ に $\sigma(E_i\cdot s)$ を掛ける</li><li><strong>SoftRasterizer</strong> (PyTorch3D): 複数三角形を確率的ブレンド</li></ul>
+<p>いずれも <code>sharpness</code>/<code>sigma</code> を大きくすると従来のハードエッジに, 小さくすると広範囲に勾配が伝わる.</p>
+<h2 id="数式">数式</h2>
+<p>ソフトディスクの微分: $$\frac{\partial \alpha}{\partial c} = \alpha(1-\alpha)\cdot 2\kappa\,(p - c)$$ 原点が $c$ から離れる方向に対してのみ勾配が流れる.</p>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>関数</th></tr></thead><tbody><tr><td>ソフト球</td><td><code>diff_sphere.render_soft_sphere</code></td></tr><tr><td>ソフト三角形</td><td><code>diff_rasterizer.soft_triangle</code></td></tr><tr><td>Adam 最適化ループ</td><td><code>diff_sphere.optimize_to_target</code></td></tr><tr><td>カメラ推定</td><td><code>optimize_camera.optimize_theta</code></td></tr><tr><td>テクスチャ推定</td><td><code>optimize_texture.optimize_texture</code></td></tr><tr><td>Taichi autodiff</td><td><code>taichi/diff_render.optimize_disk_center</code></td></tr><tr><td>PyTorch3D 微分シルエット</td><td><code>pytorch3d/diff_render.render_silhouette</code></td></tr></tbody></table>
+<p>完全なコード: <code>chapters/12_differentiable/pytorch/</code></p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>ハード判定を残さない</strong>: <code>if</code>, <code>torch.where(cond, a, b)</code> の <code>cond</code></li></ul>
+<p>自体は微分しない. エッジ付近で勾配が消えないよう最初から sigmoid 化する.</p>
+<ul><li><strong>sharpness が大きすぎる</strong>: ほぼ 0/1 になり勾配が shrink. 最初は緩め.</li><li><strong>学習率の発散</strong>: Adam のモーメンタムが 0 付近で振動する. lr を下げる.</li><li><strong>バッチなし画像のループ</strong>: Python ループは遅いが教材では許容.</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run pytest chapters/12_differentiable/tests/</code> で勾配テストと収束確認</li><li><code>pytorch/demo.py</code> → <code>outputs/before.png</code>, <code>outputs/after.png</code>,</li></ul>
+<p><code>outputs/loss_curve.png</code></p>
+<ul><li><code>notebooks/02_optimization.py</code> で iteration ごとの描画を眺める</li></ul>
+</section>
+<section class="run-section" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/12_differentiable/after.png" alt="after" loading="lazy" /><figcaption>after.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/12_differentiable/before.png" alt="before" loading="lazy" /><figcaption>before.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/12_differentiable/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → diff_sphere.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</section>
+<section class="viz-section" id="viz">
+<h2>インタラクティブ可視化</h2>
+<p class="viz-lead">ブラウザ上で直接操作して、パラメータを変えたときに結果がどう変わるかを確認できます. WebGPU 非対応のブラウザでは静止画にフォールバックします.</p>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">インタラクティブ可視化: 微分可能レンダリング</figcaption><p class="cg-viz-desc">ソフトラスタライゼーションによる最適化の収束過程を可視化. Hard vs Soft の比較、勾配ヒートマップ、パラメータ軌跡を確認できます.</p><div class="cg-viz" data-viz="diff_render" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="diff_render fallback" /></noscript></div></figure>
+<figure class="cg-viz-wrap"><figcaption class="cg-viz-title">追加図解: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化</figcaption><p class="cg-viz-desc">sigmoid sharpness τ の効果、勾配場の矢印可視化、カメラパラメータ最適化軌跡、テクスチャ逆レンダリング最適化の 4 つの図解.</p><div class="cg-viz" data-viz="ch12_diagrams" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="ch12_diagrams fallback" /></noscript></div></figure>
+</section>
+<section class="viz-section" id="optim-progress">
+<h2>最適化の進行を見る</h2>
+<p>スライダーを動かすか再生ボタンを押して、ソフト球の位置・色・半径がターゲットに近づく過程を観察してください。初期状態では球は左下にあり小さく青い色ですが、勾配降下により右上の大きな赤橙色の球へ収束していきます。</p>
+<div class="cg-viz-wrap">
+  <div class="cg-viz" data-viz="optim_progress" data-chapter="12_differentiable" data-fallback-png="../assets/outputs/12_differentiable/after.png">  </div>
+</div>
+</section>
+<section class="textbook"><p><em>docs/textbook/12_differentiable.md は未執筆です. 実装は <code>chapters/12_differentiable/</code> を参照してください.</em></p></section>
+<section class="implementation-guide" id="impl-guide">
+<h1 id="第12章-微分可能レンダリング-実装ガイド">第12章 微分可能レンダリング — 実装ガイド</h1>
+<h2 id="この章の実装を読む前に">この章の実装を読む前に</h2>
+<p>微分可能レンダリングは「レンダリング結果の勾配をパラメータまで逆伝播する」技術です。通常のラスタライズの「この画素は三角形の内/外」という硬い判定を、sigmoid で<strong>ソフト化</strong>することで、勾配が流れるようにします。この章は第 13 章 (NeRF) と第 14 章 (3DGS) の最適化ループの基盤です。</p>
+<hr />
+<h2 id="pytorch-実装">PyTorch 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch 版はソフトラスタライズを独自実装しています。エッジ関数に sigmoid を掛けてソフトマスクを作り、<code>torch.autograd</code> で自動微分します。最適化対象は球の位置・半径・色やカメラ角度です。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<ol><li><strong><code>diff_rasterizer.py</code></strong> — <code>soft_triangle</code> (sigmoid ベースのソフトラスタライズ), <code>render_soft_triangle_scene</code></li><li><strong><code>diff_sphere.py</code></strong> — <code>DiffSphereRenderer</code> (<code>nn.Module</code>)、<code>render_soft_sphere</code>、<code>optimize_to_target</code></li><li><strong><code>optimize_camera.py</code></strong> — カメラ角度 θ の最適化</li><li><strong><code>optimize_texture.py</code></strong> — テクスチャ最適化</li><li><strong><code>loss.py</code></strong> — <code>mse_loss</code>, <code>perceptual_loss_stub</code></li></ol>
+<h3 id="注目ポイント">注目ポイント</h3>
+<p><strong>ソフト三角形ラスタライズ</strong> (<code>diff_rasterizer.py</code>):</p>
+<pre><code class="lang-python">def soft_triangle(v0, v1, v2, color, height, width, sharpness=150.0):
+    m0 = torch.sigmoid(edge_function(v0, v1, pixel) * sharpness)
+    m1 = torch.sigmoid(edge_function(v1, v2, pixel) * sharpness)
+    m2 = torch.sigmoid(edge_function(v2, v0, pixel) * sharpness)
+    alpha = m0 * m1 * m2   # 積で内外判定を近似
+    return alpha * color</code></pre>
+<p><code>sharpness</code> が大きいと通常のラスタライズに近づき、小さいとエッジがぼける代わりに遠くの画素にも勾配が流れます。</p>
+<p><strong>最適化ループ</strong> (<code>diff_sphere.py</code>):</p>
+<pre><code class="lang-python">def optimize_to_target(target, iters=100, lr=0.05, sharpness=20.0):
+    model = DiffSphereRenderer()      # nn.Module (center, radius, color が Parameter)
+    optimizer = Adam(model.parameters(), lr=lr)
+    for i in range(iters):
+        rendered = model(height, width, sharpness)
+        loss = mse_loss(rendered, target)
+        loss.backward()
+        optimizer.step()</code></pre>
+<hr />
+<h2 id="taichi-実装">Taichi 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>Taichi 版は <code>ti.ad.Tape</code> (自動微分テープ) を使い、ディスクの中心位置を最適化します。勾配は Taichi のリバースモード自動微分で計算されます。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>diff_render.py</code></strong> — テープベースの前方計算 → 逆方向計算 → パラメータ更新。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">with ti.ad.Tape(loss):
+    forward_render()    # テープに計算を記録
+# テープを閉じると自動で逆伝播
+center.grad            # 勾配が利用可能に</code></pre>
+<p>PyTorch の <code>loss.backward()</code> に相当する操作を Taichi のテープ API で行います。</p>
+<hr />
+<h2 id="pytorch3d-実装">PyTorch3D 実装</h2>
+<h3 id="アプローチの特徴">アプローチの特徴</h3>
+<p>PyTorch3D 版は <code>SoftSilhouetteShader</code> を使い、メッシュのシルエットを微分可能にレンダリングします。<code>blur_radius</code> パラメータがソフト化の度合いを制御します。</p>
+<h3 id="コードの読み方">コードの読み方</h3>
+<p><strong><code>diff_render.py</code></strong> — <code>SoftSilhouetteShader</code> + 頂点位置の最適化。</p>
+<h3 id="注目ポイント">注目ポイント</h3>
+<pre><code class="lang-python">settings = RasterizationSettings(blur_radius=1e-4, ...)
+shader = SoftSilhouetteShader()
+# メッシュ頂点に requires_grad=True を設定して最適化</code></pre>
+<hr />
+<h2 id="3-系統の対比">3 系統の対比</h2>
+<h3 id="ソフト化の手法">ソフト化の手法</h3>
+<table><thead><tr><th></th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>手法</td><td>sigmoid(edge × sharpness)</td><td>ソフトディスク</td><td><code>blur_radius</code></td></tr><tr><td>自動微分</td><td><code>torch.autograd</code></td><td><code>ti.ad.Tape</code></td><td><code>torch.autograd</code> (through shader)</td></tr><tr><td>最適化対象</td><td>位置・半径・色・カメラ角度</td><td>ディスク中心</td><td>メッシュ頂点</td></tr></tbody></table>
+<hr />
+<h2 id="パラメータチューニング">パラメータチューニング</h2>
+<h3 id="sharpness-ソフト化の鋭さ">sharpness (ソフト化の鋭さ)</h3>
+<ul><li><strong>低 (10-30)</strong>: エッジがぼける。遠くの画素にも勾配が流れ、大域的な最適化に有利</li><li><strong>高 (100-200)</strong>: シャープなエッジ。局所的な勾配のみ</li><li><strong>戦略</strong>: 低い sharpness から始めて徐々に上げる (coarse-to-fine)</li></ul>
+<pre><code class="lang-python"># 粗い最適化 → 細かい最適化
+for phase, sharp in [(50, 20.0), (50, 100.0), (50, 200.0)]:
+    optimize(iters=phase, sharpness=sharp)</code></pre>
+<h3 id="学習率-lr">学習率 (lr)</h3>
+<ul><li><strong>位置パラメータ</strong>: 0.01-0.1。大きすぎると発散</li><li><strong>色パラメータ</strong>: 0.01-0.05。位置より安定</li><li><strong>推奨</strong>: Adam オプティマイザの lr=0.05 から開始</li></ul>
+<h3 id="イテレーション数-iters">イテレーション数 (iters)</h3>
+<ul><li><strong>50-100</strong>: 単純なシーン (球 1 個)</li><li><strong>500-1000</strong>: 複雑なシーン (複数オブジェクト)</li><li><strong>収束の目安</strong>: loss が 2 桁下がったら十分</li></ul>
+<h3 id="blur_radius-pytorch3d">blur_radius (PyTorch3D)</h3>
+<ul><li><strong>1e-4</strong>: 微小なぼかし。シルエット付近のみ勾配が流れる</li><li><strong>1e-2</strong>: より広いぼかし。初期化が遠い場合に有効</li></ul>
+<h3 id="より良い最適化結果のために">より良い最適化結果のために</h3>
+<ol><li><strong>Coarse-to-fine</strong> — sharpness を段階的に上げる</li><li><strong>初期値を妥当に</strong> — ターゲットに近い位置から始める</li><li><strong>MSE よりパーセプチュアルロスを</strong> — <code>perceptual_loss_stub</code> が低周波を優先</li><li><strong>学習率スケジューリング</strong> — 後半は lr を下げると安定</li></ol>
+<hr />
+<h2 id="まとめ">まとめ</h2>
+<p>PyTorch 版は sigmoid ベースのソフトラスタライズで「硬い判定をソフト化すると勾配が流れる」原理を明示的に実装しています。Taichi 版はテープベースの自動微分で GPU カーネルの微分を体験できます。PyTorch3D 版は <code>SoftSilhouetteShader</code> で微分可能レンダリングがライブラリ 1 行で実現できることを示しています。</p>
+</section>
+<section class="chapter-compare" id="impl">
+<h2>3 系統実装の見比べ</h2>
+<p class="compare-note">上の <strong>実装ガイド</strong> で各フレームワークの考え方を把握してから、以下のソースコードを読むと理解が深まります. タブは <strong>実行の流れ</strong> に沿って並んでいます: まず <code>demo.py</code> (エントリーポイント) → それが呼び出すモジュール → テストの順です. 上のタブを切り替えると、対応する <strong>PyTorch</strong> / <strong>Taichi</strong> / <strong>PyTorch3D</strong> の 3 系統実装が縦に並びます.</p>
+<div class="compare-tabs" role="tablist">
+<button class="compare-tab active role-entry" role="tab" data-compare-target="cmp-12_differentiable-0"><span class="role-badge">エントリー</span><span class="tab-filename">demo.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-1"><span class="role-badge">モジュール</span><span class="tab-filename">diff_sphere.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-2"><span class="role-badge">モジュール</span><span class="tab-filename">diff_rasterizer.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-3"><span class="role-badge">モジュール</span><span class="tab-filename">loss.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-4"><span class="role-badge">モジュール</span><span class="tab-filename">optimize_camera.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-5"><span class="role-badge">モジュール</span><span class="tab-filename">optimize_texture.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-6"><span class="role-badge">モジュール</span><span class="tab-filename">diff_render.py</span></button>
+<button class="compare-tab role-module" role="tab" data-compare-target="cmp-12_differentiable-7"><span class="role-badge">モジュール</span><span class="tab-filename">optimize.py</span></button>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-0" role="tabpanel">
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/12_differentiable/pytorch/demo.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: 微分可能レンダリングのデモ (PyTorch 版).
+
+`uv run python chapters/12_differentiable/pytorch/demo.py` を走らせると
+`outputs/` に以下を書き出す:
+
+- target.png          ターゲット画像
+- before.png          最適化前の描画
+- after.png           最適化後の描画
+- loss_curve.png      収束曲線
+
+完全なコード: chapters/12_differentiable/pytorch/demo.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from diff_sphere import DiffSphereRenderer, optimize_to_target, render_soft_sphere  # noqa: E402
+
+
+def _save(img: torch.Tensor, path: Path) -&gt; None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    arr = img.detach().clamp(0, 1).cpu().numpy()
+    plt.imsave(path, arr)
+
+
+def main() -&gt; None:
+    H = W = 64
+    out_dir = _HERE.parent / &quot;outputs&quot;
+
+    # ターゲット: 右上に赤橙色の球
+    target = render_soft_sphere(
+        center=torch.tensor([0.3, 0.2]),
+        radius=torch.tensor(0.35),
+        color=torch.tensor([0.95, 0.4, 0.2]),
+        height=H,
+        width=W,
+        sharpness=200.0,
+    )
+    _save(target, out_dir / &quot;target.png&quot;)
+
+    # 最適化前
+    model = DiffSphereRenderer(init_center=(-0.4, -0.3), init_radius=0.15, init_color=(0.2, 0.2, 0.6), height=H, width=W)
+    _save(model(), out_dir / &quot;before.png&quot;)
+
+    # 最適化
+    fitted, losses = optimize_to_target(target, iters=120, lr=0.05)
+    _save(fitted(), out_dir / &quot;after.png&quot;)
+
+    plt.figure()
+    plt.plot(losses)
+    plt.xlabel(&quot;iteration&quot;)
+    plt.ylabel(&quot;MSE&quot;)
+    plt.title(&quot;Convergence&quot;)
+    plt.savefig(out_dir / &quot;loss_curve.png&quot;, dpi=100)
+    plt.close()
+    print(f&quot;final loss = {losses[-1]:.6f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-1" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/12_differentiable/pytorch/diff_sphere.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: 微分可能な球レンダラ (PyTorch 版).
+
+スクリーンに投影した**ソフトディスク**として球を描画する. 色と 2D 位置を
+`torch.nn.Parameter` として保持し, 画像 MSE を勾配降下で最小化する.
+
+硬い `if` 判定の代わりに, 円盤のエッジをシグモイドで鈍らせることで
+全画素に勾配が流れる (微分可能レンダリングの基本ルール).
+
+完全なコード: chapters/12_differentiable/pytorch/diff_sphere.py
+
+    α(x, y) = σ((r² - |p - c|²) / τ)    # ソフトマスク
+    I = α · color + (1 - α) · bg
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def _pixel_grid(height: int, width: int, device: torch.device | None = None) -&gt; torch.Tensor:
+    &quot;&quot;&quot;正規化画素座標 (H, W, 2), 値域 [-1, 1].&quot;&quot;&quot;
+    ys = torch.linspace(-1.0, 1.0, height, device=device)
+    xs = torch.linspace(-1.0, 1.0, width, device=device)
+    gy, gx = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    return torch.stack([gx, gy], dim=-1)  # (H, W, 2)
+
+
+def render_soft_sphere(
+    center: torch.Tensor,      # (2,) — スクリーン空間の円中心
+    radius: torch.Tensor,      # スカラー — 半径 (正規化座標)
+    color: torch.Tensor,       # (3,) — RGB
+    height: int,
+    width: int,
+    sharpness: float = 200.0,
+    background: torch.Tensor | None = None,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;微分可能なソフト球レンダリング. 戻り値 (H, W, 3).&quot;&quot;&quot;
+    if background is None:
+        background = torch.zeros(3, device=center.device)
+    grid = _pixel_grid(height, width, device=center.device)  # (H, W, 2)
+    d2 = ((grid - center) ** 2).sum(dim=-1)                    # (H, W)
+    # ソフトマスク: 円の内側で ~1, 外側で ~0. sharpness が小さいほどボケる.
+    alpha = torch.sigmoid((radius * radius - d2) * sharpness)  # (H, W)
+    img = alpha.unsqueeze(-1) * color + (1.0 - alpha.unsqueeze(-1)) * background
+    return img
+
+
+class DiffSphereRenderer(torch.nn.Module):
+    &quot;&quot;&quot;最適化対象の球パラメータを保持する薄いラッパ.
+
+    Attributes:
+        center: (2,)
+        radius: スカラー
+        color: (3,)
+    &quot;&quot;&quot;
+
+    def __init__(
+        self,
+        init_center: tuple[float, float] = (0.0, 0.0),
+        init_radius: float = 0.3,
+        init_color: tuple[float, float, float] = (0.5, 0.5, 0.5),
+        height: int = 64,
+        width: int = 64,
+        sharpness: float = 200.0,
+    ) -&gt; None:
+        super().__init__()
+        self.center = torch.nn.Parameter(torch.tensor(init_center, dtype=torch.float32))
+        self.radius = torch.nn.Parameter(torch.tensor(init_radius, dtype=torch.float32))
+        self.color = torch.nn.Parameter(torch.tensor(init_color, dtype=torch.float32))
+        self.height = height
+        self.width = width
+        self.sharpness = sharpness
+
+    def forward(self) -&gt; torch.Tensor:
+        return render_soft_sphere(
+            self.center, self.radius, self.color, self.height, self.width, self.sharpness
+        )
+
+
+def optimize_to_target(
+    target: torch.Tensor,
+    iters: int = 100,
+    lr: float = 0.05,
+    init_center: tuple[float, float] = (-0.3, -0.3),
+    init_radius: float = 0.15,
+    init_color: tuple[float, float, float] = (0.2, 0.2, 0.2),
+    sharpness: float = 20.0,
+) -&gt; tuple[DiffSphereRenderer, list[float]]:
+    &quot;&quot;&quot;ターゲット画像に一致するよう球パラメータを最適化する.
+
+    sharpness を控えめにする (デフォルト 20) と, 中心が外れていても
+    シグモイドのテールから勾配が流れる. 実用では coarse-to-fine に
+    段階的に sharpness を上げていくとより鮮明に収束する.
+    &quot;&quot;&quot;
+    H, W, _ = target.shape
+    model = DiffSphereRenderer(init_center, init_radius, init_color, H, W, sharpness)
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    losses: list[float] = []
+    for _ in range(iters):
+        opt.zero_grad()
+        img = model()
+        loss = ((img - target) ** 2).mean()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    return model, losses</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-2" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/12_differentiable/pytorch/diff_rasterizer.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: 簡易ソフトエッジ三角形ラスタライザ (PyTorch 版).
+
+硬い &#x27;inside triangle?&#x27; 判定の代わりに, 3 本のエッジ関数を
+シグモイドで鈍らせたソフトマスクを掛ける. SoftRas の最小模造.
+
+エッジ関数 E_i(p) = (p - a_i) × (b_i - a_i)  (符号付き) を
+  m_i(p) = σ(E_i(p) · s)
+で [0, 1] に潰し, `min(m_0, m_1, m_2)` を三角形の被覆率とする.
+min は ``-logsumexp(-x · k)`` でスムーズに近似できるが, 本章では
+`prod(m_i)` 近似を使う (微分可能で実装が単純).
+
+完全なコード: chapters/12_differentiable/pytorch/diff_rasterizer.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def _edge(p: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;符号付きエッジ関数 (右回りで内側が正).&quot;&quot;&quot;
+    return (p[..., 0] - a[0]) * (b[1] - a[1]) - (p[..., 1] - a[1]) * (b[0] - a[0])
+
+
+def soft_triangle(
+    v0: torch.Tensor,     # (2,)
+    v1: torch.Tensor,     # (2,)
+    v2: torch.Tensor,     # (2,)
+    color: torch.Tensor,  # (3,)
+    height: int,
+    width: int,
+    sharpness: float = 150.0,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;ソフトエッジで三角形を描画. 戻り値 (H, W, 3).&quot;&quot;&quot;
+    device = v0.device
+    ys = torch.linspace(-1.0, 1.0, height, device=device)
+    xs = torch.linspace(-1.0, 1.0, width, device=device)
+    gy, gx = torch.meshgrid(ys, xs, indexing=&quot;ij&quot;)
+    p = torch.stack([gx, gy], dim=-1)  # (H, W, 2)
+    m0 = torch.sigmoid(_edge(p, v0, v1) * sharpness)
+    m1 = torch.sigmoid(_edge(p, v1, v2) * sharpness)
+    m2 = torch.sigmoid(_edge(p, v2, v0) * sharpness)
+    alpha = m0 * m1 * m2  # (H, W)
+    return alpha.unsqueeze(-1) * color
+
+
+def render_soft_triangle_scene(
+    verts: torch.Tensor,   # (T, 3, 2)
+    colors: torch.Tensor,  # (T, 3)
+    height: int,
+    width: int,
+    sharpness: float = 150.0,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;複数三角形を over 合成. シンプルに前から順に上書き.&quot;&quot;&quot;
+    img = torch.zeros(height, width, 3, device=verts.device)
+    for i in range(verts.shape[0]):
+        tri = soft_triangle(verts[i, 0], verts[i, 1], verts[i, 2], colors[i], height, width, sharpness)
+        # alpha はマスクの最大値で近似
+        a = tri.max(dim=-1, keepdim=True).values
+        img = tri + img * (1.0 - a)
+    return img</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-3" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/12_differentiable/pytorch/loss.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: 微分可能レンダリングの損失関数 (PyTorch 版).
+
+- MSE: 最も基本.
+- L1: エッジに対してロバスト.
+- LPIPS は外部重みが必要なため, ここでは概念スタブのみ提供する.
+
+完全なコード: chapters/12_differentiable/pytorch/loss.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def mse_loss(pred: torch.Tensor, target: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;画像 MSE. 形状任意, broadcast 可.&quot;&quot;&quot;
+    return ((pred - target) ** 2).mean()
+
+
+def l1_loss(pred: torch.Tensor, target: torch.Tensor) -&gt; torch.Tensor:
+    return (pred - target).abs().mean()
+
+
+def perceptual_loss_stub(pred: torch.Tensor, target: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;LPIPS 相当の概念スタブ.
+
+    本家 LPIPS は VGG 特徴量の差を学習済み重みで混ぜるが, ここでは
+    **平均プーリング後の MSE** で代用し, 低周波誤差を重視する.
+    &quot;&quot;&quot;
+    k = 4
+    pred_p = torch.nn.functional.avg_pool2d(pred.permute(2, 0, 1).unsqueeze(0), k)
+    target_p = torch.nn.functional.avg_pool2d(target.permute(2, 0, 1).unsqueeze(0), k)
+    return ((pred_p - target_p) ** 2).mean()</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-4" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/12_differentiable/pytorch/optimize_camera.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: カメラパラメータの最適化 (PyTorch 版).
+
+球を**円として**スクリーンに投影する簡易モデルで, カメラの
+水平回転角 θ を勾配降下で推定する. 球はワールド原点を中心とする
+半径 1 の単位球, カメラは `eye = (R sinθ, 0, R cosθ)` で原点を見る.
+
+スクリーン中心への投影は x&#x27; = -sinθ, y&#x27; = 0 とし, 半径は固定とする.
+(十分単純だが、autograd が θ → 画素差へ伝わることを確認できる.)
+
+完全なコード: chapters/12_differentiable/pytorch/optimize_camera.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from diff_sphere import render_soft_sphere  # noqa: E402
+
+
+def render_with_theta(theta: torch.Tensor, height: int, width: int, radius: float = 0.3) -&gt; torch.Tensor:
+    &quot;&quot;&quot;θ を入力にソフト球をレンダリング. θ は微分可能.&quot;&quot;&quot;
+    cx = -torch.sin(theta)  # スクリーン上の x 位置 (-1..1)
+    cy = torch.zeros_like(theta)
+    center = torch.stack([cx, cy])
+    color = torch.tensor([1.0, 0.6, 0.2], device=theta.device)
+    return render_soft_sphere(center, torch.tensor(radius), color, height, width, sharpness=120.0)
+
+
+def optimize_theta(
+    target: torch.Tensor,
+    init_theta: float = 0.8,
+    iters: int = 60,
+    lr: float = 0.05,
+) -&gt; tuple[torch.Tensor, list[float]]:
+    &quot;&quot;&quot;ターゲット画像にマッチするカメラ θ を求める.&quot;&quot;&quot;
+    H, W, _ = target.shape
+    theta = torch.nn.Parameter(torch.tensor(init_theta, dtype=torch.float32))
+    opt = torch.optim.Adam([theta], lr=lr)
+    losses: list[float] = []
+    for _ in range(iters):
+        opt.zero_grad()
+        img = render_with_theta(theta, H, W)
+        loss = ((img - target) ** 2).mean()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    return theta.detach(), losses</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-5" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><code class="filepath">chapters/12_differentiable/pytorch/optimize_texture.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: テクスチャの最適化 (PyTorch 版).
+
+小さな (H, W, 3) テクスチャを `torch.nn.Parameter` として持ち,
+ターゲット画像に一致するよう MSE を下げる. もっとも素朴な
+逆レンダリング問題 (レンダリング式は恒等関数).
+
+これ自体は面白くないが, **微分可能パイプラインで
+学習対象を自由に差し替えられる** ことを体感する入口として有用.
+
+完全なコード: chapters/12_differentiable/pytorch/optimize_texture.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+
+def optimize_texture(
+    target: torch.Tensor,
+    iters: int = 50,
+    lr: float = 0.1,
+) -&gt; tuple[torch.Tensor, list[float]]:
+    H, W, C = target.shape
+    tex = torch.nn.Parameter(torch.full((H, W, C), 0.5))
+    opt = torch.optim.Adam([tex], lr=lr)
+    losses: list[float] = []
+    for _ in range(iters):
+        opt.zero_grad()
+        loss = ((tex - target) ** 2).mean()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    return tex.detach(), losses</code></pre>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch3D 実装には存在しません.</div>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-6" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><code class="filepath">chapters/12_differentiable/taichi/diff_render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: 微分可能レンダリング (Taichi 版).
+
+Taichi の自動微分 (`ti.ad.Tape`) を使い, ソフトディスクの
+中心位置・色を勾配降下で最適化する. 簡素化のため画像は
+モノクロ (単チャネル) + 単色. 目的は autodiff テープの
+API を確かめること.
+
+使い方:
+    diff = optimize_disk_center(target_np, iters=80, lr=0.05)
+
+完全なコード: chapters/12_differentiable/taichi/diff_render.py
+&quot;&quot;&quot;
+import numpy as np
+
+import taichi as ti
+from cg_tutorial.ti_runtime import init_taichi
+
+init_taichi()
+
+H = 32
+W = 32
+
+center = ti.Vector.field(2, ti.f32, shape=(), needs_grad=True)
+image = ti.field(ti.f32, shape=(H, W), needs_grad=True)
+target = ti.field(ti.f32, shape=(H, W))
+loss = ti.field(ti.f32, shape=(), needs_grad=True)
+
+
+@ti.kernel
+def render():
+    for i, j in ti.ndrange(H, W):
+        x = 2.0 * ti.cast(j, ti.f32) / ti.cast(W, ti.f32) - 1.0
+        y = 2.0 * ti.cast(i, ti.f32) / ti.cast(H, ti.f32) - 1.0
+        d2 = (x - center[None][0]) ** 2 + (y - center[None][1]) ** 2
+        image[i, j] = 1.0 / (1.0 + ti.exp(20.0 * (d2 - 0.09)))
+
+
+_INV_N = 1.0 / float(H * W)
+
+
+@ti.kernel
+def compute_loss():
+    for i, j in ti.ndrange(H, W):
+        diff = image[i, j] - target[i, j]
+        loss[None] += diff * diff * _INV_N
+
+
+def optimize_disk_center(
+    target_np: np.ndarray,
+    init_center: tuple[float, float] = (-0.3, -0.3),
+    iters: int = 80,
+    lr: float = 0.1,
+) -&gt; tuple[np.ndarray, list[float]]:
+    &quot;&quot;&quot;Taichi autodiff でディスク中心を target に合わせる.&quot;&quot;&quot;
+    assert target_np.shape == (H, W), f&quot;expected {(H, W)}, got {target_np.shape}&quot;
+    target.from_numpy(target_np.astype(np.float32))
+    center[None] = ti.Vector(list(init_center))
+
+    history: list[float] = []
+    for _ in range(iters):
+        loss[None] = 0.0
+        with ti.ad.Tape(loss=loss):
+            render()
+            compute_loss()
+        g = center.grad[None]
+        c = center[None]
+        center[None] = ti.Vector([c[0] - lr * g[0], c[1] - lr * g[1]])
+        history.append(float(loss[None]))
+    return np.array([center[None][0], center[None][1]], dtype=np.float32), history</code></pre>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/12_differentiable/pytorch3d/diff_render.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: 微分可能レンダリング (PyTorch3D 版).
+
+PyTorch3D の `SoftSilhouetteShader` / `MeshRenderer` を使うと,
+三角形エッジがシグモイドでブレンドされ全画素に勾配が流れる.
+ここではメッシュ頂点を `requires_grad=True` にして単純な
+シルエット一致問題を解くためのユーティリティを提供する.
+
+PyTorch3D が利用できない環境では `AVAILABLE = False` となり,
+関数呼び出しは ImportError を送出する (graceful skip).
+
+完全なコード: chapters/12_differentiable/pytorch3d/diff_render.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import torch
+
+try:
+    from pytorch3d.renderer import (
+        BlendParams,
+        FoVPerspectiveCameras,
+        MeshRasterizer,
+        MeshRenderer,
+        RasterizationSettings,
+        SoftSilhouetteShader,
+        look_at_view_transform,
+    )
+    from pytorch3d.structures import Meshes
+
+    AVAILABLE = True
+except ImportError:  # pragma: no cover
+    AVAILABLE = False
+
+
+def build_silhouette_renderer(image_size: int = 64):
+    &quot;&quot;&quot;エッジがブレンドされる (= 微分可能な) シルエットレンダラを構築する.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    R, T = look_at_view_transform(dist=2.5, elev=0.0, azim=0.0)
+    cameras = FoVPerspectiveCameras(R=R, T=T, fov=60.0, degrees=True)
+    blend_params = BlendParams(sigma=1e-4, gamma=1e-4)
+    settings = RasterizationSettings(
+        image_size=image_size,
+        blur_radius=1e-4,
+        faces_per_pixel=50,
+    )
+    rasterizer = MeshRasterizer(cameras=cameras, raster_settings=settings)
+    return MeshRenderer(rasterizer=rasterizer, shader=SoftSilhouetteShader(blend_params=blend_params))
+
+
+def render_silhouette(verts: torch.Tensor, faces: torch.Tensor, image_size: int = 64) -&gt; torch.Tensor:
+    &quot;&quot;&quot;(H, W, 4) シルエット画像を返す (最後のチャネルが α).&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    renderer = build_silhouette_renderer(image_size)
+    mesh = Meshes(verts=[verts], faces=[faces])
+    return renderer(mesh)[0]  # (H, W, 4)</code></pre>
+</div>
+</div>
+</div>
+<div class="compare-panel" id="cmp-12_differentiable-7" role="tabpanel" hidden>
+<div class="compare-columns">
+<div class="compare-col tag-common">
+<div class="compare-col-head"><span class="backend-label">PyTorch</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは PyTorch 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-library">
+<div class="compare-col-head"><span class="backend-label">Taichi</span><span class="missing">(未実装)</span></div>
+<div class="compare-empty">このファイルは Taichi 実装には存在しません.</div>
+</div>
+<div class="compare-col tag-specific">
+<div class="compare-col-head"><span class="backend-label">PyTorch3D</span><code class="filepath">chapters/12_differentiable/pytorch3d/optimize.py</code></div>
+<pre class="code-block"><code class="language-python">&quot;&quot;&quot;第12章: PyTorch3D によるメッシュ頂点最適化のデモ.
+
+正方形ポリゴン 1 枚を初期形状として, 2 枚目の目標ポリゴンに
+シルエットが一致するよう頂点座標を勾配降下で動かす.
+
+これは pytorch3d の微分可能パイプラインが autograd と
+シームレスに噛み合うことを確認するためのミニマムサンプル.
+
+完全なコード: chapters/12_differentiable/pytorch3d/optimize.py
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import torch
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+from diff_render import AVAILABLE, render_silhouette  # noqa: E402
+
+
+def _square_verts(cx: float, cy: float, size: float = 0.5) -&gt; torch.Tensor:
+    s = size
+    return torch.tensor(
+        [
+            [cx - s, cy - s, 0.0],
+            [cx + s, cy - s, 0.0],
+            [cx + s, cy + s, 0.0],
+            [cx - s, cy + s, 0.0],
+        ],
+        dtype=torch.float32,
+    )
+
+
+_FACES = torch.tensor([[0, 1, 2], [0, 2, 3]], dtype=torch.int64)
+
+
+def optimize_square(iters: int = 30, lr: float = 0.05) -&gt; list[float]:
+    &quot;&quot;&quot;初期四角形を目標四角形へ合わせる.&quot;&quot;&quot;
+    if not AVAILABLE:
+        raise ImportError(&quot;pytorch3d is required&quot;)
+    target_verts = _square_verts(0.3, 0.2)
+    target = render_silhouette(target_verts, _FACES)[..., 3].detach()
+
+    verts = _square_verts(-0.2, -0.2).requires_grad_()
+    opt = torch.optim.Adam([verts], lr=lr)
+    losses: list[float] = []
+    for _ in range(iters):
+        opt.zero_grad()
+        img = render_silhouette(verts, _FACES)[..., 3]
+        loss = ((img - target) ** 2).mean()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    return losses</code></pre>
+</div>
+</div>
+</div>
+</section>
+        <nav class="prevnext">
+<a class="prev" href="./11_volume_rendering.html">← 第11章 ボリュームレンダリング</a>
+<a class="next" href="./13_nerf.html">第13章 NeRF →</a>
+</nav>
+      </main>
+      <aside class="figures"></aside>
+    </div>
+
+    <script src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/viz/index.js"></script>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        fontFamily: 'inherit',
+      });
+      document.querySelectorAll('code.lang-mermaid').forEach((code, i) => {
+        const pre = code.parentElement;
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      await mermaid.run();
+    </script>
+  </body>
+</html>
