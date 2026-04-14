@@ -73,6 +73,8 @@ Sigma = R @ S @ S.T @ R.T             # 正定値が自動的に保証
 
 この分解により、最適化変数は $\log\_scale \in \mathbb{R}^3$ と $\mathbf{q} \in \mathbb{R}^4$ の 7 自由度になります。$\Sigma$ の 6 自由度（対称行列）に 1 つ余分ですが、クォータニオンの正規化で吸収されます。
 
+<!-- viz: ch14_diagrams mode=anisotropy_comparison -->
+
 ---
 
 ## 14.4 2D への射影 — ヤコビアンによる共分散の変換
@@ -120,6 +122,8 @@ $$\alpha_i(\mathbf{p}) = o_i \cdot g_i(\mathbf{p})$$
 
 $o_i$ はガウシアン固有の不透明度パラメータです。不透明度は `logit` 空間で保持し、`sigmoid` で $[0, 1]$ に制約します。
 
+<!-- viz: ch14_diagrams mode=eigenvalue_decomposition -->
+
 ---
 
 ## 14.6 アルファ合成 — 第 11 章との接続
@@ -141,6 +145,8 @@ $$T_i = \prod_{j=1}^{i-1} (1 - \alpha_j(\mathbf{p}))$$
 | 合成の次元 | 1D（レイ方向） | 同左 | 画素ごとに 2D |
 
 本質は「手前から順に不透明度を累積する」という同一の原理です。
+
+<!-- viz: gs_splat -->
 
 ---
 
@@ -166,6 +172,8 @@ $\mathbf{k}_l^m \in \mathbb{R}^3$ は RGB 各チャネルの SH 係数です。�
 $l = 0$ の場合、$Y_0^0$ は定数なので色は方向に依存しません。$l$ を上げるほど高周波の方向依存性（鋭いハイライト）を表現できます。
 
 ![SH の低次（拡散的）と高次（鏡面的）の比較](figures/ch14/sh_degrees.png)
+
+<!-- viz: ch14_diagrams mode=sh_color -->
 
 ---
 
@@ -218,6 +226,8 @@ MSE 損失
 ### 実装上の注意
 
 密度制御は学習の**中盤**（典型的には 500〜15000 イテレーション）で定期的に実行します。序盤は大まかな配置を固め、終盤は微調整に集中するためです。
+
+<!-- viz: ch14_diagrams mode=densification -->
 
 ---
 
@@ -275,6 +285,10 @@ flowchart TD
 | 密度制御 | 500–15000 | 定期的に clone/split/prune |
 | 不透明度リセット | 3000 ごと | 全ガウシアンの不透明度を低い値にリセットし、不要なものが prune で除去されるようにする |
 | 微調整 | 15000–30000 | 密度制御を止め、パラメータのみ最適化 |
+
+<!-- viz: ch14_diagrams mode=training_curve -->
+
+<!-- viz: optim_progress chapter=14_gaussian_splatting -->
 
 ---
 

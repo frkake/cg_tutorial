@@ -44,6 +44,8 @@ $$\pi \approx 4 \cdot \frac{\#\{(x, y): x^2 + y^2 \le 1\}}{N}$$
 
 この「乱数を打って比率を数える」感覚が、本章のすべての基礎です。
 
+<!-- viz: sampling -->
+
 ---
 
 ## 7.2 モンテカルロ推定の分散
@@ -174,6 +176,8 @@ $$\omega_\text{local} = (\sin\theta\cos\phi,\ \sin\theta\sin\phi,\ \cos\theta)$$
 
 これを法線まわりの接空間基底（第 1 章の外積で作れます）でワールド座標に変換します。
 
+<!-- viz: ch07_diagrams mode=importance_sampling -->
+
 ---
 
 ## 7.6 層化サンプリング (Stratified Sampling)
@@ -232,6 +236,8 @@ $$w_i(x) = \frac{n_i\, p_i(x)}{\sum_j n_j\, p_j(x)}$$
 $$w_i(x) = \frac{(n_i\, p_i(x))^2}{\sum_j (n_j\, p_j(x))^2}$$
 
 MIS は「どの戦略が最適かわからなくても、最悪ケースを大幅に改善する」という意味でロバストな手法です。現代の本格的なレンダラではほぼ必須の技術です。
+
+<!-- viz: ch07_diagrams mode=mis -->
 
 ---
 

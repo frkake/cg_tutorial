@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第03章 シーン表現と幾何表現 — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -49,10 +46,10 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#31-シーンとは何か">3.1 「シーン」とは何か</a></li><li class="lv3"><a href="#歴史的な背景">歴史的な背景</a></li><li class="lv2"><a href="#32-4-つの流派を並べる">3.2 4 つの流派を並べる</a></li><li class="lv2"><a href="#33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</a></li><li class="lv3"><a href="#なぜ三角形なのか">なぜ三角形なのか</a></li><li class="lv3"><a href="#面法線-face-normal">面法線 (face normal)</a></li><li class="lv3"><a href="#頂点法線-vertex-normal">頂点法線 (vertex normal)</a></li><li class="lv3"><a href="#obj-ローダの落とし穴">OBJ ローダの落とし穴</a></li><li class="lv2"><a href="#34-half-edge-データ構造-メッシュの隣接関係を効率的に管理する">3.4 Half-Edge データ構造</a></li><li class="lv3"><a href="#half-edge-の基本概念">Half-Edge の基本概念</a></li><li class="lv3"><a href="#隣接クエリの計算量">隣接クエリの計算量</a></li><li class="lv3"><a href="#使う場面と使わない場面">使う場面と使わない場面</a></li><li class="lv2"><a href="#35-メッシュの品質-良い三角形と悪い三角形">3.5 メッシュの品質</a></li><li class="lv3"><a href="#アスペクト比-aspect-ratio">アスペクト比 (aspect ratio)</a></li><li class="lv3"><a href="#スリバー三角形-sliver">スリバー三角形 (sliver)</a></li><li class="lv3"><a href="#実用的な品質チェック">実用的な品質チェック</a></li><li class="lv2"><a href="#36-点群-もっとも素朴な表現">3.6 点群</a></li><li class="lv3"><a href="#メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</a></li><li class="lv3"><a href="#点群の法線推定">点群の法線推定</a></li><li class="lv2"><a href="#37-sdf-最も近い表面までの距離で形を表す">3.7 SDF</a></li><li class="lv3"><a href="#基本プリミティブの-sdf">基本プリミティブの SDF</a></li><li class="lv3"><a href="#ブーリアン演算-sdf-の真骨頂">ブーリアン演算</a></li><li class="lv3"><a href="#スムーズユニオン-有機的な融合">スムーズユニオン</a></li><li class="lv3"><a href="#ray-marching-sphere-tracing-sdf-でレンダリングする">Ray Marching (Sphere Tracing)</a></li><li class="lv3"><a href="#sdf-からの法線計算">SDF からの法線計算</a></li><li class="lv3"><a href="#sdf-の限界">SDF の限界</a></li><li class="lv2"><a href="#38-ボクセル-3d-のピクセル">3.8 ボクセル</a></li><li class="lv3"><a href="#sdf-からのボクセル化">SDF からのボクセル化</a></li><li class="lv3"><a href="#メモリとの戦い">メモリとの戦い</a></li><li class="lv2"><a href="#39-どの表現を選ぶ">3.9 どの表現を選ぶ?</a></li><li class="lv3"><a href="#表現間の変換">表現間の変換</a></li><li class="lv2"><a href="#310-実装への対応">3.10 実装への対応</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#311-つまずきポイント">3.11 つまずきポイント</a></li><li class="lv2"><a href="#312-演習">3.12 演習</a></li><li class="lv3"><a href="#基礎手計算">基礎（手計算）</a></li><li class="lv3"><a href="#応用実装">応用（実装）</a></li><li class="lv3"><a href="#発展分析">発展（分析）</a></li><li class="lv2"><a href="#次章へ-レイとジオメトリの交差">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#31-シーンとは何か">3.1 「シーン」とは何か</a></li><li class="lv3"><a href="#歴史的な背景">歴史的な背景</a></li><li class="lv2"><a href="#32-4-つの流派を並べる">3.2 4 つの流派を並べる</a></li><li class="lv2"><a href="#33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</a></li><li class="lv3"><a href="#なぜ三角形なのか">なぜ三角形なのか</a></li><li class="lv3"><a href="#面法線-face-normal">面法線 (face normal)</a></li><li class="lv3"><a href="#頂点法線-vertex-normal">頂点法線 (vertex normal)</a></li><li class="lv3"><a href="#obj-ローダの落とし穴">OBJ ローダの落とし穴</a></li><li class="lv2"><a href="#34-half-edge-データ構造-メッシュの隣接関係を効率的に管理する">3.4 Half-Edge データ構造 — メッシュの隣接関係を効率的に管理する</a></li><li class="lv3"><a href="#half-edge-の基本概念">Half-Edge の基本概念</a></li><li class="lv3"><a href="#隣接クエリの計算量">隣接クエリの計算量</a></li><li class="lv3"><a href="#使う場面と使わない場面">使う場面と使わない場面</a></li><li class="lv2"><a href="#35-メッシュの品質-良い三角形と悪い三角形">3.5 メッシュの品質 — 良い三角形と悪い三角形</a></li><li class="lv3"><a href="#アスペクト比-aspect-ratio">アスペクト比 (aspect ratio)</a></li><li class="lv3"><a href="#スリバー三角形-sliver">スリバー三角形 (sliver)</a></li><li class="lv3"><a href="#実用的な品質チェック">実用的な品質チェック</a></li><li class="lv2"><a href="#36-点群-もっとも素朴な表現">3.6 点群 — もっとも素朴な表現</a></li><li class="lv3"><a href="#メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</a></li><li class="lv3"><a href="#点群の法線推定">点群の法線推定</a></li><li class="lv2"><a href="#37-sdf-最も近い表面までの距離で形を表す">3.7 SDF — 「最も近い表面までの距離」で形を表す</a></li><li class="lv3"><a href="#基本プリミティブの-sdf">基本プリミティブの SDF</a></li><li class="lv3"><a href="#ブーリアン演算-sdf-の真骨頂">ブーリアン演算 — SDF の真骨頂</a></li><li class="lv3"><a href="#スムーズユニオン-有機的な融合">スムーズユニオン — 有機的な融合</a></li><li class="lv3"><a href="#ray-marching-sphere-tracing-sdf-でレンダリングする">Ray Marching (Sphere Tracing) — SDF でレンダリングする</a></li><li class="lv3"><a href="#sdf-からの法線計算">SDF からの法線計算</a></li><li class="lv3"><a href="#sdf-の限界">SDF の限界</a></li><li class="lv2"><a href="#38-ボクセル-3d-のピクセル">3.8 ボクセル — 3D のピクセル</a></li><li class="lv3"><a href="#sdf-からのボクセル化">SDF からのボクセル化</a></li><li class="lv3"><a href="#メモリとの戦い">メモリとの戦い</a></li><li class="lv2"><a href="#39-どの表現を選ぶ">3.9 どの表現を選ぶ?</a></li><li class="lv3"><a href="#表現間の変換">表現間の変換</a></li><li class="lv2"><a href="#310-実装への対応">3.10 実装への対応</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#311-つまずきポイント">3.11 つまずきポイント</a></li><li class="lv2"><a href="#312-演習">3.12 演習</a></li><li class="lv3"><a href="#基礎手計算">基礎（手計算）</a></li><li class="lv3"><a href="#応用実装">応用（実装）</a></li><li class="lv3"><a href="#発展分析">発展（分析）</a></li><li class="lv2"><a href="#次章へ-レイとジオメトリの交差">次章へ — 「レイとジオメトリの交差」</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#法線計算">法線計算</a></li><li class="lv3"><a href="#データ構造">データ構造</a></li><li class="lv3"><a href="#メッシュ解像度">メッシュ解像度</a></li><li class="lv3"><a href="#点群のサンプル数">点群のサンプル数</a></li><li class="lv3"><a href="#sdf-のボクセル化解像度">SDF のボクセル化解像度</a></li><li class="lv3"><a href="#より綺麗な結果のために">より綺麗な結果のために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">表現</a><span>/</span>第03章 シーン表現と幾何表現</p>
-<section class="textbook">
+        <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
@@ -92,18 +89,10 @@ flowchart LR
     V --> Vu[体積データ<br/>シミュレーション]
 </div>
 <p>どれか 1 つが偉いわけではなく、<strong>目的に応じて最適な表現を選ぶ</strong>のが実務の姿です。以下、順番に見ていきましょう。</p>
-<p class="viz-observe">4 つの表現がそれぞれどのような見た目になるか、特にメッシュのエッジ構造と点群の疎密に注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.1: 4 表現比較 (インタラクティブ)</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現を並べて比較します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="representation_compare" data-fallback-png="../assets/outputs/03_scene_representation/figures/four_representations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="representation_compare" /></noscript></div></figure>
-<p class="viz-confirm">メッシュは滑らかな面、点群は離散的な点の集まり、SDF は等値面、ボクセルは立方体の集合として同じ球が表現されていることを確認してください。</p>
-<figure class="figure-static"><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="同じ球を 4 表現で並べた図" loading="lazy" /><figcaption>同じ単位球をメッシュ/点群/SDF/ボクセルの 4 通りで描画した比較</figcaption></figure>
 <p><img src="figures/ch03/four_representations.png" alt="同じ球を 4 表現で並べた図" loading="lazy" /></p>
 <p><em>同じ単位球を Mesh / 点群 / SDF 断面 / ボクセルの 4 通りで描画したもの。見た目は似ていても、得意な処理とデータ量はまったく違う。</em></p>
 <hr />
 <h2 id="33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</h2>
-<p class="viz-observe">頂点（点）と面インデックス（三角形）がどのように組み合わさってメッシュを構成しているかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.2: メッシュ構造 (インタラクティブ)</figcaption><p class="cg-viz-desc">頂点と面インデックスで構成されるメッシュの構造を可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="mesh_structure" data-fallback-png="../assets/outputs/03_scene_representation/figures/mesh_representation.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/mesh_representation.png" alt="mesh_structure" /></noscript></div></figure>
-<p class="viz-confirm">頂点を共有する複数の三角形が連結し、閉じた表面を形成していることを確認してください。</p>
-<figure class="figure-static"><img src="../assets/outputs/03_scene_representation/figures/mesh_representation.png" alt="三角形メッシュの構造" loading="lazy" /><figcaption>三角形メッシュの頂点・面インデックス構造の可視化</figcaption></figure>
 <p><strong>三角形メッシュ</strong> (triangle mesh) は CG で最もよく使われる表現です。次の 2 つの配列で定義されます:</p>
 <ul><li><strong>頂点</strong> <code>vertices</code>: 3D 座標の配列。形状 <code>(V, 3)</code>。</li><li><strong>面</strong> <code>faces</code>: 三角形 1 つにつき 3 つの頂点インデックスを持つ配列。形状 <code>(F, 3)</code>。</li></ul>
 <p>例えば四面体(tetrahedron)は 4 つの頂点と 4 つの三角形で表せます:</p>
@@ -122,9 +111,6 @@ faces = [
 <h3 id="なぜ三角形なのか">なぜ三角形なのか</h3>
 <p>四角形でも多角形でも表現はできますが、三角形が選ばれる理由は:</p>
 <ol><li><strong>常に平面</strong>: 3 点が決めるのは 1 枚の平面。四角形以上は「ねじれ面」になり得て、補間や法線計算が複雑になる。</li><li><strong>GPU が専用回路を持つ</strong>: 現代 GPU のラスタライザは三角形専用に設計されていて、とにかく速い。</li><li><strong>一意に定まる</strong>: 凸性の判定が不要で、常に内部が一意に定義される。四角形以上は凹多角形の場合に分割が必要。</li></ol>
-<p class="viz-observe">面法線（面ごとに 1 本）と頂点法線（頂点ごとに 1 本）の向きや密度の違いに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.3: 面法線 vs 頂点法線 (インタラクティブ)</figcaption><p class="cg-viz-desc">面法線と頂点法線の違いを可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="face_vertex_normal" data-fallback-png="../assets/outputs/03_scene_representation/mesh_face_normals.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/mesh_face_normals.png" alt="face_vertex_normal" /></noscript></div></figure>
-<p class="viz-confirm">面法線は各三角形から 1 本だけ垂直に出ており、頂点法線は隣接面の平均として滑らかに変化していることを確認してください。</p>
 <h3 id="面法線-face-normal">面法線 (face normal)</h3>
 <p>三角形 $(v_0, v_1, v_2)$ の面法線は、第1章で習った外積で求めます:</p>
 <p>$$\mathbf{n}_\text{face} = \widehat{(v_1 - v_0) \times (v_2 - v_0)}$$</p>
@@ -138,6 +124,7 @@ faces = [
 <p><img src="figures/ch03/mesh_vertex_normals.png" alt="頂点法線を可視化した図" loading="lazy" /></p>
 <p><em>頂点から伸びる緑の矢印が頂点法線。隣接面の面積加重平均で計算されるため、境界をまたいで連続的に変化する。</em></p>
 <blockquote><p><strong>Flat vs Smooth</strong>: 面法線だけを使うのがフラットシェーディング、頂点法線を補間するのがスムースシェーディングです。球体を粗いメッシュで表してもスムースシェーディングなら丸く見えます(錯視を使っているだけで、シルエットは多角形のままですが)。</p></blockquote>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現比較、メッシュ構造、面 vs 頂点法線、点群密度、SDF レイマーチング、ボクセル解像度、SDF プリミティブの 7 つの図解.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="mesh_structure" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams" /></noscript></div></figure>
 <h3 id="obj-ローダの落とし穴">OBJ ローダの落とし穴</h3>
 <p>メッシュのファイル形式で広く使われる <code>.obj</code> は、<strong>頂点インデックスを 1 から始めます</strong>。Python の 0 始まり配列に読み込むときは <code>-1</code> しないと全てが 1 つずれます。古き良き Wavefront 社の Fortran 系慣習の名残ですね。</p>
 <hr />
@@ -174,9 +161,6 @@ faces = [
 <p><strong>点群</strong> (point cloud) は、3D 空間に散らばった点の集合というだけの、究極に単純な表現です。形状は <code>(N, 3)</code> の配列。</p>
 <p>点群が使われる場面:</p>
 <ul><li><strong>LiDAR / フォトグラメトリのスキャン出力</strong>: 現実世界を計測したデータは最初点群として得られます。</li><li><strong>3D Gaussian Splatting (第 14 章)</strong>: 点ごとに色・不透明度・楕円体の広がりを持たせてレンダリングする新しい表現。</li><li><strong>メッシュからのサンプリング</strong>: 学習用に均一サンプリングした点群を作る。</li></ul>
-<p class="viz-observe">点の数 N を変えたとき、表面のカバー率と形状の認識しやすさがどう変わるかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.4: 点群密度 (インタラクティブ)</figcaption><p class="cg-viz-desc">点の数 N を変えてサンプリング密度の変化を確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="point_density" data-fallback-png="../assets/outputs/03_scene_representation/figures/four_representations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="point_density" /></noscript></div></figure>
-<p class="viz-confirm">N が増えるほど表面が密にカバーされ、元のメッシュ形状に近づくことを確認してください。</p>
 <h3 id="メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</h3>
 <p>三角形メッシュから面積に比例して点をサンプリングするアルゴリズム:</p>
 <ol><li>各三角形の面積 $A_f$ を計算</li><li>累積分布 $\text{cdf}_f = \sum_{g \le f} A_f$ を作る</li><li><code>N</code> 回、$[0, \text{total area}]$ の一様乱数で三角形を選ぶ(逆関数法)</li><li>選ばれた三角形内で一様サンプリング。バリセントリック座標 $(u, v)$ を $u + v \le 1$ を満たすように引く。具体的には $u_0, v_0 \sim U[0, 1)$ を引いて、$u_0 + v_0 > 1$ なら $(u, v) = (1 - u_0, 1 - v_0)$、さもなくば $(u, v) = (u_0, v_0)$。</li><li>点を $\mathbf{v}_0 + u(\mathbf{v}_1 - \mathbf{v}_0) + v(\mathbf{v}_2 - \mathbf{v}_0)$ に置く。</li></ol>
@@ -190,9 +174,6 @@ faces = [
 <h2 id="37-sdf-最も近い表面までの距離で形を表す">3.7 SDF — 「最も近い表面までの距離」で形を表す</h2>
 <p><strong>SDF</strong> (Signed Distance Function、符号付距離関数) は、幾何を<strong>関数</strong>として表現する流派です。空間の任意の点 $\mathbf{p}$ に対して、次のようなスカラ値を返す関数 $d(\mathbf{p})$ を定めます:</p>
 <ul><li>$d(\mathbf{p}) > 0$: 点は物体の外側にある。値は最も近い表面までの距離。</li><li>$d(\mathbf{p}) = 0$: 点は表面上にある。</li><li>$d(\mathbf{p}) < 0$: 点は物体の内側にある。値は最も近い表面までの距離(負の符号付き)。</li></ul>
-<p class="viz-observe">各プリミティブ（球・ボックス・トーラス）の SDF 値が表面からの距離としてどう分布しているかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.5: SDF プリミティブ (インタラクティブ)</figcaption><p class="cg-viz-desc">球・ボックス・トーラスなど基本プリミティブの SDF を可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_primitives" data-fallback-png="../assets/outputs/03_scene_representation/figures/sdf_operations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/sdf_operations.png" alt="sdf_primitives" /></noscript></div></figure>
-<p class="viz-confirm">表面（d=0）の内側で負、外側で正の値が連続的に変化しており、等値線が形状の輪郭を正しく表していることを確認してください。</p>
 <h3 id="基本プリミティブの-sdf">基本プリミティブの SDF</h3>
 <p>中心 $\mathbf{c}$ 半径 $r$ の<strong>球</strong>:</p>
 <p>$$d_\text{sphere}(\mathbf{p}) = \|\mathbf{p} - \mathbf{c}\| - r$$</p>
@@ -203,7 +184,6 @@ faces = [
 <p><strong>トーラス</strong>（大半径 $R$、小半径 $r$、$xz$ 平面に配置）:</p>
 <p>$$\mathbf{q} = \left(\sqrt{p_x^2 + p_z^2} - R,\ p_y\right)$$ $$d_\text{torus}(\mathbf{p}) = \|\mathbf{q}\| - r$$</p>
 <p>大半径方向の距離と $y$ 方向の距離を 2D ベクトルにまとめて、そのノルムから小半径を引く — 直感的には「ドーナツの中心線までの距離を 2D で測る」操作です。</p>
-<figure class="figure-static"><img src="../assets/outputs/03_scene_representation/figures/sdf_operations.png" alt="SDF ブーリアン演算" loading="lazy" /><figcaption>SDF のブーリアン演算 (和/積/差) の可視化</figcaption></figure>
 <h3 id="ブーリアン演算-sdf-の真骨頂">ブーリアン演算 — SDF の真骨頂</h3>
 <p>SDF の最大の強みは、<strong>集合演算がスカラの min/max 1 行で書ける</strong>ことです:</p>
 <table><thead><tr><th>演算</th><th>式</th><th>意味</th></tr></thead><tbody><tr><td>和集合 (union)</td><td>$\min(d_A, d_B)$</td><td>どちらかの内側</td></tr><tr><td>交わり (intersection)</td><td>$\max(d_A, d_B)$</td><td>両方の内側</td></tr><tr><td>差 (difference)</td><td>$\max(d_A, -d_B)$</td><td>$A$ の内側かつ $B$ の外側</td></tr></tbody></table>
@@ -214,9 +194,6 @@ faces = [
 <p>$k$ が大きいほど通常の $\min$ に近づき、小さいほど融合の範囲が広がります。これはデモシーンやプロシージャルモデリングで非常に人気のあるテクニックです。</p>
 <p><img src="figures/ch03/sdf_boolean.png" alt="SDF ブーリアン演算の可視化" loading="lazy" /></p>
 <p><em>左から順に「球 ∪ 箱」「球 ∩ 箱」「球 − トーラス」の $z = 0$ 断面。黒い曲線が表面 ($d = 0$) で、1 行の式を書き換えるだけで形が変わる。</em></p>
-<p class="viz-observe">レイが進むステップごとに、SDF 値に応じて進行距離が変わる様子に注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.6: SDF レイマーチング (インタラクティブ)</figcaption><p class="cg-viz-desc">マーチステップを変えて Sphere Tracing の過程を確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_raymarch" data-fallback-png="../assets/outputs/03_scene_representation/figures/sdf_operations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/sdf_operations.png" alt="sdf_raymarch" /></noscript></div></figure>
-<p class="viz-confirm">表面に近づくほどステップ幅が小さくなり、最終的に表面に収束する Sphere Tracing の動作原理を確認してください。</p>
 <h3 id="ray-marching-sphere-tracing-sdf-でレンダリングする">Ray Marching (Sphere Tracing) — SDF でレンダリングする</h3>
 <p>SDF は三角形を持たないので、従来のラスタライズでは直接レンダリングできません。代わりに<strong>Ray Marching</strong> (別名 Sphere Tracing) という手法を使います。</p>
 <p>アルゴリズムはシンプルです:</p>
@@ -231,14 +208,13 @@ faces = [
 <p><img src="figures/ch03/sdf_slices.png" alt="球 SDF の断面スライス" loading="lazy" /></p>
 <p><em>単位球 SDF の $z = -0.7 / 0 / 0.7$ の断面。外側 (青) から内側 (赤) へ連続的に変化しており、等値線 $d = 0$ が小さくなっていくことが ray marching の足がかりになる。</em></p>
 <blockquote><p><strong>重要な前提</strong>: SDF は<strong>連続関数</strong>でなければなりません。距離が場所によって不連続にジャンプするような定義では ray marching が破綻します。具体的には、ステップ幅が $d_i$ では足りず表面を飛び越えてしまう可能性があります。</p></blockquote>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現比較、メッシュ構造、面 vs 頂点法線、点群密度、SDF レイマーチング、ボクセル解像度、SDF プリミティブの 7 つの図解.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_raymarch" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams" /></noscript></div></figure>
 <h3 id="sdf-の限界">SDF の限界</h3>
 <p>万能に見える SDF にも限界があります:</p>
 <ul><li><strong>テクスチャ情報を持てない</strong>: UV 座標がないため、直接テクスチャマッピングができない</li><li><strong>詳細な形状は式が複雑化する</strong>: 耳のような細かい構造は多数のプリミティブの合成が必要</li><li><strong>離散化が必要な場面</strong>: Neural SDF (DeepSDF, NeuS) は学習で SDF を近似するが、推論速度がメッシュに劣る</li></ul>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: SDF ブーリアン演算</figcaption><p class="cg-viz-desc">2D 距離場をヒートマップで表示し、円とボックスにブーリアン演算 (和/積/差) を適用した結果をリアルタイムで確認できます. プリミティブをドラッグで移動可能.</p><div class="cg-viz" data-viz="sdf_2d" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="sdf_2d" /></noscript></div></figure>
 <hr />
 <h2 id="38-ボクセル-3d-のピクセル">3.8 ボクセル — 3D のピクセル</h2>
-<p class="viz-observe">解像度を変えたとき、ボクセルの粗さと形状の再現度がどう変化するかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.7: ボクセル解像度 (インタラクティブ)</figcaption><p class="cg-viz-desc">ボクセル解像度を変えて見た目の変化を確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="voxel_resolution" data-fallback-png="../assets/outputs/03_scene_representation/figures/four_representations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="voxel_resolution" /></noscript></div></figure>
-<p class="viz-confirm">解像度が上がるほど曲面が滑らかに近似される一方、ボクセル数（メモリ）が 3 乗で増加することを確認してください。</p>
 <p><strong>ボクセル</strong> (voxel) は「3D のピクセル」で、空間を立方体の格子に区切り、各セルに値を持たせる表現です。形状は <code>(D, H, W)</code> の 3D 配列。</p>
 <p>用途:</p>
 <ul><li><strong>体積データ</strong>: 医療の CT/MRI、流体シミュレーションの密度場。</li><li><strong>マインクラフト型ゲーム</strong>: 立方体セルの集合としてワールドを表現。</li><li><strong>NeRF 系の前駆</strong>: 学習された密度場を 3D グリッドとして保持する手法もあります (Plenoxels, Instant-NGP のハッシュグリッドなど)。</li></ul>
@@ -292,8 +268,7 @@ faces = [
 <p>シーンの表現方法が揃ったので、次章は<strong>レイ(半直線)とジオメトリの交差</strong>という、レイトレーシングの心臓部に進みます。球・平面・三角形それぞれの交差判定を、数式とコードの両面で扱います。</p>
 <p>→ <a href="04_intersection.html">第 4 章 交差判定</a></p>
 </section>
-
-        <section class="chapter-summary" id="summary">
+<section class="chapter-summary" id="summary">
 <h2>章サマリ</h2>
 <h1 id="第03章-シーン表現と幾何表現">第03章 シーン表現と幾何表現</h1>
 <h2 id="問題設定">問題設定</h2>

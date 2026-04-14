@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第11章 ボリュームレンダリング — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -49,11 +46,12 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#111-光が媒体を進むとき何が起きるか">11.1 光が媒体を進むとき何が起きるか</a></li><li class="lv3"><a href="#不均一媒体での一般化">不均一媒体での一般化</a></li><li class="lv2"><a href="#112-体積レンダリング方程式">11.2 体積レンダリング方程式</a></li><li class="lv2"><a href="#113-離散化-ray-marching">11.3 離散化 — ray marching</a></li><li class="lv3"><a href="#実装のコツ-exclusive-cumsum">実装のコツ: exclusive cumsum</a></li><li class="lv2"><a href="#114-サンプリング戦略">11.4 サンプリング戦略</a></li><li class="lv3"><a href="#等間隔サンプル">等間隔サンプル</a></li><li class="lv3"><a href="#ストラティファイド-サンプル">ストラティファイド サンプル</a></li><li class="lv3"><a href="#重要度階層サンプル">重要度(階層)サンプル</a></li><li class="lv2"><a href="#115-nerf-への接続">11.5 NeRF への接続</a></li><li class="lv2"><a href="#116-実装への対応">11.6 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#117-つまずきポイント">11.7 つまずきポイント</a></li><li class="lv2"><a href="#118-演習">11.8 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#111-光が媒体を進むとき何が起きるか">11.1 光が媒体を進むとき何が起きるか</a></li><li class="lv3"><a href="#beer-lambert-則の導出">Beer-Lambert 則の導出</a></li><li class="lv3"><a href="#不均一媒体での一般化">不均一媒体での一般化</a></li><li class="lv2"><a href="#112-散乱と位相関数">11.2 散乱と位相関数</a></li><li class="lv3"><a href="#等方散乱">等方散乱</a></li><li class="lv3"><a href="#henyey-greenstein-hg-位相関数">Henyey-Greenstein (HG) 位相関数</a></li><li class="lv3"><a href="#hg-位相関数の正規化の確認">HG 位相関数の正規化の確認</a></li><li class="lv2"><a href="#113-体積レンダリング方程式">11.3 体積レンダリング方程式</a></li><li class="lv3"><a href="#自己発光項-emission">自己発光項 (Emission)</a></li><li class="lv2"><a href="#114-離散化-ray-marching">11.4 離散化 — ray marching</a></li><li class="lv3"><a href="#離散化の導出">離散化の導出</a></li><li class="lv3"><a href="#ray-marching-の擬似コード">Ray marching の擬似コード</a></li><li class="lv3"><a href="#実装のコツ-exclusive-cumsum">実装のコツ: exclusive cumsum</a></li><li class="lv2"><a href="#115-サンプリング戦略">11.5 サンプリング戦略</a></li><li class="lv3"><a href="#等間隔サンプル">等間隔サンプル</a></li><li class="lv3"><a href="#ストラティファイドサンプル層化サンプリング">ストラティファイドサンプル（層化サンプリング）</a></li><li class="lv3"><a href="#重要度階層的サンプル">重要度（階層的）サンプル</a></li><li class="lv3"><a href="#3-つの戦略の比較">3 つの戦略の比較</a></li><li class="lv3"><a href="#実装上の注意-階層的サンプリングの逆-cdf-法">実装上の注意: 階層的サンプリングの逆 CDF 法</a></li><li class="lv2"><a href="#116-nerf-への接続">11.6 NeRF への接続</a></li><li class="lv3"><a href="#3d-gaussian-splatting-への接続">3D Gaussian Splatting への接続</a></li><li class="lv2"><a href="#117-実装への対応">11.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#118-つまずきポイント">11.8 つまずきポイント</a></li><li class="lv2"><a href="#119-演習">11.9 演習</a></li><li class="lv3"><a href="#基礎式を手で計算">基礎（式を手で計算）</a></li><li class="lv3"><a href="#応用実装して確認">応用（実装して確認）</a></li><li class="lv3"><a href="#発展考察">発展（考察）</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#体積レンダリングの方式">体積レンダリングの方式</a></li><li class="lv3"><a href="#サンプル数-num_steps-n_pts_per_ray">サンプル数 (num_steps / n_pts_per_ray)</a></li><li class="lv3"><a href="#t_near-t_far-レイのクリップ距離">t_near / t_far (レイのクリップ距離)</a></li><li class="lv3"><a href="#密度のスケーリング">密度のスケーリング</a></li><li class="lv3"><a href="#ボクセル解像度-pytorch3d">ボクセル解像度 (PyTorch3D)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">表現</a><span>/</span>第11章 ボリュームレンダリング</p>
-<section class="textbook">
+        <section class="textbook">
 <div class="run-entry" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/11_volume_rendering/density_field.png" alt="density_field" loading="lazy" /><figcaption>density_field.png</figcaption></figure>
@@ -65,40 +63,96 @@
 </div>
 <h1 id="第11章-ボリュームレンダリング-雲と煙を積分で描く">第11章 ボリュームレンダリング — 雲と煙を積分で描く</h1>
 <blockquote><p><strong>この章のゴール</strong></p>
-<ul><li>Beer-Lambert 則を直感と式の両面で理解する。</li><li>離散体積積分の漸化式($T_i$, $\alpha_i$, 累積)を自分の手で追える。</li><li>Ray marching のサンプリング戦略と、NeRF・3DGS への接続点を説明できる。</li></ul></blockquote>
+<ul><li>Beer-Lambert 則を直感と式の両面で理解し、導出できる。</li><li>離散体積積分の漸化式($T_i$, $\alpha_i$, 累積)を自分の手で追える。</li><li>Henyey-Greenstein 位相関数による異方性散乱を説明できる。</li><li>Ray marching のサンプリング戦略（等間隔・層化・階層的）の違いを比較できる。</li><li>NeRF・3DGS への接続点を説明できる。</li></ul>
+<p><strong>前提知識</strong>: 第7章 (モンテカルロ積分)、第8章 (BRDF)、第9章 (ライティング)</p>
+<p><strong>所要時間の目安</strong>: 5〜7 時間（演習込み）</p></blockquote>
 <p>前章まで扱ったレンダリングは、すべて<strong>表面</strong>が対象でした。光は表面に「ぶつかって」跳ね返ったり散乱したりする。しかし雲・煙・霧・髪・皮膚のような<strong>体積</strong>を持つ媒体では、光は空間の中を進みながら少しずつ吸収・散乱されます。これを正しく描くには、まったく別の数学が必要です。</p>
 <p>そして重要なことに、この体積レンダリングの定式化は、NeRF・Gaussian Splatting といった現代の学習ベース手法の<strong>中核</strong>でもあります。本章はその基礎を据える章です。</p>
+<p>体積レンダリングの歴史は 1984 年の James Kajiya による "Ray Tracing Volume Densities" に遡ります。その後、Max (1995) の離散化定式が NeRF (Mildenhall et al., 2020) に直接採用されるなど、古典の定式化が 30 年後の最先端に生きている好例です。</p>
 <hr />
 <h2 id="111-光が媒体を進むとき何が起きるか">11.1 光が媒体を進むとき何が起きるか</h2>
-<p>密度 $\sigma$(吸収係数、単位は長さの逆数)の均一媒体を、光が距離 $L$ だけ進んだとき、残る光の割合は:</p>
+<p>密度 $\sigma$（吸収係数、単位は長さの逆数、例えば $\text{m}^{-1}$）の均一媒体を、光が距離 $L$ だけ進んだとき、残る光の割合は:</p>
 <p>$$T(L) = e^{-\sigma L}$$</p>
-<p>これが <strong>Beer-Lambert 則</strong>(ビア-ランベルト則)です。指数関数で減衰する理由は、小さな距離 $\Delta L$ ごとに一定の割合が吸収されるからで、微分方程式</p>
-<p>$$\frac{dT}{dL} = -\sigma T$$</p>
-<p>の解として自然に導かれます。</p>
+<p>これが <strong>Beer-Lambert 則</strong>（ビア-ランベルト則）です。</p>
+<p><img src="figures/ch11/beer_lambert_decay.png" alt="Beer-Lambert 則による光の指数減衰 — 距離が増えるにつれて透過率が指数的に低下する様子" loading="lazy" /></p>
+<h3 id="beer-lambert-則の導出">Beer-Lambert 則の導出</h3>
+<p>なぜ指数関数になるのかを導出します。微小距離 $dL$ を進むとき、光の強度が減る割合は現在の強度に比例すると仮定します:</p>
+<p>$$dT = -\sigma T\,dL$$</p>
+<p>これは「一定の割合が吸収される」という物理的仮定の直訳です。変数分離して:</p>
+<p>$$\frac{dT}{T} = -\sigma\,dL$$</p>
+<p>両辺を積分:</p>
+<p>$$\ln T = -\sigma L + C$$</p>
+<p>初期条件 $T(0) = 1$（距離ゼロでは吸収なし）から $C = 0$、よって:</p>
+<p>$$T(L) = e^{-\sigma L}$$</p>
+<p>$\sigma L$ は<strong>光学的厚さ</strong> (optical depth/thickness) と呼ばれ、$\tau = \sigma L$ と書きます。直感的な目安:</p>
+<table><thead><tr><th>光学的厚さ $\tau$</th><th>透過率 $T$</th><th>物理的な印象</th></tr></thead><tbody><tr><td>0.1</td><td>90%</td><td>ほぼ透明（薄い霧）</td></tr><tr><td>1.0</td><td>37%</td><td>半透明（霧の中）</td></tr><tr><td>3.0</td><td>5%</td><td>ほぼ不透明（濃い煙）</td></tr><tr><td>7.0</td><td>0.09%</td><td>完全に不透明</td></tr></tbody></table>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="beer_lambert" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams" /></noscript></div></figure>
 <h3 id="不均一媒体での一般化">不均一媒体での一般化</h3>
 <p>実際の雲は濃淡があります。密度が位置の関数 $\sigma(\mathbf{x})$ になると、ある距離 $t$ までの<strong>透過率</strong> $T(t)$ は:</p>
 <p>$$T(t) = \exp\left(-\int_0^t \sigma(\mathbf{r}(s))\,ds\right)$$</p>
-<p>レイに沿って密度を積分し、その負の指数を取る、というだけです。積分の中は「光路上で出会った吸収の合計」を表しています。</p>
+<p>レイに沿って密度を積分し、その負の指数を取る、というだけです。積分の中は「光路上で出会った吸収の合計」、すなわち光学的厚さ $\tau(t)$ を表しています。</p>
 <hr />
-<p class="viz-observe">サンプル数と密度パラメータを変えて、離散近似の精度がどう変わるか注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 11.1: ボリュームレンダリング (インタラクティブ)</figcaption><p class="cg-viz-desc">レイマーチングのサンプル点と密度/透過率グラフを同期表示. サンプル数・密度パラメータで離散近似の精度変化を体感.</p><div class="cg-viz" data-viz="volume" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="volume" /></noscript></div></figure>
-<p class="viz-confirm">サンプル数を増やすほど連続積分に近づき、滑らかな結果になることを確認できましたか。</p>
-<p class="viz-observe">sigma の値を変えたとき、透過率曲線の減衰速度がどう変化するか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 11.2: 吸収係数 sigma の比較 (インタラクティブ)</figcaption><p class="cg-viz-desc">sigma 値を変えて透過率の変化を確認できます.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="sigma_comparison" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="sigma_comparison" /></noscript></div></figure>
-<p class="viz-confirm">sigma が大きいほど透過率が急速に減衰し、媒体が不透明に近づくことを確認できましたか。</p>
-<h2 id="112-体積レンダリング方程式">11.2 体積レンダリング方程式</h2>
-<p>雲を背景込みで見たときの放射輝度は:</p>
+<h2 id="112-散乱と位相関数">11.2 散乱と位相関数</h2>
+<p>体積媒体では、光は吸収されるだけでなく<strong>散乱</strong>もされます。散乱とは、光の進行方向が変わる現象です。表面の BRDF に相当するのが<strong>位相関数</strong> (phase function) $p(\theta)$ で、散乱角 $\theta$（入射方向と散乱方向のなす角）に対して散乱される光の割合を決めます。</p>
+<h3 id="等方散乱">等方散乱</h3>
+<p>最も単純な位相関数は<strong>等方散乱</strong>: 全方向に均等に散乱します。</p>
+<p>$$p(\theta) = \frac{1}{4\pi}$$</p>
+<p>$4\pi$ は全球の立体角で、正規化条件 $\int_{4\pi} p(\theta)\,d\omega = 1$ を満たします。</p>
+<h3 id="henyey-greenstein-hg-位相関数">Henyey-Greenstein (HG) 位相関数</h3>
+<p>現実の媒体（雲、大気、生体組織）は前方散乱が強い（光がほぼ同じ方向に散乱される）傾向があります。これをモデル化するのが <strong>Henyey-Greenstein 位相関数</strong>（1941年）:</p>
+<p>$$p_\text{HG}(\cos\theta; g) = \frac{1}{4\pi}\cdot\frac{1 - g^2}{(1 + g^2 - 2g\cos\theta)^{3/2}}$$</p>
+<p>パラメータ $g \in (-1, 1)$ が散乱の異方性を制御します:</p>
+<table><thead><tr><th>$g$ の値</th><th>散乱特性</th><th>例</th></tr></thead><tbody><tr><td>$g = 0$</td><td>等方散乱</td><td>理想的な煙</td></tr><tr><td>$g > 0$ (例: 0.8)</td><td>前方散乱が強い</td><td>雲、霧（太陽の周りが明るく光る）</td></tr><tr><td>$g < 0$ (例: -0.3)</td><td>後方散乱が強い</td><td>一部の結晶粒子</td></tr></tbody></table>
+<p>雲の典型値は $g \approx 0.85$ で、太陽の周りに明るいハロが出る現象（前方散乱による glory/corona）を再現できます。</p>
+<p>HG 位相関数はパラメータが 1 つだけで計算も軽いため、体積レンダリングで最もよく使われます。より精密なモデルが必要な場合は、二重 HG（2 つの HG の線形結合）や Mie 散乱理論を使います。</p>
+<h3 id="hg-位相関数の正規化の確認">HG 位相関数の正規化の確認</h3>
+<p>正しい位相関数は全球で積分すると 1 になる必要があります:</p>
+<p>$$\int_{4\pi} p_\text{HG}(\cos\theta; g)\,d\omega = 1$$</p>
+<p>球面座標で $d\omega = \sin\theta\,d\theta\,d\phi$ とし、$\mu = \cos\theta$ に変数変換すると:</p>
+<p>$$2\pi \int_{-1}^{1} \frac{1}{4\pi}\cdot\frac{1 - g^2}{(1 + g^2 - 2g\mu)^{3/2}}\,d\mu = \frac{1-g^2}{2}\left[\frac{-1}{g(1+g^2-2g\mu)^{1/2}}\right]_{-1}^{1} = 1$$</p>
+<p>この計算は演習で手を動かして確認するとよいでしょう。</p>
+<hr />
+<h2 id="113-体積レンダリング方程式">11.3 体積レンダリング方程式</h2>
+<p>雲を背景込みで見たときの放射輝度は、吸収・自己発光・散乱を含む完全な形で:</p>
+<p>$$L = \int_0^\infty T(t)\left[\sigma_a(\mathbf{r}(t))\,c_e(\mathbf{r}(t)) + \sigma_s(\mathbf{r}(t))\,L_s(\mathbf{r}(t))\right]dt + T(\infty)\,c_\text{bg}$$</p>
+<p>ここで:</p>
+<ul><li>$\sigma_a$: 吸収係数</li><li>$\sigma_s$: 散乱係数</li><li>$\sigma = \sigma_a + \sigma_s$: 消散係数（透過率の計算に使う）</li><li>$c_e$: <strong>自己発光</strong> (emission) の放射輝度 — 炎、溶岩、プラズマなど</li><li>$L_s$: <strong>in-scattering</strong> — 他の方向から散乱されてレイに入ってくる光</li></ul>
+<h3 id="自己発光項-emission">自己発光項 (Emission)</h3>
+<p>炎や溶岩のように媒体自身が光を放つ場合、自己発光項 $c_e(\mathbf{r}(t))$ が寄与します。これは密度 $\sigma_a$ で重み付けされます（密度が高い部分ほど多く発光する）。</p>
+<p>多くのオフラインレンダラや NeRF では、吸収と散乱を区別せず $\sigma$ と $c$（ソース項）に統合した簡略版を使います:</p>
 <p>$$L = \int_0^\infty T(t)\,\sigma(\mathbf{r}(t))\,c(\mathbf{r}(t))\,dt + T(\infty)\,c_\text{bg}$$</p>
 <p>各項の解釈:</p>
-<ul><li>$\sigma(\mathbf{r}(t)) c(\mathbf{r}(t))\,dt$: 位置 $\mathbf{r}(t)$ で媒体が放出する光($c$ は色、$\sigma$ は密度)</li><li>$T(t)$: その光が目まで戻ってくる間の透過率</li><li>$T(\infty) c_\text{bg}$: レイを突き抜けた先の背景色(透過率で減衰)</li></ul>
-<p>第 7 章のレンダリング方程式と同じく、これも解析的には解けないので離散化とモンテカルロ(または等間隔サンプル)で近似します。</p>
+<ul><li>$\sigma(\mathbf{r}(t)) c(\mathbf{r}(t))\,dt$: 位置 $\mathbf{r}(t)$ でのソース項（発光 + in-scattering を統合した色）</li><li>$T(t)$: その光が目まで戻ってくる間の透過率</li><li>$T(\infty) c_\text{bg}$: レイを突き抜けた先の背景色（透過率で減衰）</li></ul>
+<p>第 7 章のレンダリング方程式と同じく、これも解析的には解けないので離散化とモンテカルロ（または等間隔サンプル）で近似します。</p>
 <hr />
-<h2 id="113-離散化-ray-marching">11.3 離散化 — ray marching</h2>
+<h2 id="114-離散化-ray-marching">11.4 離散化 — ray marching</h2>
 <p>レイに沿って $N$ 個のサンプル点 $t_1 < t_2 < \dots < t_N$ を取り、各区間の長さを $\delta_i = t_{i+1} - t_i$ とします。各サンプルでの密度を $\sigma_i$、色を $c_i$ とおくと、離散化された式はこうなります:</p>
 <p>$$L \approx \sum_{i=1}^N T_i \alpha_i c_i + T_{N+1} c_\text{bg}$$</p>
 <p>ここで:</p>
 <ul><li><strong>区間の不透明度</strong> $\alpha_i = 1 - e^{-\sigma_i \delta_i}$ — 区間を通過するときに吸収される割合</li><li><strong>累積透過率</strong> $T_i = \prod_{j=1}^{i-1}(1 - \alpha_j) = \exp\left(-\sum_{j < i} \sigma_j \delta_j\right)$ — 区間 $i$ までに残る光の割合(区間 $i$ 自身は含まない)</li></ul>
+<p><img src="figures/ch11/ray_marching_samples.png" alt="Ray marching のサンプル点 — レイに沿って配置されたサンプル点と、各区間での密度・色の評価" loading="lazy" /></p>
 <p>$T$ は区間 $i$ <strong>の手前まで</strong> の累積で、自分自身の減衰を含めません。これを間違えると二重カウントになります。</p>
+<h3 id="離散化の導出">離散化の導出</h3>
+<p>連続積分からの離散化の過程を丁寧に追います。区間 $[t_i, t_{i+1}]$ で密度 $\sigma$ と色 $c$ が一定（区間定数近似）とすると:</p>
+<p>$$\int_{t_i}^{t_{i+1}} T(t)\,\sigma\,c\,dt \approx T(t_i) \cdot c_i \cdot \int_{t_i}^{t_{i+1}} \sigma_i\,e^{-\sigma_i(t - t_i)}\,dt$$</p>
+<p>右辺の積分を計算すると:</p>
+<p>$$\int_{t_i}^{t_{i+1}} \sigma_i\,e^{-\sigma_i(t-t_i)}\,dt = 1 - e^{-\sigma_i \delta_i} = \alpha_i$$</p>
+<p>したがって、各区間の寄与は $T_i \alpha_i c_i$ となり、これを全区間で足し合わせれば離散体積積分が得られます。</p>
+<h3 id="ray-marching-の擬似コード">Ray marching の擬似コード</h3>
+<p>上の離散化をそのままループに落とすと、以下の擬似コードになります:</p>
+<pre><code class="lang-python">def ray_march(ray, t_near, t_far, N):
+    dt = (t_far - t_near) / N
+    T = 1.0  # transmittance
+    C = 0.0  # accumulated color
+    for i in range(N):
+        t = t_near + (i + 0.5) * dt
+        sigma = density(ray(t))
+        c = color(ray(t))
+        alpha = 1 - exp(-sigma * dt)
+        C += T * alpha * c
+        T *= (1 - alpha)
+    return C</code></pre>
+<p>各ステップで「その区間の不透明度 $\alpha$」と「ここまでの透過率 $T$」を掛けて色を蓄積し、透過率を減衰させる。これが ray marching の本質です。</p>
 <h3 id="実装のコツ-exclusive-cumsum">実装のコツ: exclusive cumsum</h3>
 <p>PyTorch なら <code>torch.cumsum</code> を使います。区間 $i$ の手前まで積むには <code>exclusive</code> な cumsum が必要ですが、標準 API は inclusive なので 1 つずらします:</p>
 <pre><code class="lang-python">alpha = 1 - torch.exp(-sigma * delta)       # (..., N)
@@ -108,56 +162,86 @@ weights_excl = torch.cat([torch.zeros_like(alpha[..., :1]),
 T = torch.exp(-weights_excl)
 L = (T * alpha * c).sum(dim=-1)</code></pre>
 <p>$T$ が 1 から始まって徐々に減っていく列になっていれば正しく書けています。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: ボリュームレンダリング</figcaption><p class="cg-viz-desc">レイマーチングのサンプル点と、密度 σ(t) / 透過率 T(t) グラフを同期表示. サンプル数・密度パラメータで離散近似の精度変化を体感.</p><div class="cg-viz" data-viz="volume" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="volume" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">サンプル数を減らしたときに現れる縞模様(バンディング)に注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 11.3: 離散化バンディング (インタラクティブ)</figcaption><p class="cg-viz-desc">サンプル数を変えて離散化による誤差 (バンディング) を確認できます.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="banding" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="banding" /></noscript></div></figure>
-<p class="viz-confirm">サンプル数が少ないと離散化誤差によるバンドが目立ち、増やすと消えていくことを確認できましたか。</p>
-<p class="viz-observe">exclusive と inclusive の cumsum で透過率がどう異なるか比較してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 11.4: Exclusive vs Inclusive cumsum (インタラクティブ)</figcaption><p class="cg-viz-desc">sigma とサンプル数を変えて exclusive/inclusive cumsum の違いを確認できます.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="cumsum" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="cumsum" /></noscript></div></figure>
-<p class="viz-confirm">inclusive cumsum では二重カウントにより画像が全体的に暗くなることを確認できましたか。</p>
-<h2 id="114-サンプリング戦略">11.4 サンプリング戦略</h2>
+<h2 id="115-サンプリング戦略">11.5 サンプリング戦略</h2>
 <p>レイに沿って $N$ 個のサンプルをどこに取るかで精度が変わります。</p>
 <h3 id="等間隔サンプル">等間隔サンプル</h3>
 <p>最も単純:</p>
 <p>$$t_i = t_\text{near} + \frac{i - 0.5}{N}(t_\text{far} - t_\text{near})$$</p>
-<p>実装が楽で、均一な媒体には十分です。ただし密度が偏っている領域(表面のような部分)では、サンプル点が疎で細部を取り逃します。</p>
-<h3 id="ストラティファイド-サンプル">ストラティファイド サンプル</h3>
-<p>区間を等分し、各小区間の<strong>中から</strong>一様乱数で 1 点ずつ取る。エイリアシングノイズを抑える効果があります。NeRF の標準サンプラーでもあります。</p>
-<h3 id="重要度階層サンプル">重要度(階層)サンプル</h3>
+<p>実装が楽で、均一な媒体には十分です。ただし密度が偏っている領域（表面のような部分）では、サンプル点が疎で細部を取り逃します。また、等間隔サンプリングは系統的なエイリアシング（モアレ、バンド）を生みやすいです。</p>
+<h3 id="ストラティファイドサンプル層化サンプリング">ストラティファイドサンプル（層化サンプリング）</h3>
+<p>区間を $N$ 等分し、各小区間の<strong>中から</strong>一様乱数で 1 点ずつ取る:</p>
+<p>$$t_i = t_\text{near} + \frac{i - 1 + u_i}{N}(t_\text{far} - t_\text{near}), \quad u_i \sim \text{Uniform}(0, 1)$$</p>
+<p>等間隔サンプリングに「ジッター」（微小なランダム揺らぎ）を加えたものと理解できます。各区間に必ず 1 点入るので、完全ランダムより分散が小さくなります。NeRF の coarse network の標準サンプラーです。</p>
+<h3 id="重要度階層的サンプル">重要度（階層的）サンプル</h3>
 <p><strong>第 1 パス</strong>で粗くサンプルし、密度 $\sigma$ の高かった領域に<strong>第 2 パス</strong>でサンプルを集中させる。NeRF の "coarse + fine" 構造はこれです。</p>
 <div class="mermaid">
 flowchart LR
-    R[ray] --> S1[coarse 64 点<br/>等間隔]
-    S1 --> W[密度に応じた重み]
-    W --> S2[fine 128 点<br/>重要度]
+    R[ray] --> S1[coarse 64 点<br/>ストラティファイド]
+    S1 --> W[密度に応じた重み<br/>w_i = T_i α_i]
+    W --> S2[fine 128 点<br/>重要度サンプリング]
     S2 --> Int[積分]
 </div>
+<p>具体的には:</p>
+<ol><li>coarse network で $N_c$ 点をストラティファイドサンプリングし、重み $w_i = T_i \alpha_i$ を得る</li><li>$w_i$ を正規化して PDF とし、逆 CDF 法で $N_f$ 点を追加サンプル</li><li>$N_c + N_f$ 点を統合して fine network で最終的な積分を計算</li></ol>
+<h3 id="3-つの戦略の比較">3 つの戦略の比較</h3>
+<table><thead><tr><th>戦略</th><th>分散</th><th>バイアス</th><th>計算コスト</th><th>適用場面</th></tr></thead><tbody><tr><td>等間隔</td><td>高（バンド）</td><td>なし</td><td>低</td><td>均一媒体、プレビュー</td></tr><tr><td>ストラティファイド</td><td>中</td><td>なし</td><td>低</td><td>NeRF coarse、一般的なボリューム</td></tr><tr><td>階層的</td><td>低</td><td>なし</td><td>高（2 パス）</td><td>NeRF fine、表面付近が重要な場面</td></tr></tbody></table>
+<p>サンプル数が同じなら、階層的 &gt; ストラティファイド &gt; 等間隔 の順で品質が高くなります。ただし階層的サンプリングは 2 パスが必要で、coarse network の評価コストがオーバーヘッドになります。</p>
+<h3 id="実装上の注意-階層的サンプリングの逆-cdf-法">実装上の注意: 階層的サンプリングの逆 CDF 法</h3>
+<p>coarse パスの重み $w_i = T_i \alpha_i$ を離散 PDF として扱い、CDF を構築して逆変換サンプリングを行います:</p>
+<pre><code class="lang-python"># w: (..., N_c)  coarse weights
+pdf = w / (w.sum(dim=-1, keepdim=True) + 1e-8)
+cdf = torch.cumsum(pdf, dim=-1)                       # (..., N_c)
+cdf = torch.cat([torch.zeros_like(cdf[..., :1]), cdf], dim=-1)  # (..., N_c+1)
+
+# 一様乱数を CDF に通して t 値を得る
+u = torch.rand((..., N_f))
+inds = torch.searchsorted(cdf, u, right=True)         # bin index
+# 区間内の線形補間で t を復元
+t_fine = lerp(t_bins[inds-1], t_bins[inds], ...)</code></pre>
+<p><code>searchsorted</code> の使い方と、$t$ 値の統合後のソートを忘れないことがポイントです。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="sampling_strategies" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">3 つのサンプリング戦略でサンプル点の分布がどう異なるか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 11.5: サンプリング戦略比較 (インタラクティブ)</figcaption><p class="cg-viz-desc">一様/層化/重要度サンプリングの比較を確認できます.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="sampling_comparison" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="sampling_comparison" /></noscript></div></figure>
-<p class="viz-confirm">重要度サンプリングが密度の高い領域にサンプルを集中させていることを確認できましたか。</p>
-<h2 id="115-nerf-への接続">11.5 NeRF への接続</h2>
+<h2 id="116-nerf-への接続">11.6 NeRF への接続</h2>
 <p>NeRF (Neural Radiance Fields) は、$\sigma(\mathbf{x})$ と $c(\mathbf{x}, \omega)$ を<strong>ニューラルネットワーク</strong>で表現し、上で説明した離散体積積分を<strong>微分可能</strong>な形で実装します。画像の画素値と学習パラメータの間に積分がかかるだけで、式は本章のものと全く同じです。</p>
 <p>つまり本章の離散体積積分を押さえれば、NeRF の「どこにどう学習が入るか」が見えるようになります:</p>
 <ul><li>$(\sigma_i, c_i)$ を MLP の出力として得る</li><li>積分を $T_i \alpha_i c_i$ で計算し、画素色を出す</li><li>画素色の L2 誤差を画像と比べ、逆伝播で MLP を更新する</li></ul>
-<p>3D Gaussian Splatting も、形こそ違えど「アルファ合成」という同じ原理の上に建っています。</p>
+<h3 id="3d-gaussian-splatting-への接続">3D Gaussian Splatting への接続</h3>
+<p>3D Gaussian Splatting (3DGS) も、形こそ違えど<strong>同じアルファ合成</strong>の原理の上に建っています。</p>
+<p>体積レンダリングの離散式:</p>
+<p>$$L = \sum_{i=1}^N T_i \alpha_i c_i, \quad T_i = \prod_{j=1}^{i-1}(1-\alpha_j)$$</p>
+<p>3DGS のアルファブレンディング:</p>
+<p>$$C = \sum_{i=1}^N c_i \alpha_i \prod_{j=1}^{i-1}(1 - \alpha_j)$$</p>
+<p>数学的に<strong>全く同じ構造</strong>です。違いは:</p>
+<table><thead><tr><th></th><th>体積レンダリング (NeRF)</th><th>3DGS</th></tr></thead><tbody><tr><td>$\alpha_i$ の由来</td><td>$1 - e^{-\sigma_i \delta_i}$（密度 × 区間長）</td><td>ガウシアンの不透明度 × 2D 投影値</td></tr><tr><td>サンプル点の決め方</td><td>レイに沿って等間隔/階層的</td><td>深度順にソートされたガウシアン</td></tr><tr><td>微分方法</td><td>MLP の逆伝播</td><td>ガウシアンパラメータへの直接微分</td></tr><tr><td>レンダリング方向</td><td>レイごと (ray marching)</td><td>プリミティブごと (splatting)</td></tr></tbody></table>
+<p>この対応関係を意識しておくと、第 14 章の 3DGS を読んだときに「あ、アルファ合成の部分は第 11 章と同じだ」と見抜けます。</p>
 <hr />
-<h2 id="116-実装への対応">11.6 実装への対応</h2>
+<h2 id="117-実装への対応">11.7 実装への対応</h2>
 <table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>透過率</td><td><code>chapters/11_volume_rendering/pytorch/volume.py</code></td><td><code>transmittance</code></td></tr><tr><td>離散体積積分</td><td>同上</td><td><code>volume_integral</code></td></tr><tr><td>Ray marching 本体</td><td><code>ray_marching.py</code></td><td><code>render</code></td></tr></tbody></table>
 <h3 id="動作確認">動作確認</h3>
 <pre><code class="lang-bash">uv run python chapters/11_volume_rendering/pytorch/demo.py</code></pre>
 <p><code>outputs/volume.png</code> にプロシージャルな雲が描かれます。また <code>test_transmittance_decays</code> で、均一媒体の透過率が解析解 $e^{-\sigma L}$ と一致することを検証しています。</p>
 <hr />
-<h2 id="117-つまずきポイント">11.7 つまずきポイント</h2>
-<ol><li><strong>exclusive cumsum</strong>: 区間 $i$ の透過率は「自分を含めない」累積。inclusive で書くと二重カウントになり、画像が暗くなる。</li><li><strong>$\delta_i$ を忘れる</strong>: $\alpha = 1 - \exp(-\sigma\delta)$ の $\delta$ は区間長。等間隔なら $(t_\text{far} - t_\text{near})/N$。</li><li><strong>エネルギー保存</strong>: $\alpha \in [0, 1]$、累積の $\sum T_i\alpha_i \le 1$ が成り立つ。これを超えるときは式のどこかが間違っている。</li><li><strong>遠クリップの扱い</strong>: $t_\text{far}$ までサンプルしきった後の残留透過率 $T_{N+1}$ を背景色に掛けて加える(でないとレイが届かなかった場所が黒くなる)。</li><li><strong>勾配爆発</strong>: 微分可能レンダリング(NeRF)では $\exp$ の中に大きな値が入ると勾配が消えたり爆発したりする。ソフトクランプが必要。</li></ol>
+<h2 id="118-つまずきポイント">11.8 つまずきポイント</h2>
+<table><thead><tr><th>#</th><th>つまずきポイント</th><th>症状</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td><strong>exclusive cumsum</strong></td><td>画像が全体的に暗くなる</td><td>区間 $i$ の透過率は「自分を含めない」累積。inclusive で書くと二重カウント</td></tr><tr><td>2</td><td><strong>$\delta_i$ を忘れる</strong></td><td>密度が高くても媒体が透明になる</td><td>$\alpha = 1 - \exp(-\sigma\delta)$ の $\delta$ は区間長。等間隔なら $(t_\text{far} - t_\text{near})/N$</td></tr><tr><td>3</td><td><strong>エネルギー保存</strong></td><td>画像が白飛びする</td><td>$\alpha \in [0, 1]$、累積の $\sum T_i\alpha_i \le 1$ が成り立つ。超えるなら式が間違っている</td></tr><tr><td>4</td><td><strong>遠クリップの扱い</strong></td><td>レイが抜けた先が黒い</td><td>$t_\text{far}$ までサンプルした後の残留透過率 $T_{N+1}$ を背景色に掛けて加える</td></tr><tr><td>5</td><td><strong>勾配爆発</strong></td><td>NeRF の学習が発散する</td><td>微分可能レンダリングでは $\exp$ の中に大きな値が入ると勾配が消えたり爆発する。ソフトクランプが必要</td></tr><tr><td>6</td><td><strong>HG 位相関数の $g=1$</strong></td><td>ゼロ除算で NaN</td><td>$g=1$ は前方散乱のデルタ関数で物理的に不正。$</td><td>g</td><td>&lt; 0.999$ にクランプ</td></tr><tr><td>7</td><td><strong>サンプル点のソート忘れ</strong></td><td>積分結果がランダムに変わる</td><td>階層的サンプリングで coarse + fine の点を統合した後、$t$ でソートが必要</td></tr><tr><td>8</td><td><strong>emission 項の単位</strong></td><td>発光が異常に暗い/明るい</td><td>emission は $\sigma_a \cdot c_e$ で重み付け。$\sigma_a$ を掛け忘れると単位が合わない</td></tr></tbody></table>
 <hr />
-<h2 id="118-演習">11.8 演習</h2>
-<ol><li><strong>解析解との一致</strong>: 均一媒体($\sigma$ 一定)で、離散積分の結果が $1 - e^{-\sigma L}$ に収束することを $N$ を増やして確認する。</li><li><strong>密度と色の分離</strong>: 同じ $\sigma$ でも $c$ を変えたとき、積分結果の色がどう変わるかを可視化する。</li><li><strong>サンプル数の影響</strong>: $N = 16, 64, 256$ で雲のレンダリングを比べ、$N$ が小さいと縞模様(バンド)が出ることを観察する。</li></ol>
+<h2 id="119-演習">11.9 演習</h2>
+<h3 id="基礎式を手で計算">基礎（式を手で計算）</h3>
+<ol><li><strong>解析解との一致</strong>: 均一媒体 $\sigma = 0.5\,\text{m}^{-1}$、距離 $L = 4\,\text{m}$ で、透過率 $T$ と光学的厚さ $\tau$ を手計算せよ。離散積分の結果が $N$ を増やすと解析解 $e^{-\sigma L}$ に収束することをコードで確認する。</li></ol>
+<ol><li><strong>HG 位相関数の性質</strong>: $g = 0, 0.5, 0.9$ のそれぞれについて、$\theta = 0°$（前方）と $\theta = 180°$（後方）での $p_\text{HG}$ の値を計算し、$g$ が大きいほど前方散乱が卓越することを確認せよ。</li></ol>
+<h3 id="応用実装して確認">応用（実装して確認）</h3>
+<ol><li><strong>密度と色の分離</strong>: 同じ $\sigma$ でも $c$ を変えたとき、積分結果の色がどう変わるかを可視化する。$c$ が赤の雲と青の雲で同じ形状になることを確認せよ。</li></ol>
+<ol><li><strong>サンプル数の影響</strong>: $N = 16, 64, 256$ で雲のレンダリングを比べ、$N$ が小さいと縞模様（バンド）が出ることを観察する。ストラティファイドサンプリングでバンドが軽減されることも確認せよ。</li></ol>
+<ol><li><strong>emission 項の追加</strong>: 密度場に自己発光を追加し、背景色なしでもレンダリング結果が黒にならないことを確認する。emission の強度を変化させて効果を観察せよ。</li></ol>
+<h3 id="発展考察">発展（考察）</h3>
+<ol><li><strong>アルファ合成の等価性</strong>: 本章の離散体積積分の式と、画像処理の Porter-Duff over 演算子が同じ構造であることを数式で示せ。3DGS のアルファブレンディングとの関係も論じよ。</li></ol>
+<ol><li><strong>階層的サンプリングの分散削減</strong>: ストラティファイドと階層的サンプリングを同じサンプル数（合計 128 点）で比較し、密度が局在する場面（薄い球殻など）での分散の違いを定量的に評価せよ。RMSE と収束速度のグラフを作成し、階層的サンプリングの優位性が現れる条件を考察せよ。</li></ol>
 <hr />
 <h2 id="次章へ">次章へ</h2>
-<p>ここまでで CG の古典レンダリング(表面 + 体積)が一通り揃いました。本教材はこの先、<strong>微分可能レンダリング</strong>(第 12 章)、<strong>NeRF</strong>(第 13 章)、<strong>3D Gaussian Splatting</strong>(第 14 章)へと進みます。本章の体積積分の式は、そのどこにも形を変えて現れます。</p>
+<p>ここまでで CG の古典レンダリング（表面 + 体積）が一通り揃いました。本教材はこの先、<strong>微分可能レンダリング</strong>（第 12 章）、<strong>NeRF</strong>（第 13 章）、<strong>3D Gaussian Splatting</strong>（第 14 章）へと進みます。本章の体積積分の式は、そのどこにも形を変えて現れます。</p>
 <p>本章までの理解があれば、その先の学習ベース手法を読んだときに「あ、これは第 11 章の離散体積積分を MLP で置き換えただけだ」と見抜けるはずです。それが古典を学ぶ価値です。</p>
-<p>→ <a href="12_differentiable.html">第 12 章 微分可能レンダリング</a></p>
+<p>→ <a href="12_differentiable_rendering.md">第 12 章 微分可能レンダリング</a></p>
 </section>
 <section class="chapter-summary" id="summary">
 <h2>章サマリ</h2>

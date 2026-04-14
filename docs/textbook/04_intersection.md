@@ -42,6 +42,8 @@ CG が求めたいのは、典型的には「**このレイがシーンの何か
 
 この逆変換は第2章の `project_points` の逆関数に相当します。
 
+<!-- viz: ch04_diagrams mode=ray_parameter -->
+
 ---
 
 ## 4.2 球とレイの交差 — 代数的な基本
@@ -91,6 +93,8 @@ $$\mathbf{n} = \widehat{\mathbf{p} - \mathbf{c}}$$
 
 シンプルですね。球はジオメトリとして美しいので、教材の最初のテストに最適です。
 
+<!-- viz: ch04_diagrams mode=ray_sphere -->
+
 ---
 
 ## 4.3 平面とレイの交差
@@ -114,6 +118,8 @@ $$\mathbf{n}\cdot(\mathbf{o} + t\mathbf{d} - \mathbf{p}_0) = 0 \quad \Rightarrow
 $$\|\mathbf{p} - \mathbf{p}_0\|^2 \le R^2$$
 
 ディスク型の面光源やスポットライトのモデリングで使います。
+
+<!-- viz: ch04_diagrams mode=ray_plane -->
 
 ---
 
@@ -152,6 +158,8 @@ IEEE 754 の挙動を正しく利用すれば、**特別な場合分けなし**�
 ### なぜ AABB が重要か
 
 1 つの三角形との交差判定は安価ですが、数百万の三角形すべてと試すのは現実的ではありません。BVH は空間を階層的に AABB で分割し、「この AABB と交差しないならその中の三角形も見なくていい」という枝刈りで $O(N) \to O(\log N)$ を実現します。AABB 交差判定は BVH 走査中に**最も頻繁に呼ばれる関数**であり、その高速性がレイトレーサ全体の性能を左右します。
+
+<!-- viz: intersection -->
 
 ---
 
@@ -242,6 +250,8 @@ $$\text{attr}(\mathbf{p}) = (1 - u - v)\,a_0 + u\,a_1 + v\,a_2$$
 
 これはバリセントリック補間の一般形で、ラスタライズ(第 5 章)でも同じ式が出てきます。
 
+<!-- viz: ch04_diagrams mode=attribute_interpolation -->
+
 ---
 
 ## 4.6 数値安定性 — 浮動小数点の罠
@@ -261,6 +271,8 @@ $$\text{attr}(\mathbf{p}) = (1 - u - v)\,a_0 + u\,a_1 + v\,a_2$$
 $$\mathbf{o}_\text{new} = \mathbf{p}_\text{hit} + \epsilon \cdot \mathbf{n}$$
 
 $\epsilon$ が小さすぎると自己交差が残り、大きすぎると表面の細かい構造を飛び越えてしまう — これはトレードオフです。
+
+<!-- viz: ch04_diagrams mode=epsilon_avoidance -->
 
 ### 問題 2: 隣接三角形のクラック
 

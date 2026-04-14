@@ -160,6 +160,8 @@ $\mathbf{b}$ が単位ベクトルなら分母は 1 になり、$(\mathbf{a} \cd
 - **反射ベクトル** (第6章): $\mathbf{r} = \mathbf{d} - 2(\mathbf{d} \cdot \mathbf{n})\mathbf{n}$。内積で法線方向成分を取り出している。
 - **フレネル効果** (第8章): 視線と法線の角度によって反射率が変わる。$\cos\theta = \mathbf{v} \cdot \mathbf{n}$ で計算。
 
+<!-- viz: ch01_diagrams mode=dot_product -->
+
 ---
 
 ## 1.5 外積 — 「2 本の矢印から直交する 3 本目を作る」
@@ -204,6 +206,8 @@ $$\mathbf{n} = \widehat{\mathbf{e}_1 \times \mathbf{e}_2}$$
 3. $\mathbf{b} = \mathbf{n} \times \mathbf{t}$（すでに正規化されている）
 
 これで $(\mathbf{t}, \mathbf{b}, \mathbf{n})$ が正規直交基底になります。
+
+<!-- viz: ch01_diagrams mode=cross_product -->
 
 ---
 
@@ -291,6 +295,8 @@ $$\mathbf{p}' = \mathbf{p} + \mathbf{t}$$
 
 スケール・回転は行列で書けるのに、平行移動だけ足し算。これは不便です。全部同じ形式で書きたい。**この欲求から生まれたのが同次座標です。**
 
+<!-- viz: transform -->
+
 ---
 
 ## 1.8 同次座標 — 3D 点を「4 つめの 1」で水増しする
@@ -333,6 +339,8 @@ $$(x, y, z, w) \rightarrow \left(\frac{x}{w}, \frac{y}{w}, \frac{z}{w}\right)$$
 
 この「$w$ で割る」操作が**透視除算** (perspective division) で、遠くのものが小さく見える遠近法の核心です。詳しくは第2章で扱います。
 
+<!-- viz: ch01_diagrams mode=homogeneous -->
+
 ---
 
 ## 1.9 変換の合成 — 「拡大してから回してから動かす」
@@ -372,6 +380,8 @@ $$M^{-1} = (TRS)^{-1} = S^{-1}R^{-1}T^{-1} = S^{-1}R^T T^{-1}$$
 $$S^{-1} = \text{diag}(1/s_x, 1/s_y, 1/s_z, 1), \qquad T^{-1} = T(-\mathbf{t})$$
 
 逆変換はカメラ変換（第2章）と法線変換（次節）で必要になります。
+
+<!-- viz: ch01_diagrams mode=transform_order -->
 
 ### 具体例: 手計算で確認
 
@@ -458,6 +468,8 @@ $$\mathbf{p}_{\text{clip}} = P \cdot V \cdot M \cdot \mathbf{p}_{\text{model}}$$
 
 ![ジンバルロックの図示](figures/ch01/gimbal_lock.png)
 
+<!-- viz: ch01_diagrams mode=gimbal_lock -->
+
 ### 問題 2: 補間が自然にできない
 
 キャラクターの向きを 0.5 秒かけて向きAから向きBに滑らかに回したい、という補間をオイラー角で素朴にやると:
@@ -498,6 +510,8 @@ $$\text{slerp}(q_0, q_1, t) = \frac{\sin((1-t)\Omega)}{\sin\Omega}q_0 + \frac{\s
 ここで $\Omega = \arccos(q_0 \cdot q_1)$ は $q_0$ と $q_1$ のなす角（4D 内積の逆余弦）です。
 
 ![Slerp 補間の経路](figures/ch01/slerp.png)
+
+<!-- viz: ch01_diagrams mode=slerp -->
 
 ### 回転行列への変換
 

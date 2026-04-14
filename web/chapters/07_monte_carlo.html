@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第07章 モンテカルロレンダリング — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -49,11 +46,12 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv3"><a href="#歴史的背景">歴史的背景</a></li><li class="lv2"><a href="#71-モンテカルロ積分の原型">7.1 モンテカルロ積分の原型</a></li><li class="lv3"><a href="#例-pi-の推定">例: $\pi$ の推定</a></li><li class="lv2"><a href="#72-モンテカルロ推定の分散">7.2 モンテカルロ推定の分散</a></li><li class="lv2"><a href="#73-レンダリング方程式">7.3 レンダリング方程式</a></li><li class="lv2"><a href="#74-パストレーシングの-1-ステップ">7.4 パストレーシングの 1 ステップ</a></li><li class="lv2"><a href="#75-重要度サンプリング">7.5 重要度サンプリング</a></li><li class="lv3"><a href="#コサイン重み半球サンプリング">コサイン重み半球サンプリング</a></li><li class="lv3"><a href="#実装-2-つの乱数から方向を作る">実装: 2 つの乱数から方向を作る</a></li><li class="lv2"><a href="#76-層化サンプリング-stratified-sampling">7.6 層化サンプリング (Stratified Sampling)</a></li><li class="lv2"><a href="#77-russian-roulette-バイアスなしの打ち切り">7.7 Russian Roulette — バイアスなしの打ち切り</a></li><li class="lv2"><a href="#78-multiple-importance-sampling-mis">7.8 Multiple Importance Sampling (MIS)</a></li><li class="lv2"><a href="#79-分散とサンプル数のまとめ">7.9 分散とサンプル数のまとめ</a></li><li class="lv2"><a href="#710-実装への対応">7.10 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#711-つまずきポイント">7.11 つまずきポイント</a></li><li class="lv2"><a href="#712-演習">7.12 演習</a></li><li class="lv3"><a href="#基礎">基礎</a></li><li class="lv3"><a href="#応用">応用</a></li><li class="lv3"><a href="#発展">発展</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv3"><a href="#歴史的背景">歴史的背景</a></li><li class="lv2"><a href="#71-モンテカルロ積分の原型">7.1 モンテカルロ積分の原型</a></li><li class="lv3"><a href="#例-pi-の推定">例: $\pi$ の推定</a></li><li class="lv2"><a href="#72-モンテカルロ推定の分散">7.2 モンテカルロ推定の分散</a></li><li class="lv2"><a href="#73-レンダリング方程式">7.3 レンダリング方程式</a></li><li class="lv2"><a href="#74-パストレーシングの-1-ステップ">7.4 パストレーシングの 1 ステップ</a></li><li class="lv2"><a href="#75-重要度サンプリング">7.5 重要度サンプリング</a></li><li class="lv3"><a href="#コサイン重み半球サンプリング">コサイン重み半球サンプリング</a></li><li class="lv3"><a href="#実装-2-つの乱数から方向を作る">実装: 2 つの乱数から方向を作る</a></li><li class="lv2"><a href="#76-層化サンプリング-stratified-sampling">7.6 層化サンプリング (Stratified Sampling)</a></li><li class="lv2"><a href="#77-russian-roulette-バイアスなしの打ち切り">7.7 Russian Roulette — バイアスなしの打ち切り</a></li><li class="lv2"><a href="#78-multiple-importance-sampling-mis">7.8 Multiple Importance Sampling (MIS)</a></li><li class="lv2"><a href="#79-next-event-estimation-nee-直接光の明示的サンプリング">7.9 Next Event Estimation (NEE) — 直接光の明示的サンプリング</a></li><li class="lv2"><a href="#710-収束の実感-なぜ映画は何時間もレンダリングするのか">7.10 収束の実感 — なぜ映画は何時間もレンダリングするのか</a></li><li class="lv2"><a href="#711-分散削減手法のまとめ">7.11 分散削減手法のまとめ</a></li><li class="lv2"><a href="#712-実装への対応">7.12 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#713-つまずきポイント">7.13 つまずきポイント</a></li><li class="lv2"><a href="#714-演習">7.14 演習</a></li><li class="lv3"><a href="#基礎">基礎</a></li><li class="lv3"><a href="#応用">応用</a></li><li class="lv3"><a href="#発展">発展</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#サンプリング戦略">サンプリング戦略</a></li><li class="lv3"><a href="#サンプル数-samples-per-pixel-spp">サンプル数 (samples per pixel, spp)</a></li><li class="lv3"><a href="#最大バウンス深度-max_depth">最大バウンス深度 (max_depth)</a></li><li class="lv3"><a href="#光源のアルベドとエミッション">光源のアルベドとエミッション</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第07章 モンテカルロレンダリング</p>
-<section class="textbook">
+        <section class="textbook">
 <div class="run-entry" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/07_monte_carlo/convergence.png" alt="convergence" loading="lazy" /><figcaption>convergence.png</figcaption></figure>
@@ -85,9 +83,7 @@
 <p>有名なデモ。単位正方形 $[0, 1]^2$ から点を打って、原点からの距離が 1 以下の割合を数えると、円の面積 $\pi/4$ を推定できます:</p>
 <p>$$\pi \approx 4 \cdot \frac{\#\{(x, y): x^2 + y^2 \le 1\}}{N}$$</p>
 <p>この「乱数を打って比率を数える」感覚が、本章のすべての基礎です。</p>
-<p class="viz-observe">サンプル数を増やしたとき、円内外の点の比率がどう安定するかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.1: モンテカルロサンプリング (インタラクティブ)</figcaption><p class="cg-viz-desc">pi の推定 (乱数点による面積推定) と半球サンプリング比較 (一様 vs コサイン重み付き) の 2 モードで、モンテカルロ法と収束を体験できます.</p><div class="cg-viz" data-viz="sampling" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="sampling fallback" /></noscript></div></figure>
-<p class="viz-confirm">サンプル数 N が増えると推定値が真値 π に近づき、誤差が $1/\sqrt{N}$ のオーダーで減少していることを確認できます。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: モンテカルロサンプリング</figcaption><p class="cg-viz-desc">π の推定 (乱数点による面積推定) と半球サンプリング比較 (一様 vs コサイン重み付き) の 2 モードで、モンテカルロ法と収束を体験できます.</p><div class="cg-viz" data-viz="sampling" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="sampling" /></noscript></div></figure>
 <hr />
 <h2 id="72-モンテカルロ推定の分散">7.2 モンテカルロ推定の分散</h2>
 <p>推定量 $\hat{I}_N$ の品質は<strong>分散</strong>で測ります。ここで分散の式を導出しておきます。</p>
@@ -108,13 +104,7 @@
 <ul><li>$L_o$: 位置 $\mathbf{x}$ から方向 $\omega_o$ に出ていく光の強度（outgoing radiance）</li><li>$L_e$: $\mathbf{x}$ から自発的に出ている光（光源なら非ゼロ、普通の面なら 0）</li><li>$\Omega$: $\mathbf{x}$ の上半球（法線 $\mathbf{n}$ の方を向いた半球）</li><li>$f_r$: 入射方向 $\omega_i$ から出射方向 $\omega_o$ への BRDF（次章の主役）</li><li>$L_i$: 方向 $\omega_i$ から入ってくる光</li><li>$(\mathbf{n}\cdot\omega_i)$: コサイン項。斜めから入る光は面積あたり薄く見える</li></ul>
 <p>この式の怖いところは、$L_i$ が<strong>他の点の $L_o$</strong> に依存している、つまり<strong>自己再帰</strong>している点です。光が跳ね返るたびに積分が 1 段深くなり、理論上は無限次元の積分になります。</p>
 <p>モンテカルロ法はこれを「各段階で 1 本だけランダムに方向を選ぶ」ことで打開します。無限の積分を<strong>無限の再帰</strong>に変え、再帰ごとに 1 サンプルだけ取るのです。</p>
-<p class="viz-observe">入射角度を変えたとき、BRDF・コサイン項・入射光の各項がどう変化するかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.2: レンダリング方程式の分解 (インタラクティブ)</figcaption><p class="cg-viz-desc">レンダリング方程式の各項 (BRDF, cos, Li) を角度を変えて分解表示します.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="rendering_equation" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="rendering_equation fallback" /></noscript></div></figure>
-<p class="viz-confirm">斜めからの入射ではコサイン項が小さくなり、被積分関数全体の値が下がることを確認できます。</p>
 <hr />
-<p class="viz-observe">サンプル数を 1 から増やしていくと、画像のノイズがどう変化するかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.3: パストレース 1 バウンス (インタラクティブ)</figcaption><p class="cg-viz-desc">サンプル数を変えて、1 バウンスのパストレースの結果を確認できます.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="path_trace_1bounce" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="path_trace_1bounce" /></noscript></div></figure>
-<p class="viz-confirm">サンプル数を 4 倍にするとノイズがおよそ半分になることが確認でき、$1/\sqrt{N}$ の収束則と一致します。</p>
 <h2 id="74-パストレーシングの-1-ステップ">7.4 パストレーシングの 1 ステップ</h2>
 <p>1 本のレイが面にヒットしたとき、次に何をするか:</p>
 <p><img src="figures/ch07/hemisphere_sampling.png" alt="半球サンプリング: ヒット点からランダムな方向にレイを飛ばす様子" loading="lazy" /></p>
@@ -172,12 +162,7 @@ flowchart TD
 <p>$$\theta = \arccos(\sqrt{1 - u_1}), \quad \phi = 2\pi u_2$$</p>
 <p>$$\omega_\text{local} = (\sin\theta\cos\phi,\ \sin\theta\sin\phi,\ \cos\theta)$$</p>
 <p>これを法線まわりの接空間基底（第 1 章の外積で作れます）でワールド座標に変換します。</p>
-<p class="viz-observe">一様サンプリングとコサイン重みサンプリングで、推定値のばらつきがどれほど違うかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.4: 重要度サンプリング比較 (インタラクティブ)</figcaption><p class="cg-viz-desc">一様サンプリングとコサイン重みサンプリングの分散の違いを比較できます.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="importance_sampling" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="importance_sampling fallback" /></noscript></div></figure>
-<p class="viz-confirm">コサイン重みサンプリングでは分散が大幅に小さくなり、同じサンプル数でもノイズの少ない結果が得られることを確認できます。</p>
-<p class="viz-observe">法線の向きを変えたとき、接線・従法線がどう再構築されるかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.5: 接空間の構築 (インタラクティブ)</figcaption><p class="cg-viz-desc">法線まわりの接空間基底を角度を変えて確認できます.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="tangent_space" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="tangent_space fallback" /></noscript></div></figure>
-<p class="viz-confirm">法線・接線・従法線の 3 軸が常に互いに直交する正規直交基底を形成していることを確認できます。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間</figcaption><p class="cg-viz-desc">レンダリング方程式分解、パストレース 1 バウンス、重要度サンプリング比較、NEE vs ナイーブ、MIS 重み、SPP 収束、接空間構築の 7 つの図解.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="importance_sampling" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="ch07_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="76-層化サンプリング-stratified-sampling">7.6 層化サンプリング (Stratified Sampling)</h2>
 <p>純粋な乱数は偏りが生じることがあります（たまたま一箇所に集中するなど）。<strong>層化サンプリング</strong>はサンプル空間をグリッドに分割し、各セルから 1 つずつサンプルを取る手法です。</p>
@@ -206,30 +191,55 @@ flowchart TD
 <p>各戦略 $i$ からのサンプル $x$ に対する重み $w_i$ で加重平均します。power heuristic ($\beta = 2$) はさらに良い結果を出すことが多く、実装では:</p>
 <p>$$w_i(x) = \frac{(n_i\, p_i(x))^2}{\sum_j (n_j\, p_j(x))^2}$$</p>
 <p>MIS は「どの戦略が最適かわからなくても、最悪ケースを大幅に改善する」という意味でロバストな手法です。現代の本格的なレンダラではほぼ必須の技術です。</p>
-<p class="viz-observe">NEE ありとなしの結果を比較し、特に小さな光源のシーンでノイズ量がどう違うかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.6: NEE vs ナイーブ (インタラクティブ)</figcaption><p class="cg-viz-desc">Next Event Estimation とナイーブなパストレースの比較.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="nee_vs_naive" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="nee_vs_naive fallback" /></noscript></div></figure>
-<p class="viz-confirm">NEE を使うと直接光の分散が劇的に下がり、同じサンプル数でもはるかに滑らかな結果が得られることを確認できます。</p>
-<p class="viz-observe">2 つのサンプリング戦略の PDF が交差する付近で、MIS の重みがどう配分されるかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.7: MIS 重み (インタラクティブ)</figcaption><p class="cg-viz-desc">Balance heuristic と Power heuristic の重み配分を比較できます.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="mis_weight" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="mis_weight fallback" /></noscript></div></figure>
-<p class="viz-confirm">Power heuristic は balance heuristic よりも「得意な戦略」への重みをより強く集中させ、結果として分散がさらに小さくなることを確認できます。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間</figcaption><p class="cg-viz-desc">レンダリング方程式分解、パストレース 1 バウンス、重要度サンプリング比較、NEE vs ナイーブ、MIS 重み、SPP 収束、接空間構築の 7 つの図解.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="mis" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="ch07_diagrams" /></noscript></div></figure>
 <hr />
-<h2 id="79-分散とサンプル数のまとめ">7.9 分散とサンプル数のまとめ</h2>
-<table><thead><tr><th>手法</th><th>分散への効果</th><th>実装の複雑さ</th></tr></thead><tbody><tr><td>サンプル数を増やす</td><td>$O(1/N)$ で減少</td><td>低（時間が増えるだけ）</td></tr><tr><td>重要度サンプリング</td><td>分散そのものを削減</td><td>中（適切な pdf の設計が必要）</td></tr><tr><td>層化サンプリング</td><td>偏りによる余剰分散を削減</td><td>低</td></tr><tr><td>Russian roulette</td><td>分散微増だが計算効率向上</td><td>低</td></tr><tr><td>MIS</td><td>複数戦略の最悪ケースを改善</td><td>高</td></tr><tr><td>NEE (Next Event Estimation)</td><td>直接光の分散を大幅削減</td><td>中</td></tr></tbody></table>
+<h2 id="79-next-event-estimation-nee-直接光の明示的サンプリング">7.9 Next Event Estimation (NEE) — 直接光の明示的サンプリング</h2>
+<p>パストレーシングの大きな問題のひとつは、ランダムに飛ばしたレイが光源に当たる確率が非常に低いことです。小さな光源のシーンでは、ほとんどのパスが光源を見つけられず、画像が暗くノイジーになります。</p>
+<p><strong>NEE (Next Event Estimation)</strong> は、各ヒット点で光源方向を<strong>明示的にサンプル</strong>して直接光を計算する手法です:</p>
+<pre><code class="lang-python">def trace_with_nee(ray, depth):
+    hit = closest_hit(ray)
+    if hit is None:
+        return background
+    
+    L = hit.emission
+    
+    # === NEE: 直接光を明示的に計算 ===
+    light_pos, light_pdf = sample_light(lights)
+    wi_light = normalize(light_pos - hit.p)
+    if not in_shadow(hit.p, light_pos, scene):
+        L_direct = hit.brdf(wi_light, -ray.d) * dot(hit.n, wi_light)
+        L_direct *= light_emission / light_pdf
+        L += L_direct
+    
+    # === 間接光: ランダム方向に再帰 ===
+    wi, pdf = sample_hemisphere(hit.n)
+    weight = hit.brdf(wi, -ray.d) * dot(hit.n, wi) / pdf
+    new_ray = Ray(hit.p + eps * hit.n, wi)
+    L += weight * trace_with_nee(new_ray, depth + 1)
+    
+    return L</code></pre>
+<p>NEE を使うと直接光の分散が劇的に下がります。ただし、光源に向かう方向を BRDF サンプリングでも拾ってしまうと<strong>二重カウント</strong>が起きます。これを防ぐために MIS を使うか、間接光のサンプルが光源に当たった場合はその寄与をカウントしない（光源を「見えない」扱いにする）という工夫が必要です。</p>
+<hr />
+<h2 id="710-収束の実感-なぜ映画は何時間もレンダリングするのか">7.10 収束の実感 — なぜ映画は何時間もレンダリングするのか</h2>
+<p>理論的には $1/\sqrt{N}$ の収束速度ですが、実際のシーンでの感覚を掴んでおきましょう:</p>
+<table><thead><tr><th>spp (samples per pixel)</th><th>ノイズの目安</th><th>用途</th></tr></thead><tbody><tr><td>1〜4</td><td>非常にノイジー</td><td>デバッグ、プレビュー</td></tr><tr><td>16〜64</td><td>大まかな構図は見える</td><td>インタラクティブプレビュー</td></tr><tr><td>256〜1024</td><td>ほぼ収束、細部にわずかなノイズ</td><td>高品質プレビュー</td></tr><tr><td>4096〜16384</td><td>目視でノイズが見えない</td><td>映画品質</td></tr></tbody></table>
+<p>Pixar の RenderMan は 1 フレームに数千〜数万 spp を投じることもあります。4K 解像度 (3840 x 2160) で 4096 spp なら、1 フレームあたり約 340 億本のパスを計算している計算になります。</p>
+<p>デノイザー（OIDN, OptiX Denoiser など）を使えば 64〜256 spp でも十分な品質が得られるため、近年はレンダリング時間が劇的に短縮されています。</p>
+<hr />
+<h2 id="711-分散削減手法のまとめ">7.11 分散削減手法のまとめ</h2>
+<table><thead><tr><th>手法</th><th>分散への効果</th><th>実装の複雑さ</th></tr></thead><tbody><tr><td>サンプル数を増やす</td><td>$O(1/N)$ で減少</td><td>低（時間が増えるだけ）</td></tr><tr><td>重要度サンプリング</td><td>分散そのものを削減</td><td>中（適切な pdf の設計が必要）</td></tr><tr><td>層化サンプリング</td><td>偏りによる余剰分散を削減</td><td>低</td></tr><tr><td>Russian roulette</td><td>分散微増だが計算効率向上</td><td>低</td></tr><tr><td>MIS</td><td>複数戦略の最悪ケースを改善</td><td>高</td></tr><tr><td>NEE (Next Event Estimation)</td><td>直接光の分散を大幅削減</td><td>中</td></tr><tr><td>デノイザー</td><td>少ない spp で高品質に見せる</td><td>中（学習済みモデル使用）</td></tr></tbody></table>
 <p>実務ではこれらを組み合わせて使います。この章はあくまで入門。まずは「乱数を打って平均を取る」の基本感覚を身に着けることが目標です。</p>
-<p class="viz-observe">SPP を段階的に上げたとき、画像全体のノイズレベルがどう変化するかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 7.8: SPP 収束 (インタラクティブ)</figcaption><p class="cg-viz-desc">サンプル数 (SPP) を変えて、ノイズがどう収束するかを確認できます.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="spp_convergence" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="spp_convergence fallback" /></noscript></div></figure>
-<p class="viz-confirm">ノイズを半分にするには SPP を約 4 倍にする必要があり、映画品質に数千〜数万 SPP が必要な理由がわかります。</p>
 <hr />
-<h2 id="710-実装への対応">7.10 実装への対応</h2>
-<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>$\pi$ の MC 推定</td><td><code>chapters/07_monte_carlo/pytorch/mc_integration.py</code></td><td><code>estimate_pi</code></td></tr><tr><td>一様半球サンプル</td><td><code>sampling.py</code></td><td><code>uniform_hemisphere</code></td></tr><tr><td>コサイン重み半球サンプル</td><td>同上</td><td><code>cosine_weighted_hemisphere</code></td></tr><tr><td>層化サンプリング</td><td>同上</td><td><code>stratified_sample_2d</code></td></tr><tr><td>単純パストレーサ</td><td><code>pathtracer.py</code></td><td><code>render</code></td></tr></tbody></table>
+<h2 id="712-実装への対応">7.12 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>$\pi$ の MC 推定</td><td><code>chapters/07_monte_carlo/pytorch/mc_integration.py</code></td><td><code>estimate_pi</code></td></tr><tr><td>一般積分の MC 推定</td><td>同上</td><td><code>mc_integrate</code></td></tr><tr><td>一様半球サンプル</td><td><code>sampling.py</code></td><td><code>uniform_hemisphere</code></td></tr><tr><td>コサイン重み半球サンプル</td><td>同上</td><td><code>cosine_weighted_hemisphere</code></td></tr><tr><td>層化サンプリング</td><td>同上</td><td><code>stratified_sample_2d</code></td></tr><tr><td>単純パストレーサ</td><td><code>pathtracer.py</code></td><td><code>render</code></td></tr></tbody></table>
 <h3 id="動作確認">動作確認</h3>
 <pre><code class="lang-bash">uv run python chapters/07_monte_carlo/pytorch/demo.py</code></pre>
 <p><code>outputs/pathtrace.png</code> に簡易 Cornell Box が出力されます。サンプル数を <code>spp=1, 4, 16, 64</code> と変えて、ノイズが減っていく様子を観察してください。</p>
 <hr />
-<h2 id="711-つまずきポイント">7.11 つまずきポイント</h2>
+<h2 id="713-つまずきポイント">7.13 つまずきポイント</h2>
 <table><thead><tr><th>#</th><th>つまずきポイント</th><th>症状</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td><strong>pdf で割るのを忘れる</strong></td><td>結果が暗すぎる or 明るすぎる</td><td>必ず $f/p$ の形で寄与を積む</td></tr><tr><td>2</td><td><strong>エネルギー非保存</strong></td><td>画像が発散して白飛び</td><td>BRDF が $\int f_r \cos\,d\omega \le 1$ を満たすことを確認。$\rho \le 1$ を守る</td></tr><tr><td>3</td><td><strong>接空間への変換ミス</strong></td><td>出力が妙な方向に偏る</td><td>局所→ワールド変換の基底の向きが揃っているか確認</td></tr><tr><td>4</td><td><strong>乱数の種の共有</strong></td><td>画素全てが同じ模様になる</td><td>画素ごと・サンプルごとに独立な乱数を使う</td></tr><tr><td>5</td><td><strong>NaN の混入</strong></td><td>画像に黒い穴や白い穴</td><td><code>cos &lt; 0</code> や <code>pdf = 0</code> でクランプ。<code>isnan</code> ガードも入れる</td></tr><tr><td>6</td><td><strong>Russian roulette の補正忘れ</strong></td><td>画像が暗くなる（エネルギー消失）</td><td>生き残ったパスを $1/(1-q)$ 倍する</td></tr><tr><td>7</td><td><strong>Russian roulette を最初から適用</strong></td><td>ノイズが激増</td><td>最初の数バウンス（2〜3）は必ず生存させる</td></tr><tr><td>8</td><td><strong>MIS の重みの正規化ミス</strong></td><td>エネルギーが増減</td><td>$\sum w_i = 1$ を確認</td></tr></tbody></table>
 <hr />
-<h2 id="712-演習">7.12 演習</h2>
+<h2 id="714-演習">7.14 演習</h2>
 <h3 id="基礎">基礎</h3>
 <ol><li><strong>$\pi$ の収束</strong>: $N = 100, 1{,}000, 10{,}000$ で $\pi$ の推定値と真値の誤差を比較。$1/\sqrt{N}$ のオーダーで減っているか確認する。</li></ol>
 <ol><li><strong>一様 vs コサイン重み</strong>: Lambert 面の直接光を、一様半球サンプリングとコサイン重みサンプリングの両方で推定し、$N = 100$ での分散を 10 回の試行から計算して比較せよ。</li></ol>
@@ -243,7 +253,7 @@ flowchart TD
 <hr />
 <h2 id="次章へ">次章へ</h2>
 <p>本章では BRDF を「何らかの関数」として抽象的に扱いました。次章は、その BRDF の具体的なモデル — Lambert、Phong、Cook-Torrance の 3 つを見ていきます。ついに「物理ベースレンダリング (PBR)」の扉が開きます。</p>
-<p>→ <a href="08_shading.html">第 8 章 シェーディングと反射モデル</a></p>
+<p>→ <a href="08_shading.md">第 8 章 シェーディングと反射モデル</a></p>
 </section>
 <section class="chapter-summary" id="summary">
 <h2>章サマリ</h2>

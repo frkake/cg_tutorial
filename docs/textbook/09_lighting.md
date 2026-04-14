@@ -89,6 +89,8 @@ def shade_point_light(hit, light):
 
 点光源の `intensity` が「距離 1 のときに受ける放射照度」と解釈されるので、シーンのスケールに敏感です。ワールドをメートル単位で作ったとき、直感的な明るさになるよう `intensity` を調整する必要があります。
 
+<!-- viz: light -->
+
 ---
 
 ## 9.3 平行光源 — 太陽光のモデル
@@ -164,6 +166,8 @@ $$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$
 
 これを**直接光サンプリング**または **NEE**(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。
 
+<!-- viz: ch09_diagrams mode=area_light -->
+
 ---
 
 ## 9.5 シャドウマッピング — ラスタライザでの影
@@ -213,6 +217,8 @@ $K$ 個のオフセット $\Delta_k$ でサンプリングし、比較結果の�
 
 > **注意**: PCF はテクスチャフィルタリング（双線形補間）ではありません。深度値を補間してから比較するのは誤りで、比較してから結果を平均する必要があります。この順序を間違えると物理的に不正な半影が生まれます。
 
+<!-- viz: ch09_diagrams mode=shadow_map -->
+
 ---
 
 ## 9.6 IBL — 環境マップで照らす
@@ -250,6 +256,8 @@ $$\int_\Omega f_r L_i \cos\theta\,d\omega \approx \left(\int_\Omega L_i\,D(\omeg
 - 第 2 因子: **BRDF LUT** — roughness と $\cos\theta$ の 2D テーブルとして事前計算
 
 この近似は 2013 年の Karis (Unreal Engine 4) で広く知られるようになり、現在のリアルタイム PBR の基盤です。
+
+<!-- viz: ch09_diagrams mode=ibl -->
 
 ---
 

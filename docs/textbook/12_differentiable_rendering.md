@@ -91,6 +91,8 @@ $$\frac{d\sigma}{dx} = \sigma(x)(1 - \sigma(x))$$
 
 $s$ が大きいと $\sigma$ の値は 0 か 1 のどちらかに近づき、微分値は 0 に近づきます。これが「sharpness を上げすぎると勾配が消える」理由です。
 
+<!-- viz: diff_render -->
+
 ---
 
 ## 12.4 損失関数
@@ -167,6 +169,8 @@ for i in range(100):
     loss.backward()        # ∂L/∂center を自動計算
     optimizer.step()       # center を更新
 ```
+
+<!-- viz: ch12_diagrams -->
 
 ---
 
@@ -267,6 +271,8 @@ uv run python chapters/12_differentiable/pytorch/diff_sphere.py
 ```
 
 初期位置からターゲット画像へ向けて球が移動していく最適化過程が `outputs/` に保存されます。
+
+<!-- viz: optim_progress chapter=12_differentiable -->
 
 ---
 

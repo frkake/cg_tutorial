@@ -44,6 +44,8 @@ flowchart TD
     H5 -->|depth=0| Stop2[停止]
 ```
 
+<!-- viz: raycast -->
+
 ---
 
 ## 6.2 アルゴリズムの骨格
@@ -116,6 +118,8 @@ $$\mathbf{r} = (1, -1, 0)/\sqrt{2} - 2 \cdot (-1/\sqrt{2}) \cdot (0, 1, 0) = (1,
 - $\mathbf{n}$ と $\mathbf{d}$ はどちらも単位ベクトルであること。非正規化だと反射角が狂う。
 - 鏡面反射を繰り返すと浮動小数点誤差が蓄積するので、毎回正規化し直す。
 
+<!-- viz: ch06_diagrams mode=reflection -->
+
 ---
 
 ## 6.4 屈折 — Snell の法則
@@ -164,6 +168,8 @@ $$\sin\theta_c = \frac{n_t}{n_i}$$
 
 実装では `cos2_t < 0` のチェックを入れて、全反射時は屈折レイを生成せず反射のみにします。
 
+<!-- viz: ch06_diagrams mode=refraction -->
+
 ---
 
 ## 6.5 フレネル効果
@@ -180,6 +186,8 @@ $$F_0 = \left(\frac{n_i - n_t}{n_i + n_t}\right)^2$$
 - 浅い角度 ($\theta_i \to 90°$) では $F \to 1$（ほぼ完全鏡面反射）
 
 この「斜めから見ると鏡になる」現象は日常でもよく見られます — 水面や車のボンネット、窓ガラスなど。Whitted レイトレーサでは、反射レイの寄与に $F$ を、屈折レイの寄与に $1 - F$ を掛けることでエネルギー保存を近似的に実現します。
+
+<!-- viz: ch06_diagrams mode=fresnel -->
 
 ---
 
@@ -281,6 +289,8 @@ flowchart TD
     Recurse2 --> Fresnel
     Fresnel --> ReturnC[返す: 色]
 ```
+
+<!-- viz: ch06_diagrams mode=recursion_depth -->
 
 ---
 

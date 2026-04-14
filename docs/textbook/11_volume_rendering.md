@@ -56,6 +56,8 @@ $\sigma L$ は**光学的厚さ** (optical depth/thickness) と呼ばれ、$\tau
 | 3.0 | 5% | ほぼ不透明（濃い煙） |
 | 7.0 | 0.09% | 完全に不透明 |
 
+<!-- viz: ch11_diagrams mode=beer_lambert -->
+
 ### 不均一媒体での一般化
 
 実際の雲は濃淡があります。密度が位置の関数 $\sigma(\mathbf{x})$ になると、ある距離 $t$ までの**透過率** $T(t)$ は:
@@ -204,6 +206,8 @@ L = (T * alpha * c).sum(dim=-1)
 
 $T$ が 1 から始まって徐々に減っていく列になっていれば正しく書けています。
 
+<!-- viz: volume -->
+
 ---
 
 ## 11.5 サンプリング戦略
@@ -271,6 +275,8 @@ t_fine = lerp(t_bins[inds-1], t_bins[inds], ...)
 ```
 
 `searchsorted` の使い方と、$t$ 値の統合後のソートを忘れないことがポイントです。
+
+<!-- viz: ch11_diagrams mode=sampling_strategies -->
 
 ---
 

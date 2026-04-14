@@ -45,6 +45,8 @@ $$F_\Theta : (\mathbf{x}, \mathbf{d}) \mapsto (\sigma, \mathbf{c})$$
 
 論文版は 8 層 × 256 ユニットの MLP ですが、本教材では 4 層 × 64 ユニットの小規模版を使います。$\sigma$ には `softplus` を適用して非負を保証し、色には `sigmoid` を適用して $[0, 1]$ に収めます。
 
+<!-- viz: ch13_diagrams mode=mlp_structure -->
+
 ---
 
 ## 13.3 位置エンコーディング — 高周波を学ぶための仕掛け
@@ -71,6 +73,8 @@ $$\gamma(p) = \left(p,\; \sin(2^0 \pi p),\; \cos(2^0 \pi p),\; \sin(2^1 \pi p),\
 $\sin(2^k \pi p)$ は周波数 $2^k$ の振動です。$k$ が大きいほど $p$ の微小な変化に敏感に反応します。MLP はこれらの高周波入力を線形結合するだけで、シーンの細かいディテール（テクスチャのエッジ、細い構造）を表現できるようになります。
 
 ![位置エンコーディングなしとありの比較](figures/ch13/positional_encoding_effect.png)
+
+<!-- viz: ch13_diagrams mode=pe_effect -->
 
 ---
 
@@ -174,6 +178,8 @@ coarse network は「どこに物体があるか」を大まかに把握する�
 
 $$\mathcal{L} = \mathcal{L}_\text{coarse} + \mathcal{L}_\text{fine}$$
 
+<!-- viz: nerf_march -->
+
 ---
 
 ## 13.7 視線方向依存の色 — 鏡面反射の表現
@@ -191,6 +197,8 @@ MLP のアーキテクチャでは、位置 $\mathbf{x}$ から密度 $\sigma$ �
 ```
 
 こうすることで「密度は位置のみ、色は位置+方向」という物理的な制約がアーキテクチャに組み込まれます。
+
+<!-- viz: ch13_diagrams mode=view_dependent_color -->
 
 ---
 
@@ -244,6 +252,10 @@ MSE が小さいほど PSNR は高くなります。目安:
 | 35 dB+ | 非常に高品質 |
 
 教材の小規模データでは 25–30 dB 程度を目指します。
+
+<!-- viz: ch13_diagrams mode=training_convergence -->
+
+<!-- viz: optim_progress chapter=13_nerf -->
 
 ---
 

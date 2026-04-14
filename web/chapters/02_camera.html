@@ -46,10 +46,10 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#21-ピンホールカメラ-最も単純なカメラモデル">2.1 ピンホールカメラ — 最も単純なカメラモデル</a></li><li class="lv3"><a href="#なぜピンホールモデルで十分なのか">なぜピンホールモデルで十分なのか</a></li><li class="lv3"><a href="#各パラメータの意味">各パラメータの意味</a></li><li class="lv2"><a href="#22-座標系の旅-5-つのステージ">2.2 座標系の旅 — 5 つのステージ</a></li><li class="lv2"><a href="#23-ビュー行列-ワールドをカメラ目線にする">2.3 ビュー行列 — ワールドを「カメラ目線」にする</a></li><li class="lv3"><a href="#直感">直感</a></li><li class="lv3"><a href="#構築-look_at-関数">構築: look_at 関数</a></li><li class="lv3"><a href="#なぜ-eye-target-であって-target-eye-ではないのか">なぜ eye − target であって target − eye ではないのか</a></li><li class="lv3"><a href="#ビュー行列の完成形">ビュー行列の完成形</a></li><li class="lv3"><a href="#検算の例">検算の例</a></li><li class="lv2"><a href="#24-射影行列-遠近感をつける">2.4 射影行列 — 遠近感をつける</a></li><li class="lv3"><a href="#透視投影の幾何学的な直感">透視投影の幾何学的な直感</a></li><li class="lv3"><a href="#射影行列の導出">射影行列の導出</a></li><li class="lv3"><a href="#行列の各部分の役割">行列の各部分の役割</a></li><li class="lv3"><a href="#クリップ座標と透視除算">クリップ座標と透視除算</a></li><li class="lv3"><a href="#正射影-orthographic-projection">正射影 (Orthographic Projection)</a></li><li class="lv2"><a href="#25-深度バッファの精度問題">2.5 深度バッファの精度問題</a></li><li class="lv3"><a href="#実用的な対策">実用的な対策</a></li><li class="lv2"><a href="#26-画素座標への最終変換">2.6 画素座標への最終変換</a></li><li class="lv2"><a href="#27-全体パイプラインを-1-本の式にする">2.7 全体パイプラインを 1 本の式にする</a></li><li class="lv3"><a href="#最小の擬似コード">最小の擬似コード</a></li><li class="lv2"><a href="#28-色空間の小話-srgb-とリニア">2.8 色空間の小話 — sRGB とリニア</a></li><li class="lv3"><a href="#なぜ色空間の変換が必要か">なぜ色空間の変換が必要か</a></li><li class="lv3"><a href="#よくある間違い">よくある間違い</a></li><li class="lv2"><a href="#29-実装への対応">2.9 実装への対応</a></li><li class="lv3"><a href="#式とコードの対応">式とコードの対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#210-つまずきポイント">2.10 つまずきポイント</a></li><li class="lv2"><a href="#211-演習">2.11 演習</a></li><li class="lv3"><a href="#基礎">基礎</a></li><li class="lv3"><a href="#応用">応用</a></li><li class="lv3"><a href="#発展">発展</a></li><li class="lv2"><a href="#次章へ-画面に何を描くか">次章へ — 「画面に何を描くか」</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#座標系の規約">座標系の規約</a></li><li class="lv3"><a href="#射影パイプライン">射影パイプライン</a></li><li class="lv3"><a href="#画角-fov_y">画角 (fov_y)</a></li><li class="lv3"><a href="#near-far-平面">Near / Far 平面</a></li><li class="lv3"><a href="#ガンマ補正">ガンマ補正</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#21-ピンホールカメラ-最も単純なカメラモデル">2.1 ピンホールカメラ — 最も単純なカメラモデル</a></li><li class="lv3"><a href="#なぜピンホールモデルで十分なのか">なぜピンホールモデルで十分なのか</a></li><li class="lv3"><a href="#各パラメータの意味">各パラメータの意味</a></li><li class="lv2"><a href="#22-座標系の旅-5-つのステージ">2.2 座標系の旅 — 5 つのステージ</a></li><li class="lv2"><a href="#23-ビュー行列-ワールドをカメラ目線にする">2.3 ビュー行列 — ワールドを「カメラ目線」にする</a></li><li class="lv3"><a href="#直感">直感</a></li><li class="lv3"><a href="#構築-look_at-関数">構築: look_at 関数</a></li><li class="lv3"><a href="#なぜ-eye-target-であって-target-eye-ではないのか">なぜ eye − target であって target − eye ではないのか</a></li><li class="lv3"><a href="#ビュー行列の完成形">ビュー行列の完成形</a></li><li class="lv3"><a href="#検算の例">検算の例</a></li><li class="lv2"><a href="#24-射影行列-遠近感をつける">2.4 射影行列 — 遠近感をつける</a></li><li class="lv3"><a href="#透視投影の幾何学的な直感">透視投影の幾何学的な直感</a></li><li class="lv3"><a href="#射影行列の導出">射影行列の導出</a></li><li class="lv3"><a href="#行列の各部分の役割">行列の各部分の役割</a></li><li class="lv3"><a href="#クリップ座標と透視除算">クリップ座標と透視除算</a></li><li class="lv3"><a href="#正射影-orthographic-projection">正射影 (Orthographic Projection)</a></li><li class="lv2"><a href="#25-深度バッファの精度問題">2.5 深度バッファの精度問題</a></li><li class="lv3"><a href="#実用的な対策">実用的な対策</a></li><li class="lv2"><a href="#26-画素座標への最終変換">2.6 画素座標への最終変換</a></li><li class="lv2"><a href="#27-全体パイプラインを-1-本の式にする">2.7 全体パイプラインを 1 本の式にする</a></li><li class="lv3"><a href="#最小の擬似コード">最小の擬似コード</a></li><li class="lv2"><a href="#28-色空間の小話-srgb-とリニア">2.8 色空間の小話 — sRGB とリニア</a></li><li class="lv3"><a href="#なぜ色空間の変換が必要か">なぜ色空間の変換が必要か</a></li><li class="lv3"><a href="#よくある間違い">よくある間違い</a></li><li class="lv2"><a href="#29-実装への対応">2.9 実装への対応</a></li><li class="lv3"><a href="#式とコードの対応">式とコードの対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#210-つまずきポイント">2.10 つまずきポイント</a></li><li class="lv2"><a href="#211-演習">2.11 演習</a></li><li class="lv3"><a href="#基礎">基礎</a></li><li class="lv3"><a href="#応用">応用</a></li><li class="lv3"><a href="#発展">発展</a></li><li class="lv2"><a href="#次章へ-画面に何を描くか">次章へ — 「画面に何を描くか」</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#座標系の規約">座標系の規約</a></li><li class="lv3"><a href="#射影パイプライン">射影パイプライン</a></li><li class="lv3"><a href="#画角-fov_y">画角 (fov_y)</a></li><li class="lv3"><a href="#near-far-平面">Near / Far 平面</a></li><li class="lv3"><a href="#ガンマ補正">ガンマ補正</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">画像形成</a><span>/</span>第02章 カメラモデルと投影</p>
-<section class="textbook">
+        <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
@@ -79,18 +79,14 @@
 <p>CG でカメラを作るときに決めるべきパラメータ:</p>
 <table><thead><tr><th>パラメータ</th><th>意味</th><th>典型値</th></tr></thead><tbody><tr><td><strong>eye</strong></td><td>カメラ（焦点）のワールド座標</td><td>$(0, 0, 5)$</td></tr><tr><td><strong>target</strong></td><td>カメラが見る先のワールド座標</td><td>$(0, 0, 0)$</td></tr><tr><td><strong>up</strong></td><td>「上方向」のヒントベクトル</td><td>$(0, 1, 0)$</td></tr><tr><td><strong>fov</strong></td><td>画角（垂直方向）、ラジアン</td><td>$\pi/4$ (= 45°)</td></tr><tr><td><strong>aspect</strong></td><td>アスペクト比（幅 / 高さ）</td><td>$16/9$</td></tr><tr><td><strong>near</strong></td><td>近クリップ面</td><td>0.1</td></tr><tr><td><strong>far</strong></td><td>遠クリップ面</td><td>100.0</td></tr></tbody></table>
 <p>実装上は「像平面を焦点の<strong>前側</strong>に置く」ことで上下反転を省く表現を使います（ピンホールの「後ろ」に像平面を置くと上下逆になるため）。</p>
-<p class="viz-observe">焦点距離を変えて、画角がどう変わるか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 2.1: ピンホールカメラモデル (インタラクティブ)</figcaption><p class="cg-viz-desc">ピンホールカメラの構造と焦点距離・画角の関係を操作して確認できます。</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="pinhole_camera" data-fallback-png="../assets/outputs/02_camera/pinhole_projection.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/pinhole_projection.png" alt="pinhole_camera" /></noscript></div></figure>
-<p class="viz-confirm">焦点距離が大きいほど画角が狭くなることを確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="pinhole_camera" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="22-座標系の旅-5-つのステージ">2.2 座標系の旅 — 5 つのステージ</h2>
 <p>シーンの点を画素に変換する処理は、<strong>5 つの座標系</strong>を順に通り抜けます。これは CG の標準パイプラインで、OpenGL, DirectX, Vulkan すべてに共通の考え方です。</p>
 <p><img src="figures/ch02/coord_pipeline.png" alt="座標変換パイプライン" loading="lazy" /></p>
 <table><thead><tr><th>ステージ</th><th>座標系</th><th>変換</th><th>意味</th></tr></thead><tbody><tr><td>① モデル</td><td>$(x, y, z, 1)$</td><td>モデル行列 $M$</td><td>オブジェクト固有の座標</td></tr><tr><td>② ワールド</td><td>ワールド共通</td><td>ビュー行列 $V$</td><td>シーン全体の共通座標</td></tr><tr><td>③ カメラ (View)</td><td>カメラ原点、$-z$ 正面</td><td>射影行列 $P$</td><td>「カメラから見た」座標</td></tr><tr><td>④ クリップ</td><td>同次 $(x, y, z, w)$</td><td>透視除算 $/w$</td><td>画面内外の判定用</td></tr><tr><td>⑤ NDC</td><td>$[-1, 1]^3$</td><td>画面マッピング</td><td>正規化されたデバイス座標</td></tr><tr><td>⑥ 画素</td><td>$(u, v)$ ピクセル</td><td>—</td><td>最終的な画像座標</td></tr></tbody></table>
 <p>モデル行列 $M$ は第1章で扱った TRS 合成そのものです。本章ではビュー行列 $V$ と射影行列 $P$ に集中します。</p>
-<p class="viz-observe">ステージスライダーで World→Camera→Clip→NDC→Pixel の変換を段階的に追ってください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 2.2: 座標変換パイプライン (インタラクティブ)</figcaption><p class="cg-viz-desc">5 段階の座標変換をステップごとに可視化します。</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="coordinate_pipeline" data-fallback-png="../assets/outputs/02_camera/pinhole_projection.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/pinhole_projection.png" alt="coordinate_pipeline" /></noscript></div></figure>
-<p class="viz-confirm">各段階で座標系がどう変わるか、特に Clip→NDC で透視除算が起きることを確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="coordinate_pipeline" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="23-ビュー行列-ワールドをカメラ目線にする">2.3 ビュー行列 — ワールドを「カメラ目線」にする</h2>
 <p>カメラの位置と向きを与えられたとき、「ワールドの点 $\mathbf{p}$ をカメラから見たらどこ？」に変換する行列が<strong>ビュー行列</strong> $V$ です。</p>
@@ -114,9 +110,7 @@
 <p>$$V = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & -5 \\ 0 & 0 & 0 & 1 \end{pmatrix}$$</p>
 <p>$V \cdot (0, 0, 0, 1)^T = (0, 0, -5, 1)^T$ — ワールド原点がカメラの 5m 前方（$-z$）に移動。正しい。</p>
 <blockquote><p><strong>つまずき</strong>: <code>up</code> と <code>target - eye</code> が平行だと $\mathbf{r}$ がゼロベクトルになって破綻します。天頂を真上から見下ろすようなカメラを作るときは、<code>up</code> を少しだけ傾けて回避します。</p></blockquote>
-<p class="viz-observe">ビュー行列がワールド座標をカメラ座標に変換する様子を確認してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 2.3: ビュー行列の構築 (インタラクティブ)</figcaption><p class="cg-viz-desc">カメラの位置・姿勢からビュー行列がどう構築されるかを操作して確認できます。</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="view_matrix" data-fallback-png="../assets/outputs/02_camera/pinhole_projection.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/pinhole_projection.png" alt="view_matrix" /></noscript></div></figure>
-<p class="viz-confirm">カメラが原点に来て、見ている方向が -z 方向になることを確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="view_matrix" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="24-射影行列-遠近感をつける">2.4 射影行列 — 遠近感をつける</h2>
 <p>カメラ座標の点は、まだ遠近法のない 3D のままです。<strong>射影行列</strong> $P$ は、これを「遠くのものは小さく見える」透視投影に変換します。</p>
@@ -147,12 +141,8 @@
 <p>遠近感を出さない投影もあります。CAD や 2D UI では正射影が使われます:</p>
 <p>$$P_\text{ortho} = \begin{pmatrix} \dfrac{2}{r-l} & 0 & 0 & -\dfrac{r+l}{r-l} \\[4pt] 0 & \dfrac{2}{t-b} & 0 & -\dfrac{t+b}{t-b} \\[4pt] 0 & 0 & \dfrac{-2}{f-n} & -\dfrac{f+n}{f-n} \\[4pt] 0 & 0 & 0 & 1 \end{pmatrix}$$</p>
 <p>正射影では $w = 1$ のまま変わらないので、透視除算は恒等操作になります。つまり「$z$ が変わっても大きさが変わらない」。</p>
-<p class="viz-observe">FOV やカメラ位置を変えて、透視投影がどう見え方に影響するか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 透視投影 vs 正射影</figcaption><p class="cg-viz-desc">同じ立方体を透視投影と正射影で並べて比較します. FOV スライダーで画角を変えると透視投影の変化を体感できます.</p><div class="cg-viz" data-viz="projection" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="projection fallback" /></noscript></div></figure>
-<p class="viz-confirm">FOV を大きくすると広角に、小さくすると望遠になることを確認してください。</p>
-<p class="viz-observe">FOV を変えてフラスタム（視錐台）の形がどう変わるか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 2.4: フラスタム（視錐台） (インタラクティブ)</figcaption><p class="cg-viz-desc">FOV や near/far を変えたときのフラスタムの形状変化を確認できます。</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="frustum" data-fallback-png="../assets/outputs/02_camera/pinhole_projection.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/pinhole_projection.png" alt="frustum" /></noscript></div></figure>
-<p class="viz-confirm">FOV を大きくするとフラスタムが広がり、小さくすると狭くなることを確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 透視投影 vs 正射影</figcaption><p class="cg-viz-desc">同じ立方体を透視投影と正射影で並べて比較します. FOV スライダーで画角を変えると透視投影の変化を体感できます.</p><div class="cg-viz" data-viz="projection" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="projection" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="frustum" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="25-深度バッファの精度問題">2.5 深度バッファの精度問題</h2>
 <p>射影行列の 3 行目は $z$ を NDC の $[-1, 1]$ にマッピングしますが、この変換は<strong>線形ではありません</strong>。near 面付近に精度が集中し、far 面に向かうほど精度が急速に落ちます。</p>
@@ -171,9 +161,7 @@
 <p>$x$ はそのまま $[-1, 1] \to [0, W]$ の線形変換ですが、<strong>$y$ だけは反転</strong>しています。理由:</p>
 <ul><li><strong>数学の座標系</strong>: $y$ は上向きが正（NDC もこれに従う）</li><li><strong>画像の座標系</strong>: 行は上から下へ（配列のインデックス $y=0$ が上の行）</li></ul>
 <p>この 2 つの慣習が衝突するため、$y$ の反転が必要です。CG プログラミングで永遠に引っかかるポイントです。</p>
-<p class="viz-observe">NDC 座標が画素座標にどうマッピングされるか確認してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 2.5: NDC→画素座標変換 (インタラクティブ)</figcaption><p class="cg-viz-desc">NDC 空間の座標がピクセル座標にどう変換されるかを操作して確認できます。</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="ndc_pixel" data-fallback-png="../assets/outputs/02_camera/pinhole_projection.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/pinhole_projection.png" alt="ndc_pixel" /></noscript></div></figure>
-<p class="viz-confirm">NDC の (-1,-1) が左下、(1,1) が右上に対応することを確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="ndc_pixel" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="27-全体パイプラインを-1-本の式にする">2.7 全体パイプラインを 1 本の式にする</h2>
 <p>ワールドの点 $\mathbf{p}_w$ を画素に変換する流れ:</p>
@@ -206,9 +194,7 @@
 <p>$$c \approx c'^{2.2}$$</p>
 <h3 id="よくある間違い">よくある間違い</h3>
 <ul><li><strong>ガンマを忘れる</strong>: 出力がやたらと暗い / 彩度の低い絵になる</li><li><strong>テクスチャを二重ガンマする</strong>: sRGB 画像をリニアに戻さずライティング計算に使い、さらに出力時にガンマを掛ける → 色が飛ぶ</li><li><strong>リニア空間で色を混ぜない</strong>: sRGB 空間で色の平均を取ると中間色が暗くなる</li></ul>
-<p class="viz-observe">ガンマ値を変えて、画像の明るさがどう変わるか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 2.6: ガンマ補正カーブ (インタラクティブ)</figcaption><p class="cg-viz-desc">ガンマ値を変えたときの入出力カーブの変化を操作して確認できます。</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="gamma_correction" data-fallback-png="../assets/outputs/02_camera/pinhole_projection.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/pinhole_projection.png" alt="gamma_correction" /></noscript></div></figure>
-<p class="viz-confirm">ガンマ 2.2 が標準で、これを無視するとリニアワークフローで色が正しく出ないことを理解してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ピンホールカメラ・座標パイプライン・ガンマ補正</figcaption><p class="cg-viz-desc">ピンホールカメラモデル、5 段階座標系パイプライン、ビュー行列構築、視錐台、NDC→ピクセル変換、ガンマ補正カーブ、アスペクト比の 7 つの図解.</p><div class="cg-viz" data-viz="ch02_diagrams" data-viz-mode="gamma_correction" data-fallback-png="../assets/outputs/02_camera/wireframe.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/02_camera/wireframe.png" alt="ch02_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="29-実装への対応">2.9 実装への対応</h2>
 <table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>ビュー行列</td><td><code>chapters/02_camera/pytorch/camera.py</code></td><td><code>look_at</code></td></tr><tr><td>透視射影行列</td><td>同上</td><td><code>perspective</code></td></tr><tr><td>正射影行列</td><td>同上</td><td><code>ortho</code></td></tr><tr><td>画素変換</td><td>同上</td><td><code>ndc_to_pixel</code></td></tr><tr><td>統合 API</td><td>同上</td><td><code>Camera.project_points</code></td></tr><tr><td>ガンマ / 色空間</td><td><code>color.py</code></td><td><code>linear_to_srgb</code>, <code>reinhard</code></td></tr><tr><td>ワイヤーフレーム描画</td><td><code>wireframe.py</code></td><td><code>render_wireframe</code></td></tr></tbody></table>
@@ -250,20 +236,32 @@
 <h2 id="次章へ-画面に何を描くか">次章へ — 「画面に何を描くか」</h2>
 <p>本章まででカメラと画素の対応関係が完成しました。しかしカメラは「写す」装置であって、写す対象（シーン）がなければ何も映りません。</p>
 <p>次章ではいよいよ「画面に何を描くか」の対象 — <strong>シーンをどう表現するか</strong>に進みます。三角形メッシュ、点群、SDF、ボクセル。同じ球を表現するのに、手法ごとにこんなにも表現が違うのかという話です。</p>
-<p>→ <a href="03_scene_representation.html">第 3 章 シーン表現と幾何表現</a></p>
+<p>→ <a href="03_scene_representation.md">第 3 章 シーン表現と幾何表現</a></p>
 </section>
 <section class="chapter-summary" id="summary">
 <h2>章サマリ</h2>
 <h1 id="第02章-カメラと画像形成">第02章 カメラと画像形成</h1>
-<h2 id="問題設定-s">問題設定</h2>
+<h2 id="問題設定">問題設定</h2>
 <p>3D 空間の点を、どうやって 2D 画像の画素に結びつけるか? 光線と画素の対応を数学的に定義する。</p>
-<h2 id="アルゴリズムの考え方-s">アルゴリズムの考え方</h2>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
 <p>ピンホールカメラモデルは、シーン内の点を焦点を通る直線で像平面に投影する。この操作は「ワールド座標 → カメラ座標 → クリップ座標 → NDC → 画素座標」という 4 段の変換で表される。</p>
-<h2 id="実装への対応関係-s">実装への対応関係</h2>
+<h2 id="数式処理手順の要点">数式・処理手順の要点</h2>
+<ol><li><strong>ビュー変換</strong> <code>V</code>: カメラの <code>eye, target, up</code> から基底 (r, u, f) を作り、列にする</li><li><strong>投影変換</strong> <code>P</code>: 垂直 FOV と aspect から 4×4 行列を作る。OpenGL 規約では <code>z ∈ [-1, 1]</code></li><li><strong>透視除算</strong>: <code>(x/w, y/w, z/w)</code> で NDC に落とす</li><li><strong>画素座標変換</strong>: <code>x_px = (x_ndc + 1)/2 · W</code>, <code>y_px = (1 - (y_ndc + 1)/2) · H</code> (Y 反転)</li></ol>
+<h2 id="擬似コード">擬似コード</h2>
+<pre><code class="lang-text">M = P @ V
+for p in points:
+    clip = M @ [p.x, p.y, p.z, 1]
+    ndc = clip[:3] / clip[3]
+    pix = ndc_to_pixel(ndc.xy)</code></pre>
+<h2 id="実装への対応関係">実装への対応関係</h2>
 <table><thead><tr><th>概念</th><th>関数</th></tr></thead><tbody><tr><td>ビュー行列</td><td><code>camera.look_at</code></td></tr><tr><td>投影行列</td><td><code>camera.perspective</code> / <code>camera.ortho</code></td></tr><tr><td>NDC → 画素</td><td><code>camera.ndc_to_pixel</code></td></tr><tr><td>統合 API</td><td><code>camera.Camera.project_points</code></td></tr><tr><td>色空間</td><td><code>color.linear_to_srgb</code> / <code>color.reinhard</code></td></tr><tr><td>ワイヤーフレーム描画</td><td><code>wireframe.render_wireframe</code></td></tr></tbody></table>
 <p>完全なコード: <code>chapters/02_camera/pytorch/</code></p>
-<h2 id="つまずきどころ-s">つまずきどころ</h2>
+<h2 id="データ形状">データ形状</h2>
+<ul><li>カメラ基底: <code>(3,)</code> テンソル</li><li>行列: <code>(4, 4)</code></li><li>点群: <code>(N, 3)</code></li><li>画素座標: <code>(N, 2)</code></li></ul>
+<h2 id="つまずきどころ">つまずきどころ</h2>
 <ul><li><strong>Y の上下反転</strong>: 画像座標は上が 0、数学の座標は下が -1。<code>ndc_to_pixel</code> で反転。</li><li><strong>FOV の単位</strong>: 必ず<strong>ラジアン</strong>。度で渡すと見えない微小な像になる。</li><li><strong>近クリップ</strong>: <code>near</code> を 0 にしてはいけない (割り算で発散)。</li><li><strong>右手系 vs 左手系</strong>: 本リポジトリは右手系、カメラは -Z 方向を見る。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run python chapters/02_camera/pytorch/demo.py</code> で <code>outputs/wireframe.png</code> が生成される。</li><li>キューブが画面内に正しい向きで描画されていれば OK。</li><li>NDC の原点 (0,0) が画面中央 (W/2, H/2) に対応することを <code>test_ndc_to_pixel_center</code> で検証。</li></ul>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第2章-カメラ-実装ガイド">第2章 カメラ — 実装ガイド</h1>

@@ -72,6 +72,8 @@ $$\frac{\rho}{\pi} \cdot 2\pi \cdot \frac{1}{2} = \rho$$
 
 $\rho \le 1$ なのでエネルギー保存が成立します。$\rho = 1$ でちょうど全エネルギーを反射。つまり **$\pi$ で割る正規化はエネルギー保存のための必然的な帰結**であり、天下り的に入れているのではありません。
 
+<!-- viz: ch08_diagrams mode=lambert -->
+
 ---
 
 ## 8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似
@@ -128,6 +130,8 @@ $$\frac{d\omega_h}{d\omega_o} = \frac{1}{4(\omega_o \cdot \mathbf{h})}$$
 
 これらを合わせると分母 $4(\mathbf{n}\cdot\omega_i)(\mathbf{n}\cdot\omega_o)$ が自然に現れます。$D$, $G$, $F$ の 3 項はそれぞれ「法線が合うファセットの割合」「遮蔽されないファセットの割合」「フレネル反射率」を表し、分母はそれらを正しい単位（$1/\text{sr}$）の BRDF に変換するための幾何的な補正項です。
 
+<!-- viz: brdf_lobe -->
+
 ---
 
 ## 8.5 法線分布関数 $D$ — GGX vs Beckmann
@@ -160,6 +164,8 @@ GGX の「長い裾」は、ハイライトの外側にかすかな光の広が�
 
 > **$\alpha$ の定義**: 実装では通常 $\alpha = \text{roughness}^2$ と取るのが慣習です。これはユーザが roughness を線形に動かしたときの見かけの変化を知覚的に滑らかにするためです。
 
+<!-- viz: ch08_diagrams mode=ggx_ndf -->
+
 ---
 
 ## 8.6 幾何減衰項 $G$ — Smith モデル
@@ -181,6 +187,8 @@ $$G_1(\omega) = \frac{2(\mathbf{n}\cdot\omega)}{(\mathbf{n}\cdot\omega) + \sqrt{
 - $\alpha = 0$（完全鏡面）: $G = 1$（遮蔽なし）
 - $\alpha$ が大きい + 浅い角度: $G \ll 1$（凸凹に遮られて光が届かない/出ていかない）
 - $G$ がないと grazing angle（端）で BRDF が発散し、リム部分が異常に明るくなる
+
+<!-- viz: ch08_diagrams mode=smith_g -->
 
 ---
 
@@ -265,6 +273,8 @@ def cook_torrance(n, l, v, albedo, roughness, metallic):
 さらに `metallic = 1` のとき `kd = 0` となり、金属の拡散反射がゼロになるのも物理的に正しい挙動です（金属は自由電子が光を吸収するため拡散反射がない）。
 
 ただし厳密なエネルギー保存は Cook-Torrance でも完全には保証されません。Kulla-Conty (2017) の手法で、マルチスキャタリング（ファセット間の多重反射）によるエネルギー損失を補正する方法が提案されています。
+
+<!-- viz: ch08_diagrams mode=ct_decomposition -->
 
 ---
 

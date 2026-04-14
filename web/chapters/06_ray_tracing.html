@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第06章 レイトレーシングの基礎 — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -52,7 +49,7 @@
       <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv3"><a href="#歴史的背景">歴史的背景</a></li><li class="lv2"><a href="#61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</a></li><li class="lv2"><a href="#62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</a></li><li class="lv2"><a href="#63-反射ベクトルの導出">6.3 反射ベクトルの導出</a></li><li class="lv3"><a href="#ステップ-1-法線方向と接線方向への分解">ステップ 1: 法線方向と接線方向への分解</a></li><li class="lv3"><a href="#ステップ-2-法線成分のみ反転">ステップ 2: 法線成分のみ反転</a></li><li class="lv3"><a href="#反射の公式">反射の公式</a></li><li class="lv3"><a href="#検算">検算</a></li><li class="lv2"><a href="#64-屈折-snell-の法則">6.4 屈折 — Snell の法則</a></li><li class="lv3"><a href="#snell-の法則">Snell の法則</a></li><li class="lv3"><a href="#屈折方向の導出">屈折方向の導出</a></li><li class="lv3"><a href="#全反射-total-internal-reflection">全反射 (Total Internal Reflection)</a></li><li class="lv2"><a href="#65-フレネル効果">6.5 フレネル効果</a></li><li class="lv2"><a href="#66-影レイ-遮蔽を調べる">6.6 影レイ — 遮蔽を調べる</a></li><li class="lv3"><a href="#self-intersection-問題">self-intersection 問題</a></li><li class="lv2"><a href="#67-shade-関数-直接光の計算">6.7 shade 関数 — 直接光の計算</a></li><li class="lv2"><a href="#68-再帰深度の制限戦略">6.8 再帰深度の制限戦略</a></li><li class="lv3"><a href="#方法-1-固定深度制限">方法 1: 固定深度制限</a></li><li class="lv3"><a href="#方法-2-エネルギーベースの打ち切り">方法 2: エネルギーベースの打ち切り</a></li><li class="lv3"><a href="#方法-3-russian-roulette">方法 3: Russian roulette</a></li><li class="lv2"><a href="#69-全体の流れ">6.9 全体の流れ</a></li><li class="lv2"><a href="#610-実装への対応">6.10 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#611-つまずきポイント">6.11 つまずきポイント</a></li><li class="lv2"><a href="#612-演習">6.12 演習</a></li><li class="lv3"><a href="#基礎">基礎</a></li><li class="lv3"><a href="#応用">応用</a></li><li class="lv3"><a href="#発展">発展</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#再帰処理">再帰処理</a></li><li class="lv3"><a href="#再帰深度-depth">再帰深度 (depth)</a></li><li class="lv3"><a href="#反射率-reflectivity">反射率 (reflectivity)</a></li><li class="lv3"><a href="#光源の強度と位置">光源の強度と位置</a></li><li class="lv3"><a href="#自己交差の回避-eps">自己交差の回避 (eps)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第06章 レイトレーシングの基礎</p>
-<section class="textbook">
+        <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
@@ -90,13 +87,8 @@ flowchart TD
     H4 -->|depth=0| Stop1[停止]
     H5 -->|depth=0| Stop2[停止]
 </div>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: レイキャスト</figcaption><p class="cg-viz-desc">3 つの球と地面に対して、カメラ位置と光源方向をドラッグして変更できます. 各ピクセルで最近傍交差を取り、Lambert 反射でシェーディングした結果を描画します.</p><div class="cg-viz" data-viz="raycast" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="raycast" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">カメラ位置や光源を動かすと、影や反射がどう変化するか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.1: レイキャスト (インタラクティブ)</figcaption><p class="cg-viz-desc">3 つの球と地面に対して、カメラ位置と光源方向をドラッグして変更できます.</p><div class="cg-viz" data-viz="raycast" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="raycast" /></noscript></div></figure>
-<p class="viz-confirm">光源を球の真上に移動させると影が短くなり、横に移動させると影が長くなることを確認してください。</p>
-<p class="viz-observe">最大深度を変えると、レイツリーがどう展開するかを追ってください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.2: Whitted 再帰レイツリー (インタラクティブ)</figcaption><p class="cg-viz-desc">再帰的に分岐するレイの木構造を可視化します. 最大深度スライダーでツリーの広がりを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="ray_tree" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ray_tree" /></noscript></div></figure>
-<p class="viz-confirm">深度 1 では反射レイが出ず、深度 3 以上では再帰的な枝分かれが見えることを確認してください。</p>
 <h2 id="62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</h2>
 <p>擬似コードにすると、わずか十数行で主要な機能が表現できます:</p>
 <pre><code class="lang-python">def trace(ray, depth):
@@ -141,16 +133,8 @@ flowchart TD
 <p>法線を対称軸にして反転していることが確認できます。</p>
 <p>実装上の注意:</p>
 <ul><li>$\mathbf{n}$ と $\mathbf{d}$ はどちらも単位ベクトルであること。非正規化だと反射角が狂う。</li><li>鏡面反射を繰り返すと浮動小数点誤差が蓄積するので、毎回正規化し直す。</li></ul>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="reflection" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">入射角を変えて、反射の法則（入射角＝反射角）を視覚的に確かめてください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.3: 反射レイの計算 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角を変えて、反射方向がどう決まるかを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="reflection" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="reflection" /></noscript></div></figure>
-<p class="viz-confirm">法線に対して入射角と反射角が常に等しくなることを確認してください。</p>
-<p class="viz-observe">IOR（屈折率）を変えて、屈折方向がどう変わるかを観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.4: 屈折レイ / スネルの法則 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角と屈折率 (IOR) を変えて、屈折方向と全反射の挙動を確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="refraction" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="refraction" /></noscript></div></figure>
-<p class="viz-confirm">IOR を大きくすると屈折角が小さくなり、臨界角を超えると全反射が起きることを確認してください。</p>
-<p class="viz-observe">入射角を 0° から 90° へ変えて、反射率の変化を観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.5: フレネル効果 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角と屈折率を変えて、フレネル反射率の変化を確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="fresnel" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="fresnel" /></noscript></div></figure>
-<p class="viz-confirm">浅い角度（80° 以上）で反射率が急上昇する現象を確認してください。</p>
 <h2 id="64-屈折-snell-の法則">6.4 屈折 — Snell の法則</h2>
 <p>ガラスや水のような透明体では、光が境界面を通過するときに<strong>屈折</strong>します。</p>
 <h3 id="snell-の法則">Snell の法則</h3>
@@ -171,6 +155,7 @@ flowchart TD
 <p>全反射の臨界角 $\theta_c$ は:</p>
 <p>$$\sin\theta_c = \frac{n_t}{n_i}$$</p>
 <p>実装では <code>cos2_t &lt; 0</code> のチェックを入れて、全反射時は屈折レイを生成せず反射のみにします。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="refraction" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="65-フレネル効果">6.5 フレネル効果</h2>
 <p>現実の境界面では、光の一部が反射し、残りが透過します。その比率を決めるのが<strong>フレネル方程式</strong>です。</p>
@@ -179,6 +164,7 @@ flowchart TD
 <p>$$F_0 = \left(\frac{n_i - n_t}{n_i + n_t}\right)^2$$</p>
 <ul><li>正面入射 ($\theta_i = 0$) では $F = F_0$（ガラスなら約 4%）</li><li>浅い角度 ($\theta_i \to 90°$) では $F \to 1$（ほぼ完全鏡面反射）</li></ul>
 <p>この「斜めから見ると鏡になる」現象は日常でもよく見られます — 水面や車のボンネット、窓ガラスなど。Whitted レイトレーサでは、反射レイの寄与に $F$ を、屈折レイの寄与に $1 - F$ を掛けることでエネルギー保存を近似的に実現します。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="fresnel" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="66-影レイ-遮蔽を調べる">6.6 影レイ — 遮蔽を調べる</h2>
 <p>ヒット点 $\mathbf{p}$ から各光源 $\mathbf{L}$ に向けてレイを飛ばし、<strong>途中に何もなければ</strong>光が届いていると判断します:</p>
@@ -241,9 +227,7 @@ flowchart TD
     Recurse2 --> Fresnel
     Fresnel --> ReturnC[返す: 色]
 </div>
-<p class="viz-observe">最大深度を 1 から 5 に増やしながら、画像の変化を比べてください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.6: 再帰深度の影響 (インタラクティブ)</figcaption><p class="cg-viz-desc">最大深度を変えて、再帰トレースの結果がどう変わるかを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="recursion_depth" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="recursion_depth fallback" /></noscript></div></figure>
-<p class="viz-confirm">深度 4 以上ではほぼ変化がなくなることを確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="recursion_depth" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="610-実装への対応">6.10 実装への対応</h2>
 <table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>球オブジェクト</td><td><code>chapters/06_ray_tracing/pytorch/whitted.py</code></td><td><code>SphereObj</code></td></tr><tr><td>点光源</td><td>同上</td><td><code>PointLight</code></td></tr><tr><td>最近ヒット</td><td>同上</td><td><code>closest_hit</code></td></tr><tr><td>シェード + 影</td><td>同上</td><td><code>shade_at_hit</code></td></tr><tr><td>反射レイ</td><td>同上</td><td><code>reflect_ray</code></td></tr><tr><td>屈折レイ</td><td>同上</td><td><code>refract_ray</code></td></tr><tr><td>フレネル計算</td><td>同上</td><td><code>fresnel_schlick</code></td></tr><tr><td>再帰トレース</td><td>同上</td><td><code>trace</code></td></tr><tr><td>画像生成</td><td>同上</td><td><code>render</code></td></tr></tbody></table>
@@ -268,7 +252,7 @@ flowchart TD
 <hr />
 <h2 id="次章へ">次章へ</h2>
 <p>Whitted はシンプルですが、大域照明（光が何度も拡散反射する効果）や<strong>柔らかい影</strong>、<strong>ぼやけた反射</strong>を扱えません。これらを自然に扱うには、レイの方向を<strong>確率的に</strong>サンプリングする必要があります。次章はモンテカルロレンダリングの世界に入ります。</p>
-<p>→ <a href="07_monte_carlo.html">第 7 章 モンテカルロレンダリング</a></p>
+<p>→ <a href="07_monte_carlo.md">第 7 章 モンテカルロレンダリング</a></p>
 </section>
 <section class="chapter-summary" id="summary">
 <h2>章サマリ</h2>

@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第09章 ライティングと大域照明 — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -49,10 +46,10 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</a></li><li class="lv2"><a href="#92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</a></li><li class="lv3"><a href="#逆二乗則の導出">逆二乗則の導出</a></li><li class="lv3"><a href="#つまずき-距離の単位">つまずき: 距離の単位</a></li><li class="lv2"><a href="#93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</a></li><li class="lv2"><a href="#94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</a></li><li class="lv3"><a href="#幾何項-geometry-term-の導出">幾何項 (Geometry Term) の導出</a></li><li class="lv3"><a href="#モンテカルロで面光源を扱う">モンテカルロで面光源を扱う</a></li><li class="lv2"><a href="#95-シャドウマッピング-ラスタライザでの影">9.5 シャドウマッピング — ラスタライザでの影</a></li><li class="lv3"><a href="#原理">原理</a></li><li class="lv3"><a href="#シャドウアクネとバイアス">シャドウアクネとバイアス</a></li><li class="lv3"><a href="#pcf-ソフトシャドウの近似">PCF — ソフトシャドウの近似</a></li><li class="lv2"><a href="#96-ibl-環境マップで照らす">9.6 IBL — 環境マップで照らす</a></li><li class="lv3"><a href="#環境マップのサンプリング">環境マップのサンプリング</a></li><li class="lv3"><a href="#split-sum-近似リアルタイム向け">Split-sum 近似（リアルタイム向け）</a></li><li class="lv2"><a href="#97-環境光オクルージョン-ao">9.7 環境光オクルージョン (AO)</a></li><li class="lv2"><a href="#98-実装への対応">9.8 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#99-つまずきポイント">9.9 つまずきポイント</a></li><li class="lv2"><a href="#910-演習">9.10 演習</a></li><li class="lv3"><a href="#基礎式を手で計算">基礎（式を手で計算）</a></li><li class="lv3"><a href="#応用実装して確認">応用（実装して確認）</a></li><li class="lv3"><a href="#発展考察">発展（考察）</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv3"><a href="#この章で扱うこと-扱わないこと">この章で扱うこと / 扱わないこと</a></li><li class="lv2"><a href="#91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</a></li><li class="lv2"><a href="#92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</a></li><li class="lv3"><a href="#逆二乗則の導出">逆二乗則の導出</a></li><li class="lv3"><a href="#つまずき-距離の単位">つまずき: 距離の単位</a></li><li class="lv2"><a href="#93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</a></li><li class="lv3"><a href="#減衰関数のバリエーション">減衰関数のバリエーション</a></li><li class="lv2"><a href="#94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</a></li><li class="lv3"><a href="#幾何項-geometry-term-の導出">幾何項 (Geometry Term) の導出</a></li><li class="lv3"><a href="#モンテカルロで面光源を扱う">モンテカルロで面光源を扱う</a></li><li class="lv2"><a href="#95-シャドウマッピング-ラスタライザでの影">9.5 シャドウマッピング — ラスタライザでの影</a></li><li class="lv3"><a href="#原理">原理</a></li><li class="lv3"><a href="#シャドウアクネとバイアス">シャドウアクネとバイアス</a></li><li class="lv3"><a href="#pcf-ソフトシャドウの近似">PCF — ソフトシャドウの近似</a></li><li class="lv2"><a href="#96-ibl-環境マップで照らす">9.6 IBL — 環境マップで照らす</a></li><li class="lv3"><a href="#環境マップのサンプリング">環境マップのサンプリング</a></li><li class="lv3"><a href="#split-sum-近似リアルタイム向け">Split-sum 近似（リアルタイム向け）</a></li><li class="lv2"><a href="#97-環境光オクルージョン-ao">9.7 環境光オクルージョン (AO)</a></li><li class="lv3"><a href="#ao-の数学的意味">AO の数学的意味</a></li><li class="lv2"><a href="#98-実装への対応">9.8 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#99-つまずきポイント">9.9 つまずきポイント</a></li><li class="lv2"><a href="#910-演習">9.10 演習</a></li><li class="lv3"><a href="#基礎式を手で計算">基礎（式を手で計算）</a></li><li class="lv3"><a href="#応用実装して確認">応用（実装して確認）</a></li><li class="lv3"><a href="#発展考察">発展（考察）</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#光源の種類">光源の種類</a></li><li class="lv3"><a href="#影の実装">影の実装</a></li><li class="lv3"><a href="#光源の強度-intensity">光源の強度 (intensity)</a></li><li class="lv3"><a href="#面光源のサンプル数">面光源のサンプル数</a></li><li class="lv3"><a href="#ibl-のサンプル数">IBL のサンプル数</a></li><li class="lv3"><a href="#ao-の設定">AO の設定</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第09章 ライティングと大域照明</p>
-<section class="textbook">
+        <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
@@ -71,6 +68,8 @@
 <p><strong>所要時間の目安</strong>: 5〜7 時間（演習込み）</p></blockquote>
 <p>前章では「面がどう反射するか」(BRDF)を扱いました。本章はその入力となる<strong>光源</strong>そのもののモデル化の話です。光源の種類によって数学が変わり、難易度とリアルさのトレードオフも変わります。</p>
 <p>歴史的に見ると、CG の照明モデルは 1970 年代の点光源から始まり、1980 年代に面光源とラジオシティ法が登場し、1990 年代後半に IBL が実用化されました。現代のリアルタイムレンダリングでは、これらを組み合わせた物理ベースライティング (PBL) が標準です。</p>
+<h3 id="この章で扱うこと-扱わないこと">この章で扱うこと / 扱わないこと</h3>
+<table><thead><tr><th>扱う</th><th>扱わない (後の章で登場)</th></tr></thead><tbody><tr><td>点光源・平行光源・面光源のモデル化</td><td>パストレーシングの大域照明 (第7章で部分的に)</td></tr><tr><td>シャドウマッピング (バイアス, PCF)</td><td>カスケードシャドウマップ (発展トピック)</td></tr><tr><td>IBL と Split-sum 近似</td><td>球面調和関数ベースの照明</td></tr><tr><td>環境光オクルージョン (AO)</td><td>SSGI, RTGI</td></tr></tbody></table>
 <hr />
 <h2 id="91-光源の-3-つのタイプ">9.1 光源の 3 つのタイプ</h2>
 <p>最もよく使う 3 種類は:</p>
@@ -89,9 +88,6 @@ flowchart LR
 <p>各光源タイプの特徴を整理します:</p>
 <table><thead><tr><th>光源</th><th>パラメータ</th><th>距離減衰</th><th>影の性質</th><th>計算コスト</th></tr></thead><tbody><tr><td>点光源</td><td>位置 + 強度</td><td>$1/r^2$</td><td>シャープ (hard shadow)</td><td>低</td></tr><tr><td>平行光源</td><td>方向 + radiance</td><td>なし</td><td>シャープ</td><td>低</td></tr><tr><td>面光源</td><td>形状 + radiance</td><td>$1/r^2$ + 角度</td><td>ソフト (soft shadow)</td><td>高</td></tr><tr><td>IBL</td><td>HDR 画像</td><td>環境依存</td><td>環境依存</td><td>中〜高</td></tr></tbody></table>
 <hr />
-<p class="viz-observe">光源を切り替えると、影の境界の鋭さと減衰パターンがどう変わるかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.1: 光源タイプと影 (インタラクティブ)</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを比較. 光源をドラッグで移動可能.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="light" /></noscript></div></figure>
-<p class="viz-confirm">点光源はシャープな影、面光源はソフトな影を生むことが確認できましたか。</p>
 <h2 id="92-点光源-無限小の光源">9.2 点光源 — 無限小の光源</h2>
 <p><strong>点光源</strong> (point light) は、位置 $\mathbf{L}_p$ に集中した無限小の光源です。立体角がゼロなので、影の境界はシャープになります(柔らかい影は作れない)。</p>
 <p>点光源からの放射照度(面に届く光の量)は<strong>距離の二乗に反比例</strong>します:</p>
@@ -110,6 +106,7 @@ flowchart LR
     return hit.brdf(l, v) * (light.intensity / distance2) * cos_theta</code></pre>
 <h3 id="つまずき-距離の単位">つまずき: 距離の単位</h3>
 <p>点光源の <code>intensity</code> が「距離 1 のときに受ける放射照度」と解釈されるので、シーンのスケールに敏感です。ワールドをメートル単位で作ったとき、直感的な明るさになるよう <code>intensity</code> を調整する必要があります。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 光源タイプと影</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを 2D 上面図で比較. 障害物によるシャドウレイの遮蔽も可視化. 光源をドラッグで移動可能.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="light" /></noscript></div></figure>
 <hr />
 <h2 id="93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</h2>
 <p><strong>平行光源</strong> (directional light) は、無限遠の光源から平行な光線が降り注ぐ、太陽光のモデルです。位置はなく、<strong>方向</strong>だけを持ちます。</p>
@@ -120,6 +117,10 @@ flowchart LR
     return hit.brdf(l, v) * light.radiance * cos_theta</code></pre>
 <p>屋外シーンで使われることが多く、影もシャープです(太陽も厳密には面光源ですが、視直径が約 0.53° と小さく、近似的に平行とみなします)。</p>
 <p>太陽のような平行光源を<strong>面光源として扱う</strong>と、ペナンブラ (penumbra、半影) が生まれ、リアルな柔らかい影を得られます。映画品質の屋外レンダリングではこの手法が使われます。</p>
+<h3 id="減衰関数のバリエーション">減衰関数のバリエーション</h3>
+<p>物理的には逆二乗則が正しいですが、リアルタイム CG では実用上の理由から修正された減衰関数を使うことがあります:</p>
+<table><thead><tr><th>減衰関数</th><th>式</th><th>用途</th></tr></thead><tbody><tr><td>物理的 (逆二乗)</td><td>$1/r^2$</td><td>パストレーサ、PBR</td></tr><tr><td>線形</td><td>$\max(0, 1 - r/r_\text{max})$</td><td>旧世代ゲーム</td></tr><tr><td>ウインドウ付き</td><td>$1/r^2 \cdot (1 - (r/r_\text{max})^4)^2$</td><td>UE4/UE5 方式</td></tr></tbody></table>
+<p>ウインドウ付き減衰は、遠方で $0$ に滑らかに落ちるため、光源の影響範囲を有限に制限でき、カリングが効きます。</p>
 <hr />
 <h2 id="94-面光源-柔らかい影の鍵">9.4 面光源 — 柔らかい影の鍵</h2>
 <p><strong>面光源</strong> (area light) は、空間的に広がりを持つ光源です。蛍光灯、窓からの光、ソフトボックスのような撮影機材が例。数学的には「有限の面積を持つ光源表面」で、本物の柔らかい影は面光源でしか作れません。</p>
@@ -141,16 +142,8 @@ flowchart LR
 <p>この積分も第 7 章と同じくモンテカルロ法で近似します。面上の点を一様サンプル(pdf = $1/A$)し:</p>
 <p>$$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$</p>
 <p>これを<strong>直接光サンプリング</strong>または <strong>NEE</strong>(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">サンプル数を増やすと面光源の積分がどのように収束するか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.2: 面光源のモンテカルロサンプリング (インタラクティブ)</figcaption><p class="cg-viz-desc">サンプル数と光源サイズを変えて面光源の積分精度を確認できます.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light_mc" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="area_light_mc" /></noscript></div></figure>
-<p class="viz-confirm">サンプル数が多いほどノイズが減り、滑らかな照明に近づくことを確認できましたか。</p>
-<p class="viz-observe">光源サイズを変化させて、半影(ペナンブラ)の広がりがどう変わるかに注目してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.3: ペナンブラ (半影) (インタラクティブ)</figcaption><p class="cg-viz-desc">光源サイズを変えて半影の広がりを確認できます.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="penumbra" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="penumbra" /></noscript></div></figure>
-<p class="viz-confirm">光源が大きいほど半影領域が広くなり、影の境界がぼけることが確認できましたか。</p>
-<p class="viz-observe">光源視点の深度記録と、カメラ視点での影判定の対応関係を確認してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.4: シャドウマッピング</figcaption><p class="cg-viz-desc">光源視点での深度記録とシェーディング点の比較を図解します.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="shadow_map" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="shadow_map" /></noscript></div></figure>
-<p class="viz-confirm">シャドウマップの深度値と比較することで影が判定される仕組みを理解できましたか。</p>
 <h2 id="95-シャドウマッピング-ラスタライザでの影">9.5 シャドウマッピング — ラスタライザでの影</h2>
 <p>レイトレーシングではシャドウレイを飛ばせば影が作れますが、<strong>ラスタライズ</strong>ベースのレンダリングでは別の手法が必要です。<strong>シャドウマッピング</strong> (Shadow Mapping) は、1978 年に Lance Williams が提案した手法で、現在もリアルタイム CG の標準です。</p>
 <p><img src="figures/ch09/shadow_map_concept.png" alt="シャドウマップの概念 — 光源視点の深度バッファと、カメラ視点での影の判定" loading="lazy" /></p>
@@ -176,10 +169,8 @@ flowchart LR
 <p>$$\text{shadow} = \frac{1}{K}\sum_{k=1}^{K} \left[ d_\text{frag} > d_\text{map}(\mathbf{uv} + \Delta_k) + \epsilon \right]$$</p>
 <p>$K$ 個のオフセット $\Delta_k$ でサンプリングし、比較結果の平均を取ります。フィルタカーネルが大きいほどソフトな影になりますが、計算コストも増えます。</p>
 <blockquote><p><strong>注意</strong>: PCF はテクスチャフィルタリング（双線形補間）ではありません。深度値を補間してから比較するのは誤りで、比較してから結果を平均する必要があります。この順序を間違えると物理的に不正な半影が生まれます。</p></blockquote>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="shadow_map" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">環境マップの各方向から入射する光がどのように半球積分されるかを観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.5: IBL 環境マップ</figcaption><p class="cg-viz-desc">HDR 環境マップによる画像ベース照明の仕組みを図解します.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ibl" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ibl" /></noscript></div></figure>
-<p class="viz-confirm">環境マップの高輝度領域が照明結果に大きく寄与していることが確認できましたか。</p>
 <h2 id="96-ibl-環境マップで照らす">9.6 IBL — 環境マップで照らす</h2>
 <p><strong>IBL</strong> (Image-Based Lighting) は、<strong>HDR 画像を光源として使う</strong>手法です。1998 年に Paul Debevec が "Rendering with Natural Light" で実演して以来、映画 VFX からゲームまで広く普及しました。</p>
 <div class="mermaid">
@@ -199,13 +190,8 @@ flowchart LR
 <p>$$\int_\Omega f_r L_i \cos\theta\,d\omega \approx \left(\int_\Omega L_i\,D(\omega_h)\,d\omega\right) \cdot \left(\int_\Omega \frac{f_r}{D(\omega_h)} \cos\theta\,d\omega\right)$$</p>
 <ul><li>第 1 因子: <strong>プレフィルタード環境マップ</strong> — 粗さレベルごとにぼかした環境マップを事前計算（mipmap のように LOD で引く）</li><li>第 2 因子: <strong>BRDF LUT</strong> — roughness と $\cos\theta$ の 2D テーブルとして事前計算</li></ul>
 <p>この近似は 2013 年の Karis (Unreal Engine 4) で広く知られるようになり、現在のリアルタイム PBR の基盤です。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ibl" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
-<p class="viz-observe">半径パラメータを変えて、AO の遮蔽効果が局所的かグローバルかどう変わるか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.6: SSAO (インタラクティブ)</figcaption><p class="cg-viz-desc">半径を変えてスクリーン空間アンビエントオクルージョンの効果を確認できます.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ssao" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ssao" /></noscript></div></figure>
-<p class="viz-confirm">半径が小さいとクレビスのみ、大きいと広範囲の遮蔽が表現されることを確認できましたか。</p>
-<p class="viz-observe">サンプル数を変えて、間接照明のバウンス光がシーン全体にどう影響するか観察してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 9.7: 間接照明 (インタラクティブ)</figcaption><p class="cg-viz-desc">サンプル数を変えて間接照明のバウンス寄与を確認できます.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="indirect_lighting" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="indirect_lighting" /></noscript></div></figure>
-<p class="viz-confirm">バウンス回数が増えると色にじみ(カラーブリーディング)が現れることを確認できましたか。</p>
 <h2 id="97-環境光オクルージョン-ao">9.7 環境光オクルージョン (AO)</h2>
 <p><strong>環境光オクルージョン</strong> (Ambient Occlusion, AO) は、「各点がどれくらい開けた場所にあるか」を近似する局所的な手法です。角の奥まったところは暗くなる、という現象を安価に再現します。</p>
 <p>物理的には「半球全方向の開けさの平均」:</p>
@@ -213,6 +199,11 @@ flowchart LR
 <p>$V$ は方向 $\omega$ に短い距離だけ遮蔽物がないかを示す可視性関数です。</p>
 <p>実装手法は:</p>
 <ul><li><strong>レイトレース AO</strong>: ヒット点から短い距離のレイを複数本飛ばし、当たった割合を暗さとして使う。品質は最高だが遅い。</li><li><strong>スクリーンスペース AO (SSAO)</strong>: 深度バッファだけを使う高速近似、ゲーム定番。2007 年に Crytek (Crysis) が実用化。</li><li><strong>SDF ベース AO</strong>: 法線方向に一定距離進んだところで SDF の値を調べ、「近くに表面がある度合い」を暗さに変換する。Shadertoy の球体トレーシングでよく使われる。</li></ul>
+<h3 id="ao-の数学的意味">AO の数学的意味</h3>
+<p>AO は大域照明の<strong>非常に粗い近似</strong>です。環境光が全方向から均一に入射する（定数 $L_i$）と仮定すると:</p>
+<p>$$L_o(\mathbf{x}) = \frac{L_i}{\pi}\int_\Omega V(\mathbf{x}, \omega)\,(\mathbf{n}\cdot\omega)\,d\omega = L_i \cdot A(\mathbf{x})$$</p>
+<p>つまり AO 値 $A(\mathbf{x})$ は、均一環境光の下でのシェーディング結果そのものです。完全に開けた平面では $A = 1$（最大輝度）、深い溝の底では $A \approx 0$（ほぼ真っ暗）になります。</p>
+<p>AO は BRDF を無視しているため、鏡面反射には効きません。近年は <strong>GTAO</strong> (Ground Truth AO) や <strong>Bent Normal</strong> など、AO の方向情報も活用する手法が登場しています。</p>
 <hr />
 <h2 id="98-実装への対応">9.8 実装への対応</h2>
 <table><thead><tr><th>光源</th><th>クラス</th><th>意味</th></tr></thead><tbody><tr><td>PointLight</td><td><code>chapters/09_lighting/pytorch/lights.py:PointLight</code></td><td>位置 + 強度、逆二乗減衰</td></tr><tr><td>DirectionalLight</td><td>同上</td><td>方向 + radiance</td></tr><tr><td>AreaLight</td><td>同上</td><td>矩形 (corner, u, v) + radiance</td></tr><tr><td>ambient_occlusion</td><td>同上</td><td>SDF ベースの AO</td></tr></tbody></table>
@@ -237,7 +228,7 @@ flowchart LR
 <hr />
 <h2 id="次章へ">次章へ</h2>
 <p>ここまでで物理ベースレンダリングの 1 通りのパイプラインが揃いました。しかし「全プリミティブ × 全レイ」の計算量はまだ O(N) で、シーンが大きくなると破綻します。次章は<strong>空間加速構造</strong>で、これを O(log N) に改善する手法(AABB と BVH)に進みます。</p>
-<p>→ <a href="10_acceleration.html">第 10 章 空間加速構造</a></p>
+<p>→ <a href="10_acceleration.md">第 10 章 空間加速構造</a></p>
 </section>
 <section class="chapter-summary" id="summary">
 <h2>章サマリ</h2>
@@ -245,12 +236,17 @@ flowchart LR
 <h2 id="問題設定">問題設定</h2>
 <p>シーンの光源モデルを定義し、直接光・間接光・環境光を計算する。本章では 解析光源 (点 / 平行 / 面)、シャドウマップ、IBL、AO、GI パストレーサーを 一通り揃え、BRDF (第08章) と組み合わせて最小限のライティングパイプラインを 構築する。</p>
 <h2 id="考え方">考え方</h2>
-<ul><li><strong>点光源</strong>: 逆二乗則で減衰、立体角ゼロ</li><li><strong>平行光源</strong>: 太陽を模した無限遠方</li><li><strong>面光源</strong>: 面上をサンプリングして多点光源として計算</li><li><strong>シャドウマップ</strong>: 光源視点で深度を記録し、シェーディング点の距離と比較</li><li><strong>IBL (Image-Based Lighting)</strong>: HDR 環境マップを半球積分。HDR アセットが無い環境では <code>make_synthetic_env_map</code> で手続き的に生成</li><li><strong>AO (SSAO)</strong>: スクリーン空間で半球サンプリングし、深度バッファと比較</li><li><strong>GI パストレーサー</strong>: 第07章のパストレーサーに環境マップを背景放射として組み合わせる</li></ul>
+<ul><li><strong>点光源</strong>: 逆二乗則で減衰、立体角ゼロ</li><li><strong>平行光源</strong>: 太陽を模した無限遠方</li><li><strong>面光源</strong>: 面上をサンプリングして多点光源として計算</li><li><strong>シャドウマップ</strong>: 光源視点で深度を記録し、シェーディング点の距離と比較</li><li><strong>IBL (Image-Based Lighting)</strong>: HDR 環境マップを半球積分。HDR アセットが</li></ul>
+<p>無い環境では <code>make_synthetic_env_map</code> で手続き的に生成</p>
+<ul><li><strong>AO (SSAO)</strong>: スクリーン空間で半球サンプリングし、深度バッファと比較</li><li><strong>GI パストレーサー</strong>: 第07章のパストレーサーに環境マップを背景放射として</li></ul>
+<p>組み合わせる</p>
 <h2 id="実装対応">実装対応</h2>
 <table><thead><tr><th>役割</th><th>PyTorch</th><th>Taichi</th><th>PyTorch3D</th></tr></thead><tbody><tr><td>光源 (Point/Dir/Area)</td><td><code>pytorch/lights.py</code></td><td><code>taichi/lights.py</code></td><td><code>pytorch3d/lights.py</code></td></tr><tr><td>IBL</td><td><code>pytorch/ibl.py</code></td><td>—</td><td>(環境マップは共通)</td></tr><tr><td>シャドウ</td><td><code>pytorch/shadow_map.py</code></td><td><code>taichi/shadow.py</code></td><td>—</td></tr><tr><td>AO</td><td><code>pytorch/ao.py</code></td><td>—</td><td>—</td></tr><tr><td>GI</td><td><code>pytorch/gi_pathtracer.py</code></td><td><code>taichi/gi.py</code></td><td>—</td></tr><tr><td>統合レンダラ</td><td><code>pytorch/render_outputs.py</code></td><td>—</td><td><code>pytorch3d/render.py</code></td></tr></tbody></table>
 <p>完全なコード: <code>chapters/09_lighting/</code></p>
 <h2 id="つまずきどころ">つまずきどころ</h2>
-<ul><li><strong>AreaLight のサンプリング</strong>: <code>pdf = 1 / area</code>, ヒット点と光源点の距離で二乗減衰</li><li><strong>シャドウレイの自己交差</strong>: 発射点を <code>n * eps</code> だけ法線方向にオフセット</li><li><strong>IBL の equirectangular サンプリング</strong>: <code>theta = acos(y)</code>, <code>phi = atan2(z, x)</code></li></ul>
+<ul><li><strong>AreaLight のサンプリング</strong>: <code>pdf = 1 / area</code>, ヒット点と光源点の距離で</li></ul>
+<p>二乗減衰</p>
+<ul><li><strong>シャドウレイの自己交差</strong>: 発射点を <code>n * eps</code> だけ法線方向にオフセット</li><li><strong>IBL の equirectangular サンプリング</strong>: <code>theta = acos(y)</code>, <code>phi = atan2(z, x)</code></li></ul>
 <h2 id="確認方法">確認方法</h2>
 <pre><code class="lang-bash">uv run pytest chapters/09_lighting/tests/ -q
 uv run python chapters/09_lighting/pytorch/render_outputs.py

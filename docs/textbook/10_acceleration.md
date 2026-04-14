@@ -89,6 +89,8 @@ def ray_aabb(ray, aabb):
 
 `ray.direction.x == 0` だと `1/0` で無限大が出ます。IEEE 754 準拠の環境では `1/0 = +inf`, `1/(-0) = -inf` となり、スラブテストのロジックは正しく動きます（$t_{in} = +\inf$ ならそのスラブには入らない、と判定される）。しかし言語や環境によっては NaN が出るので、教材版では `safe_dir = sign(d) * max(|d|, eps)` のようにクランプして安全にします。
 
+<!-- viz: ch10_diagrams mode=aabb -->
+
 ---
 
 ## 10.3 BVH — 階層的なバウンディングボックス
@@ -120,6 +122,8 @@ def build_bvh(prims, leaf_size=8):
 ```
 
 中点分割は実装が簡単ですが、プリミティブの分布が偏っている場合（例: 部屋の中に小さな物体が密集）に効率の悪い木を作ってしまうことがあります。
+
+<!-- viz: bvh -->
 
 ### SAH — Surface Area Heuristic
 
@@ -173,6 +177,8 @@ def sah_split(prims, axis, c_trav=1.0, c_isect=1.0):
 ```
 
 典型的な改善効果は、中点分割と比べて**レンダリング時間が 1.5〜3 倍高速**になります。構築時間は $O(N \log^2 N)$（ナイーブ実装）ですが、ビニング (binning) で $O(N \log N)$ に落とせます。
+
+<!-- viz: ch10_diagrams mode=sah -->
 
 ### 探索
 
