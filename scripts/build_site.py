@@ -256,6 +256,7 @@ PAGE_LAYOUT = """<!doctype html>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — CG Tutorial</title>
+    <link rel="icon" href="{root}favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="{root}assets/css/style.css" />
     <script>
       window.MathJax = {{
