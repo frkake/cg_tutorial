@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第08章 シェーディングと反射モデル — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -46,11 +49,153 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#81-brdf-とは何か">8.1 BRDF とは何か</a></li><li class="lv2"><a href="#82-lambert-反射-完全拡散の理想">8.2 Lambert 反射 — 完全拡散の理想</a></li><li class="lv3"><a href="#なぜ-pi-で割るのか">なぜ $\pi$ で割るのか?</a></li><li class="lv2"><a href="#83-phong-と-blinn-phong-鏡面ハイライトの近似">8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似</a></li><li class="lv3"><a href="#phong-の限界">Phong の限界</a></li><li class="lv2"><a href="#84-マイクロファセット理論-表面を無数の小さな鏡の集まりと見る">8.4 マイクロファセット理論 — 表面を無数の小さな鏡の集まりと見る</a></li><li class="lv2"><a href="#85-法線分布関数-d-ggx">8.5 法線分布関数 $D$ — GGX</a></li><li class="lv2"><a href="#86-幾何減衰項-g-smith-モデル">8.6 幾何減衰項 $G$ — Smith モデル</a></li><li class="lv2"><a href="#87-フレネル項-f-斜めから見ると鏡になる">8.7 フレネル項 $F$ — 斜めから見ると鏡になる</a></li><li class="lv2"><a href="#88-コード上の組み立て">8.8 コード上の組み立て</a></li><li class="lv2"><a href="#89-実装への対応">8.9 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#810-つまずきポイント">8.10 つまずきポイント</a></li><li class="lv2"><a href="#811-演習">8.11 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイン">注目ポイン��</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#brdf-モデルの対応">BRDF モデルの対応</a></li><li class="lv3"><a href="#roughness-粗さ">roughness (粗さ)</a></li><li class="lv3"><a href="#metallic-金属度">metallic (金属度)</a></li><li class="lv3"><a href="#shininess-phong-blinn-phong">shininess (Phong / Blinn-Phong)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#81-brdf-とは何か">8.1 BRDF とは何か</a></li><li class="lv2"><a href="#82-lambert-反射-完全拡散の理想">8.2 Lambert 反射 — 完全拡散の理想</a></li><li class="lv3"><a href="#なぜ-pi-で割るのか">なぜ $\pi$ で割るのか?</a></li><li class="lv2"><a href="#83-phong-と-blinn-phong-鏡面ハイライトの近似">8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似</a></li><li class="lv3"><a href="#phong-の限界">Phong の限界</a></li><li class="lv2"><a href="#84-マイクロファセット理論-表面を無数の小さな鏡の集まりと見る">8.4 マイクロファセット理論 — 表面を無数の小さな鏡の集まりと見る</a></li><li class="lv2"><a href="#85-法線分布関数-d-ggx">8.5 法線分布関数 $D$ — GGX</a></li><li class="lv2"><a href="#86-幾何減衰項-g-smith-モデル">8.6 幾何減衰項 $G$ — Smith モデル</a></li><li class="lv2"><a href="#87-フレネル項-f-斜めから見ると鏡になる">8.7 フレネル項 $F$ — 斜めから見ると鏡になる</a></li><li class="lv2"><a href="#88-コード上の組み立て">8.8 コード上の組み立て</a></li><li class="lv2"><a href="#89-実装への対応">8.9 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#810-つまずきポイント">8.10 つまずきポイント</a></li><li class="lv2"><a href="#811-演習">8.11 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第08章 シェーディングと反射モデル</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
+        <section class="textbook">
+<div class="run-entry" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="brdf_lobes" loading="lazy" /><figcaption>brdf_lobes.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/08_shading/pbr_grid.png" alt="pbr_grid" loading="lazy" /><figcaption>pbr_grid.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/08_shading/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → brdf.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</div>
+<h1 id="第8章-シェーディングと反射モデル-brdf-の世界">第8章 シェーディングと反射モデル — BRDF の世界</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>BRDF(双方向反射分布関数)が入出射方向の 2 変数関数であることを理解する。</li><li>Lambert、Blinn-Phong、Cook-Torrance(GGX)の 3 モデルの違いを説明できる。</li><li>マイクロファセット理論の 3 要素(D, G, F)の役割を語れる。</li></ul></blockquote>
+<p>前章では BRDF を「何らかの関数」として扱ってきました。本章ではその中身に踏み込みます。面がどうやって光を跳ね返すかを数式化したものが<strong>反射モデル</strong>で、CG の絵のリアルさはほぼこれで決まります。</p>
+<hr />
+<h2 id="81-brdf-とは何か">8.1 BRDF とは何か</h2>
+<p><strong>BRDF</strong> (Bidirectional Reflectance Distribution Function、双方向反射分布関数)は、ある点 $\mathbf{x}$ における反射の振る舞いを表す関数です:</p>
+<p>$$f_r(\omega_i, \omega_o)$$</p>
+<ul><li>$\omega_i$: 入射方向(光源から面に向かう向きの逆、つまり面から光源へ)</li><li>$\omega_o$: 出射方向(面からカメラへ)</li></ul>
+<p>返す値は「入射から来た単位ラディアンス$\omega_i$ のうち、どれくらいの割合が $\omega_o$ に出ていくか」を表す密度です。単位は $1/\text{sr}$(ステラジアンの逆数)。</p>
+<p>BRDF が満たすべき物理的な性質:</p>
+<ol><li><strong>非負性</strong>: $f_r \ge 0$(負の光は存在しない)</li><li><strong>ヘルムホルツの相反性</strong>: $f_r(\omega_i, \omega_o) = f_r(\omega_o, \omega_i)$(入射と出射を入れ替えても同じ)</li><li><strong>エネルギー保存</strong>: $\int_\Omega f_r(\omega_i, \omega_o) (\mathbf{n}\cdot\omega_o) d\omega_o \le 1$(反射する光は入ってくる光を超えない)</li></ol>
+<hr />
+<p class="viz-observe">Lambert は半球状、Phong は細長いローブ、Cook-Torrance は裾が広い形状になることに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.1: BRDF ローブ (インタラクティブ)</figcaption><p class="cg-viz-desc">Lambert / Phong / Cook-Torrance の BRDF ローブ形状を極座標プロットで比較できます.</p><div class="cg-viz" data-viz="brdf_lobe" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="brdf_lobe" /></noscript></div></figure>
+<p class="viz-confirm">3 モデルのローブ形状の違いが、拡散・経験的鏡面・物理ベース鏡面という設計思想の差に直結していることを確認できましたか。</p>
+<h2 id="82-lambert-反射-完全拡散の理想">8.2 Lambert 反射 — 完全拡散の理想</h2>
+<p>最も単純な BRDF は、定数です:</p>
+<p>$$f_\text{Lambert}(\omega_i, \omega_o) = \frac{\rho}{\pi}$$</p>
+<p>$\rho$ はアルベド(反射率、色)で $[0, 1]$ の値。定数ということは、<strong>出射方向に関係なくどの方向にも同じ強さで反射する</strong>という意味で、理想的な拡散反射を表します。紙、つや消しペンキ、布などのモデル化に使われます。</p>
+<h3 id="なぜ-pi-で割るのか">なぜ $\pi$ で割るのか?</h3>
+<p>エネルギー保存を確認してみましょう。入射光が法線方向に強度 1 で入るとき、全半球への出射の合計は:</p>
+<p>$$\int_\Omega \frac{\rho}{\pi} \cos\theta\, d\omega = \frac{\rho}{\pi} \int_0^{2\pi}\int_0^{\pi/2} \cos\theta \sin\theta\,d\theta\,d\phi = \frac{\rho}{\pi} \cdot \pi = \rho$$</p>
+<p>ぴったり $\rho$ になります。アルベド 1 なら入射を全部反射、0.5 なら半分、という直感通り。$\pi$ で割る正規化はエネルギー保存のための調整です。</p>
+<hr />
+<h2 id="83-phong-と-blinn-phong-鏡面ハイライトの近似">8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似</h2>
+<p>Lambert は拡散しかできないので、プラスチックや磨かれた金属の<strong>鏡面ハイライト</strong>を表せません。最初期の解法が 1975 年の Phong モデル:</p>
+<p>$$f_\text{Phong}(\omega_i, \omega_o) = k_d\frac{\rho}{\pi} + k_s\frac{(\mathbf{r}\cdot\omega_o)^n}{\text{正規化}}$$</p>
+<p>$\mathbf{r}$ は入射方向の反射方向、$n$ は「尖り具合」の指数。$n$ が大きいほど鋭いハイライトになります。</p>
+<p>Blinn による改良版は、反射方向 $\mathbf{r}$ の代わりに<strong>ハーフベクトル</strong> $\mathbf{h} = \widehat{\omega_i + \omega_o}$ を使います:</p>
+<p>$$f_\text{Blinn}(\omega_i, \omega_o) = k_d\frac{\rho}{\pi} + k_s(\mathbf{n}\cdot\mathbf{h})^n$$</p>
+<p>ハーフベクトルは「入射と出射の二等分線方向」で、この向きが表面法線と一致するほどハイライトが強くなります。このハーフベクトルの考え方は Cook-Torrance でも使われ、現代の PBR に引き継がれています。</p>
+<h3 id="phong-の限界">Phong の限界</h3>
+<p>Phong / Blinn-Phong は<strong>経験則</strong>のモデルで、エネルギー保存や相反性を厳密には満たしません。リアルタイムゲームで長年使われてきましたが、2010 年代以降は物理ベースの Cook-Torrance に置き換わっています。</p>
+<hr />
+<p class="viz-observe">Phong は反射ベクトル基準、Blinn-Phong はハーフベクトル基準でハイライトが形成される違いに着目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.2: Phong vs Blinn-Phong (インタラクティブ)</figcaption><p class="cg-viz-desc">Phong と Blinn-Phong のハイライト形状の違いを比較できます.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="phong_vs_blinn" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="phong_vs_blinn" /></noscript></div></figure>
+<p class="viz-confirm">Blinn-Phong のハイライトが Phong より安定して対称的になることを確認できましたか。</p>
+<p class="viz-observe">入射角を動かすと、ハーフベクトルが入射方向と出射方向のちょうど中間に位置することを観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.3: 半ベクトルの構成 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角を変えて半ベクトルの向きを確認できます.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="half_vector" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="half_vector" /></noscript></div></figure>
+<p class="viz-confirm">ハーフベクトルが法線に近いほど鏡面反射が強くなるという直感が掴めましたか。</p>
+<h2 id="84-マイクロファセット理論-表面を無数の小さな鏡の集まりと見る">8.4 マイクロファセット理論 — 表面を無数の小さな鏡の集まりと見る</h2>
+<p>現代の PBR の基本思想はこうです:</p>
+<blockquote><p>「肉眼では滑らかに見える面でも、顕微鏡レベルでは無数の小さな平面(ファセット)が並んでいる。各ファセットは完全な鏡で反射する。表面の<strong>粗さ</strong>は、ファセットの法線分布で決まる。」</p></blockquote>
+<div class="mermaid">
+flowchart LR
+    Smooth[滑らかな面] -->|顕微鏡| Facets[無数の小さな鏡]
+    Facets --> Stats[法線分布 D]
+    Facets --> Shadow[相互遮蔽 G]
+    Facets --> Fresnel[エッジ反射 F]
+</div>
+<p>入射光 $\omega_i$ を $\omega_o$ に反射させられるのは、法線がハーフベクトル $\mathbf{h}$ に一致するファセットだけです。それがどれくらい存在するかを統計的に扱うのが<strong>マイクロファセット BRDF</strong>で、Cook-Torrance モデルは次の形をしています:</p>
+<p>$$f_r(\omega_i, \omega_o) = \frac{D(\mathbf{h})\,G(\omega_i, \omega_o)\,F(\omega_i, \mathbf{h})}{4(\mathbf{n}\cdot\omega_i)(\mathbf{n}\cdot\omega_o)}$$</p>
+<p>3 つの関数 $D$, $G$, $F$ がそれぞれ異なる物理現象を表します。</p>
+<hr />
+<p class="viz-observe">ラフネスを上げるとファセット法線のばらつきが大きくなり、ハイライトが広がる様子を観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.4: マイクロファセット理論 (インタラクティブ)</figcaption><p class="cg-viz-desc">ラフネスを変えてマイクロファセットの法線分布を確認できます.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="microfacet" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="microfacet" /></noscript></div></figure>
+<p class="viz-confirm">粗さが小さいほどファセット法線が揃い、鏡面に近づくことが確認できましたか。</p>
+<h2 id="85-法線分布関数-d-ggx">8.5 法線分布関数 $D$ — GGX</h2>
+<p>$D(\mathbf{h})$ は、ファセット法線がハーフベクトル $\mathbf{h}$ に揃っている確率密度です。<strong>粗さ</strong> $\alpha$ (0 が鏡、1 がつや消し)で形を制御します。現代の標準は <strong>GGX</strong> (Trowbridge-Reitz):</p>
+<p>$$D_\text{GGX}(\mathbf{h}) = \frac{\alpha^2}{\pi((\mathbf{n}\cdot\mathbf{h})^2(\alpha^2 - 1) + 1)^2}$$</p>
+<p>GGX は裾野が長い分布で、ハイライトのまわりにゆっくり減衰する光の広がりを表現できます。以前使われていた Beckmann に比べて現実の観測に近い、というのが採用の理由です。</p>
+<blockquote><p><strong>$\alpha$ の定義</strong>: 実装では通常 $\alpha = \text{roughness}^2$ と取るのが慣習です。これは ユーザが roughness を線形に動かしたときの見かけの変化を滑らかにするためです。</p></blockquote>
+<hr />
+<p class="viz-observe">ラフネスを小さくするとピークが鋭くなり、大きくすると裾野が広がる GGX の特徴的な形状変化を確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.5: GGX NDF 形状 (インタラクティブ)</figcaption><p class="cg-viz-desc">ラフネスを変えて GGX 法線分布関数の形状変化を確認できます.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ggx_ndf" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ggx_ndf" /></noscript></div></figure>
+<p class="viz-confirm">GGX の裾野が長く緩やかに減衰する分布形状が、リアルなグレア感を生む理由を理解できましたか。</p>
+<h2 id="86-幾何減衰項-g-smith-モデル">8.6 幾何減衰項 $G$ — Smith モデル</h2>
+<p>$G$ は<strong>ファセットの相互遮蔽</strong>を表します。粗い面では、ある方向から入る光が手前のマイクロ凸凹に遮られたり、反射した光が別の凸凹に遮られたりします。この確率補正が $G$ です。</p>
+<p>Smith 近似では、入射側と出射側を独立と仮定して:</p>
+<p>$$G(\omega_i, \omega_o) = G_1(\omega_i)\,G_1(\omega_o)$$</p>
+<p>各 $G_1$ は GGX と整合した形で:</p>
+<p>$$G_1(\omega) = \frac{2(\mathbf{n}\cdot\omega)}{(\mathbf{n}\cdot\omega) + \sqrt{\alpha^2 + (1 - \alpha^2)(\mathbf{n}\cdot\omega)^2}}$$</p>
+<p>粗さ $\alpha$ が大きく、角度が浅い(端の方向)ほど $G$ が小さくなり、エッジが暗くなります。</p>
+<hr />
+<p class="viz-observe">ラフネスを上げたとき、浅い角度での遮蔽率がどう変化するかに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.6: Smith G 遮蔽 (インタラクティブ)</figcaption><p class="cg-viz-desc">ラフネスを変えて幾何減衰項の効果を確認できます.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="smith_g" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="smith_g" /></noscript></div></figure>
+<p class="viz-confirm">粗い面ほど grazing angle で G が急激に落ち込み、エッジの異常な明るさを防いでいることを確認できましたか。</p>
+<h2 id="87-フレネル項-f-斜めから見ると鏡になる">8.7 フレネル項 $F$ — 斜めから見ると鏡になる</h2>
+<p>$F$ は<strong>入射角に応じて反射率が変わる</strong>現象です。水面を真上から見ると透明で底が見えますが、浅い角度から見ると空を映す鏡になる、あの現象。</p>
+<p>Schlick 近似:</p>
+<p>$$F_\text{Schlick}(\omega_i, \mathbf{h}) = F_0 + (1 - F_0)(1 - (\omega_i\cdot\mathbf{h}))^5$$</p>
+<p>$F_0$ は<strong>正面から見たときの反射率</strong>で、材質ごとに決まっています:</p>
+<table><thead><tr><th>材質</th><th>$F_0$</th></tr></thead><tbody><tr><td>水</td><td>0.02</td></tr><tr><td>プラスチック</td><td>0.04</td></tr><tr><td>ガラス</td><td>0.04</td></tr><tr><td>金属(銅)</td><td>(0.95, 0.64, 0.54)</td></tr><tr><td>金属(金)</td><td>(1.00, 0.71, 0.29)</td></tr></tbody></table>
+<p><strong>金属は $F_0$ が色付き</strong>、非金属は $F_0$ が灰色、というのが大きな違いです。これを表す 1 ビットのパラメータが <code>metallic</code> で、PBR の UI では metallic と roughness の 2 スライダがお馴染みです。</p>
+<hr />
+<h2 id="88-コード上の組み立て">8.8 コード上の組み立て</h2>
+<pre><code class="lang-python">def cook_torrance(n, l, v, albedo, roughness, metallic):
+    h = normalize(l + v)
+    alpha = roughness ** 2
+
+    # F0: 非金属は (0.04, 0.04, 0.04)、金属は albedo
+    F0 = mix(vec3(0.04), albedo, metallic)
+
+    D = ndf_ggx(n, h, alpha)
+    G = g_smith_ggx(n, l, v, alpha)
+    F = fresnel_schlick(v, h, F0)
+
+    denom = 4 * max(dot(n, l), 0) * max(dot(n, v), 0) + 1e-4
+    specular = D * G * F / denom
+
+    # 拡散はフレネルで残った分だけ
+    kd = (1 - F) * (1 - metallic)
+    diffuse = kd * albedo / pi
+
+    return diffuse + specular</code></pre>
+<p>拡散と鏡面の比率はフレネルで自動的にバランスします:鏡面成分が強いほど拡散成分は減る、というエネルギー保存が自然に実現されます。</p>
+<hr />
+<p class="viz-observe">D, G, F の各項が最終的な BRDF にどのような比率で寄与しているかを分解表示で確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.7: Cook-Torrance D*G*F 分解 (インタラクティブ)</figcaption><p class="cg-viz-desc">Cook-Torrance BRDF の D, G, F 各項の寄与を分解表示します.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ct_decomposition" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ct_decomposition" /></noscript></div></figure>
+<p class="viz-confirm">D がハイライトの形を、G がエッジの暗さを、F が角度による反射率変化を担っていることを確認できましたか。</p>
+<p class="viz-observe">roughness と metallic の 2 軸を変えたとき、球の見た目がどう変化するかを一覧で比較してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 8.8: マテリアルグリッド (インタラクティブ)</figcaption><p class="cg-viz-desc">roughness と metallic を変えて PBR マテリアルの見え方を一覧できます.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="material_grid" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="material_grid" /></noscript></div></figure>
+<p class="viz-confirm">金属は色付きの鏡面反射で拡散がなく、非金属は拡散主体でエッジ付近のみ反射が強まるという違いを確認できましたか。</p>
+<h2 id="89-実装への対応">8.9 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>Lambert</td><td><code>chapters/08_shading/pytorch/brdf.py</code></td><td><code>lambert</code></td></tr><tr><td>Fresnel Schlick</td><td>同上</td><td><code>fresnel_schlick</code></td></tr><tr><td>GGX NDF</td><td>同上</td><td><code>ndf_ggx</code></td></tr><tr><td>Smith G</td><td>同上</td><td><code>g_smith_ggx</code></td></tr><tr><td>Cook-Torrance 統合</td><td>同上</td><td><code>cook_torrance</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/08_shading/pytorch/demo.py</code></pre>
+<p><code>outputs/pbr_grid.png</code> に 6 パターン(非金属 3 種 × 粗さ、金属 3 種 × 粗さ)の球が並びます。粗さが上がるにつれてハイライトが広がる、金属は色付きの反射になる、といった違いを見てください。</p>
+<hr />
+<h2 id="810-つまずきポイント">8.10 つまずきポイント</h2>
+<ol><li><strong>metallic = 1 の扱い</strong>: $F_0$ が albedo になり、拡散成分がゼロになる(金属は拡散しない)。</li><li><strong>roughness = 0 の数値不安定</strong>: GGX の分母が爆発するので、$\alpha$ に下限 $10^{-4}$ 程度を付ける。</li><li><strong><code>dot(n, l) &lt; 0</code> の扱い</strong>: 裏面から光が当たるケース。クランプしないと負の BRDF が返ってくる。</li><li><strong>ラディアンスと放射照度の混同</strong>: BRDF の単位は $1/\text{sr}$。積分の $\cos\theta$ を忘れないこと(これは BRDF の外側、レンダリング方程式側)。</li><li><strong>ガンマ空間での計算</strong>: BRDF は<strong>リニア空間</strong>で計算する。sRGB 値をそのまま突っ込むと間違った結果になる。</li></ol>
+<hr />
+<h2 id="811-演習">8.11 演習</h2>
+<ol><li><strong>Lambert の確認</strong>: 法線と光の内積がそのまま明度になることを単純な 1 光源シーンで確認する。</li><li><strong>roughness の効果</strong>: 同じ非金属の球を roughness $= 0.1, 0.3, 0.6, 0.9$ でレンダリングし、ハイライトの広がりの違いを観察する。</li><li><strong>metallic の境界</strong>: metallic を 0, 0.25, 0.5, 0.75, 1 で変化させ、灰色ベース色の球がどう金属化していくかを見る。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>本章は「面がどう光を反射するか」でした。次章は<strong>その光はどこから来るのか</strong> — 光源モデルと環境光、大域照明の話に進みます。点光源、平行光、面光源、IBL(環境マップベース照明)といった実践的なパターンを扱います。</p>
+<p>→ <a href="09_lighting.html">第 9 章 ライティングと大域照明</a></p>
+</section>
+<section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
 <h1 id="第08章-シェーディングと反射モデル">第08章 シェーディングと反射モデル</h1>
 <h2 id="問題設定">問題設定</h2>
 <p>表面がどう光を反射するかを定量化する。BRDF <code>f(ω_i, ω_o)</code> は入射方向と出射方向の関数。</p>
@@ -69,133 +214,6 @@
 <ul><li><strong>metallic=1 の扱い</strong>: F0 が albedo になるので色付き反射</li><li><strong>roughness=0 の数値不安定</strong>: GGX の分母で爆発。<code>max(α, 1e-4)</code> でクランプ</li></ul>
 <h2 id="確認方法">確認方法</h2>
 <ul><li><code>pytorch/demo.py</code> → <code>outputs/pbr_grid.png</code> (2×3 球グリッド: dielectric/metallic × roughness)</li><li><code>pytorch/brdf_visualize.py</code> → <code>outputs/brdf_lobes.png</code> (極座標 BRDF ローブ) + <code>outputs/roughness_sweep.png</code> (roughness vs ピーク強度)</li><li><code>taichi/pbr.py</code> → <code>outputs/pbr_grid_taichi.png</code> + <code>outputs/roughness_sweep_taichi.png</code> (Taichi カーネルでの同等レンダリング)</li><li><code>notebooks/01_brdf.py</code>, <code>notebooks/02_pbr.py</code> — marimo で roughness/metallic をスライダ操作しながら観察</li></ul>
-</section>
-<section class="run-section" id="run">
-<h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
-<div class="run-preview">
-<figure class="run-image"><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="brdf_lobes" loading="lazy" /><figcaption>brdf_lobes.png</figcaption></figure>
-<figure class="run-image"><img src="../assets/outputs/08_shading/pbr_grid.png" alt="pbr_grid" loading="lazy" /><figcaption>pbr_grid.png</figcaption></figure>
-</div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/08_shading/pytorch/demo.py</code></div>
-<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → brdf.py</code></div>
-<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-
-<section class="textbook">
-<h1 id="第8章-シェーディングと反射モデル-brdf-の世界">第8章 シェーディングと反射モデル — BRDF の世界</h1>
-<blockquote><p><strong>この章のゴール</strong></p>
-<ul><li>BRDF(双方向反射分布関数)が入出射方向の 2 変数関数であることを理解する。</li><li>Lambert、Blinn-Phong、Cook-Torrance(GGX)の 3 モデルの違いを説明できる。</li><li>マイクロファセット理論の 3 要素(D, G, F)の役割を語れる。</li></ul></blockquote>
-<p>前章では BRDF を「何らかの関数」として扱ってきました。本章ではその中身に踏み込みます。面がどうやって光を跳ね返すかを数式化したものが<strong>反射モデル</strong>で、CG の絵のリアルさはほぼこれで決まります。</p>
-<hr />
-<h2 id="81-brdf-とは何か">8.1 BRDF とは何か</h2>
-<p><strong>BRDF</strong> (Bidirectional Reflectance Distribution Function、双方向反射分布関数)は、ある点 $\mathbf{x}$ における反射の振る舞いを表す関数です:</p>
-<p>$$f_r(\omega_i, \omega_o)$$</p>
-<ul><li>$\omega_i$: 入射方向(光源から面に向かう向きの逆、つまり面から光源へ)</li><li>$\omega_o$: 出射方向(面からカメラへ)</li></ul>
-<p>返す値は「入射から来た単位ラディアンス$\omega_i$ のうち、どれくらいの割合が $\omega_o$ に出ていくか」を表す密度です。単位は $1/\text{sr}$(ステラジアンの逆数)。</p>
-<p>BRDF が満たすべき物理的な性質:</p>
-<ol><li><strong>非負性</strong>: $f_r \ge 0$(負の光は存在しない)</li><li><strong>ヘルムホルツの相反性</strong>: $f_r(\omega_i, \omega_o) = f_r(\omega_o, \omega_i)$(入射と出射を入れ替えても同じ)</li><li><strong>エネルギー保存</strong>: $\int_\Omega f_r(\omega_i, \omega_o) (\mathbf{n}\cdot\omega_o) d\omega_o \le 1$(反射する光は入ってくる光を超えない)</li></ol>
-<hr />
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: BRDF ローブ</figcaption><p class="cg-viz-desc">Lambert/Phong/Cook-Torrance の BRDF ローブを極座標比較.</p><div class="cg-viz" data-viz="brdf_lobe" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="BRDF ローブ" /></noscript></div></figure>
-<h2 id="82-lambert-反射-完全拡散の理想">8.2 Lambert 反射 — 完全拡散の理想</h2>
-<p>最も単純な BRDF は、定数です:</p>
-<p>$$f_\text{Lambert}(\omega_i, \omega_o) = \frac{\rho}{\pi}$$</p>
-<p>$\rho$ はアルベド(反射率、色)で $[0, 1]$ の値。定数ということは、<strong>出射方向に関係なくどの方向にも同じ強さで反射する</strong>という意味で、理想的な拡散反射を表します。紙、つや消しペンキ、布などのモデル化に使われます。</p>
-<h3 id="なぜ-pi-で割るのか">なぜ $\pi$ で割るのか?</h3>
-<p>エネルギー保存を確認してみましょう。入射光が法線方向に強度 1 で入るとき、全半球への出射の合計は:</p>
-<p>$$\int_\Omega \frac{\rho}{\pi} \cos\theta\, d\omega = \frac{\rho}{\pi} \int_0^{2\pi}\int_0^{\pi/2} \cos\theta \sin\theta\,d\theta\,d\phi = \frac{\rho}{\pi} \cdot \pi = \rho$$</p>
-<p>ぴったり $\rho$ になります。アルベド 1 なら入射を全部反射、0.5 なら半分、という直感通り。$\pi$ で割る正規化はエネルギー保存のための調整です。</p>
-<hr />
-<h2 id="83-phong-と-blinn-phong-鏡面ハイライトの近似">8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似</h2>
-<p>Lambert は拡散しかできないので、プラスチックや磨かれた金属の<strong>鏡面ハイライト</strong>を表せません。最初期の解法が 1975 年の Phong モデル:</p>
-<p>$$f_\text{Phong}(\omega_i, \omega_o) = k_d\frac{\rho}{\pi} + k_s\frac{(\mathbf{r}\cdot\omega_o)^n}{\text{正規化}}$$</p>
-<p>$\mathbf{r}$ は入射方向の反射方向、$n$ は「尖り具合」の指数。$n$ が大きいほど鋭いハイライトになります。</p>
-<p>Blinn による改良版は、反射方向 $\mathbf{r}$ の代わりに<strong>ハーフベクトル</strong> $\mathbf{h} = \widehat{\omega_i + \omega_o}$ を使います:</p>
-<p>$$f_\text{Blinn}(\omega_i, \omega_o) = k_d\frac{\rho}{\pi} + k_s(\mathbf{n}\cdot\mathbf{h})^n$$</p>
-<p>ハーフベクトルは「入射と出射の二等分線方向」で、この向きが表面法線と一致するほどハイライトが強くなります。このハーフベクトルの考え方は Cook-Torrance でも使われ、現代の PBR に引き継がれています。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 半ベクトル</figcaption><p class="cg-viz-desc">h = normalize(wi + wo) の構成を可視化.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="half_vector" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="半ベクトル" /></noscript></div></figure>
-<h3 id="phong-の限界">Phong の限界</h3>
-<p>Phong / Blinn-Phong は<strong>経験則</strong>のモデルで、エネルギー保存や相反性を厳密には満たしません。リアルタイムゲームで長年使われてきましたが、2010 年代以降は物理ベースの Cook-Torrance に置き換わっています。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Phong vs Blinn-Phong</figcaption><p class="cg-viz-desc">Phong と Blinn-Phong のローブ形状を極座標で比較.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="phong_vs_blinn" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="Phong vs Blinn-Phong" /></noscript></div></figure>
-<hr />
-<h2 id="84-マイクロファセット理論-表面を無数の小さな鏡の集まりと見る">8.4 マイクロファセット理論 — 表面を無数の小さな鏡の集まりと見る</h2>
-<p>現代の PBR の基本思想はこうです:</p>
-<blockquote><p>「肉眼では滑らかに見える面でも、顕微鏡レベルでは無数の小さな平面(ファセット)が並んでいる。各ファセットは完全な鏡で反射する。表面の<strong>粗さ</strong>は、ファセットの法線分布で決まる。」</p></blockquote>
-<div class="mermaid">
-flowchart LR
-    Smooth[滑らかな面] -->|顕微鏡| Facets[無数の小さな鏡]
-    Facets --> Stats[法線分布 D]
-    Facets --> Shadow[相互遮蔽 G]
-    Facets --> Fresnel[エッジ反射 F]
-</div>
-<p>入射光 $\omega_i$ を $\omega_o$ に反射させられるのは、法線がハーフベクトル $\mathbf{h}$ に一致するファセットだけです。それがどれくらい存在するかを統計的に扱うのが<strong>マイクロファセット BRDF</strong>で、Cook-Torrance モデルは次の形をしています:</p>
-<p>$$f_r(\omega_i, \omega_o) = \frac{D(\mathbf{h})\,G(\omega_i, \omega_o)\,F(\omega_i, \mathbf{h})}{4(\mathbf{n}\cdot\omega_i)(\mathbf{n}\cdot\omega_o)}$$</p>
-<p>3 つの関数 $D$, $G$, $F$ がそれぞれ異なる物理現象を表します。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: マイクロファセット理論</figcaption><p class="cg-viz-desc">マクロ面を拡大すると微小面の集合.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="microfacet" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="マイクロファセット理論" /></noscript></div></figure>
-<hr />
-<h2 id="85-法線分布関数-d-ggx">8.5 法線分布関数 $D$ — GGX</h2>
-<p>$D(\mathbf{h})$ は、ファセット法線がハーフベクトル $\mathbf{h}$ に揃っている確率密度です。<strong>粗さ</strong> $\alpha$ (0 が鏡、1 がつや消し)で形を制御します。現代の標準は <strong>GGX</strong> (Trowbridge-Reitz):</p>
-<p>$$D_\text{GGX}(\mathbf{h}) = \frac{\alpha^2}{\pi((\mathbf{n}\cdot\mathbf{h})^2(\alpha^2 - 1) + 1)^2}$$</p>
-<p>GGX は裾野が長い分布で、ハイライトのまわりにゆっくり減衰する光の広がりを表現できます。以前使われていた Beckmann に比べて現実の観測に近い、というのが採用の理由です。</p>
-<blockquote><p><strong>$\alpha$ の定義</strong>: 実装では通常 $\alpha = \text{roughness}^2$ と取るのが慣習です。これは ユーザが roughness を線形に動かしたときの見かけの変化を滑らかにするためです。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: GGX NDF 形状</figcaption><p class="cg-viz-desc">GGX 法線分布関数の形状.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ggx_ndf" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="GGX NDF 形状" /></noscript></div></figure>
-<hr />
-<h2 id="86-幾何減衰項-g-smith-モデル">8.6 幾何減衰項 $G$ — Smith モデル</h2>
-<p>$G$ は<strong>ファセットの相互遮蔽</strong>を表します。粗い面では、ある方向から入る光が手前のマイクロ凸凹に遮られたり、反射した光が別の凸凹に遮られたりします。この確率補正が $G$ です。</p>
-<p>Smith 近似では、入射側と出射側を独立と仮定して:</p>
-<p>$$G(\omega_i, \omega_o) = G_1(\omega_i)\,G_1(\omega_o)$$</p>
-<p>各 $G_1$ は GGX と整合した形で:</p>
-<p>$$G_1(\omega) = \frac{2(\mathbf{n}\cdot\omega)}{(\mathbf{n}\cdot\omega) + \sqrt{\alpha^2 + (1 - \alpha^2)(\mathbf{n}\cdot\omega)^2}}$$</p>
-<p>粗さ $\alpha$ が大きく、角度が浅い(端の方向)ほど $G$ が小さくなり、エッジが暗くなります。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Smith G 幾何減衰</figcaption><p class="cg-viz-desc">Smith G1 幾何減衰関数.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="smith_g" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="Smith G 幾何減衰" /></noscript></div></figure>
-<hr />
-<h2 id="87-フレネル項-f-斜めから見ると鏡になる">8.7 フレネル項 $F$ — 斜めから見ると鏡になる</h2>
-<p>$F$ は<strong>入射角に応じて反射率が変わる</strong>現象です。水面を真上から見ると透明で底が見えますが、浅い角度から見ると空を映す鏡になる、あの現象。</p>
-<p>Schlick 近似:</p>
-<p>$$F_\text{Schlick}(\omega_i, \mathbf{h}) = F_0 + (1 - F_0)(1 - (\omega_i\cdot\mathbf{h}))^5$$</p>
-<p>$F_0$ は<strong>正面から見たときの反射率</strong>で、材質ごとに決まっています:</p>
-<table><thead><tr><th>材質</th><th>$F_0$</th></tr></thead><tbody><tr><td>水</td><td>0.02</td></tr><tr><td>プラスチック</td><td>0.04</td></tr><tr><td>ガラス</td><td>0.04</td></tr><tr><td>金属(銅)</td><td>(0.95, 0.64, 0.54)</td></tr><tr><td>金属(金)</td><td>(1.00, 0.71, 0.29)</td></tr></tbody></table>
-<p><strong>金属は $F_0$ が色付き</strong>、非金属は $F_0$ が灰色、というのが大きな違いです。これを表す 1 ビットのパラメータが <code>metallic</code> で、PBR の UI では metallic と roughness の 2 スライダがお馴染みです。</p>
-<hr />
-<h2 id="88-コード上の組み立て">8.8 コード上の組み立て</h2>
-<pre><code class="lang-python">def cook_torrance(n, l, v, albedo, roughness, metallic):
-    h = normalize(l + v)
-    alpha = roughness ** 2
-    
-    # F0: 非金属は (0.04, 0.04, 0.04)、金属は albedo
-    F0 = mix(vec3(0.04), albedo, metallic)
-    
-    D = ndf_ggx(n, h, alpha)
-    G = g_smith_ggx(n, l, v, alpha)
-    F = fresnel_schlick(v, h, F0)
-    
-    denom = 4 * max(dot(n, l), 0) * max(dot(n, v), 0) + 1e-4
-    specular = D * G * F / denom
-    
-    # 拡散はフレネルで残った分だけ
-    kd = (1 - F) * (1 - metallic)
-    diffuse = kd * albedo / pi
-    
-    return diffuse + specular</code></pre>
-<p>拡散と鏡面の比率はフレネルで自動的にバランスします:鏡面成分が強いほど拡散成分は減る、というエネルギー保存が自然に実現されます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Cook-Torrance 分解</figcaption><p class="cg-viz-desc">D, G, F と統合 BRDF を 4 パネルで可視化.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ct_decomposition" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="Cook-Torrance 分解" /></noscript></div></figure>
-<hr />
-<h2 id="89-実装への対応">8.9 実装への対応</h2>
-<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>Lambert</td><td><code>chapters/08_shading/pytorch/brdf.py</code></td><td><code>lambert</code></td></tr><tr><td>Fresnel Schlick</td><td>同上</td><td><code>fresnel_schlick</code></td></tr><tr><td>GGX NDF</td><td>同上</td><td><code>ndf_ggx</code></td></tr><tr><td>Smith G</td><td>同上</td><td><code>g_smith_ggx</code></td></tr><tr><td>Cook-Torrance 統合</td><td>同上</td><td><code>cook_torrance</code></td></tr></tbody></table>
-<h3 id="動作確認">動作確認</h3>
-<pre><code class="lang-bash">uv run python chapters/08_shading/pytorch/demo.py</code></pre>
-<p><code>outputs/pbr_grid.png</code> に 6 パターン(非金属 3 種 × 粗さ、金属 3 種 × 粗さ)の球が並びます。粗さが上がるにつれてハイライトが広がる、金属は色付きの反射になる、といった違いを見てください。</p>
-<hr />
-<h2 id="810-つまずきポイント">8.10 つまずきポイント</h2>
-<ol><li><strong>metallic = 1 の扱い</strong>: $F_0$ が albedo になり、拡散成分がゼロになる(金属は拡散しない)。</li><li><strong>roughness = 0 の数値不安定</strong>: GGX の分母が爆発するので、$\alpha$ に下限 $10^{-4}$ 程度を付ける。</li><li><strong><code>dot(n, l) &lt; 0</code> の扱い</strong>: 裏面から光が当たるケース。クランプしないと負の BRDF が返ってくる。</li><li><strong>ラディアンスと放射照度の混同</strong>: BRDF の単位は $1/\text{sr}$。積分の $\cos\theta$ を忘れないこと(これは BRDF の外側、レンダリング方程式側)。</li><li><strong>ガンマ空間での計算</strong>: BRDF は<strong>リニア空間</strong>で計算する。sRGB 値をそのまま突っ込むと間違った結果になる。</li></ol>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: マテリアルグリッド (PBR)</figcaption><p class="cg-viz-desc">ラフネス × メタリックの PBR 球体.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="material_grid" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="マテリアルグリッド (PBR)" /></noscript></div></figure>
-<hr />
-<h2 id="811-演習">8.11 演習</h2>
-<ol><li><strong>Lambert の確認</strong>: 法線と光の内積がそのまま明度になることを単純な 1 光源シーンで確認する。</li><li><strong>roughness の効果</strong>: 同じ非金属の球を roughness $= 0.1, 0.3, 0.6, 0.9$ でレンダリングし、ハイライトの広がりの違いを観察する。</li><li><strong>metallic の境界</strong>: metallic を 0, 0.25, 0.5, 0.75, 1 で変化させ、灰色ベース色の球がどう金属化していくかを見る。</li></ol>
-<hr />
-<h2 id="次章へ">次章へ</h2>
-<p>本章は「面がどう光を反射するか」でした。次章は<strong>その光はどこから来るのか</strong> — 光源モデルと環境光、大域照明の話に進みます。点光源、平行光、面光源、IBL(環境マップベース照明)といった実践的なパターンを扱います。</p>
-<p>→ 第 9 章 ライティングと大域照明</p>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第8章-シェーディング-実装ガイド">第8章 シェーディング — 実装ガイド</h1>

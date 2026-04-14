@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第10章 空間加速構造 — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -46,32 +49,11 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#91-基本アイデア-当たらない部分を早く除外する">9.1 基本アイデア — 当たらない部分を早く除外する</a></li><li class="lv2"><a href="#92-aabb-軸平行バウンディングボックス">9.2 AABB — 軸平行バウンディングボックス</a></li><li class="lv3"><a href="#aabb-の和集合">AABB の和集合</a></li><li class="lv3"><a href="#レイ対-aabb-の交差-スラブテスト">レイ対 AABB の交差 — スラブテスト</a></li><li class="lv3"><a href="#ゼロ除算対策">ゼロ除算対策</a></li><li class="lv2"><a href="#93-bvh-階層的なバウンディングボックス">9.3 BVH — 階層的なバウンディングボックス</a></li><li class="lv3"><a href="#構築中点分割">構築(中点分割)</a></li><li class="lv3"><a href="#探索">探索</a></li><li class="lv3"><a href="#さらなる最適化-near-first-順序">さらなる最適化: near-first 順序</a></li><li class="lv2"><a href="#94-bvh-の計算量">9.4 BVH の計算量</a></li><li class="lv2"><a href="#95-他の加速構造">9.5 他の加速構造</a></li><li class="lv2"><a href="#96-実装への対応">9.6 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#97-つまずきポイント">9.7 つまずきポイント</a></li><li class="lv2"><a href="#98-演習">9.8 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#加速手法">加速手法</a></li><li class="lv3"><a href="#bvh-の-leaf_size">BVH の leaf_size</a></li><li class="lv3"><a href="#グリッドの-resolution">グリッドの resolution</a></li><li class="lv3"><a href="#aabb-の膨張-inflate_eps">AABB の膨張 (inflate_eps)</a></li><li class="lv3"><a href="#より高速なレイトレーシングのために">より高速なレイトレーシングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#101-基本アイデア-当たらない部分を早く除外する">10.1 基本アイデア — 当たらない部分を早く除外する</a></li><li class="lv2"><a href="#102-aabb-軸平行バウンディングボックス">10.2 AABB — 軸平行バウンディングボックス</a></li><li class="lv3"><a href="#aabb-の和集合">AABB の和集合</a></li><li class="lv3"><a href="#aabb-の表面積">AABB の表面積</a></li><li class="lv3"><a href="#レイ対-aabb-の交差-スラブテスト">レイ対 AABB の交差 — スラブテスト</a></li><li class="lv3"><a href="#ゼロ除算対策">ゼロ除算対策</a></li><li class="lv2"><a href="#103-bvh-階層的なバウンディングボックス">10.3 BVH — 階層的なバウンディングボックス</a></li><li class="lv3"><a href="#構築中点分割">構築(中点分割)</a></li><li class="lv3"><a href="#sah-surface-area-heuristic">SAH — Surface Area Heuristic</a></li><li class="lv3"><a href="#探索">探索</a></li><li class="lv3"><a href="#トラバース順序の最適化-near-first">トラバース順序の最適化 — near-first</a></li><li class="lv2"><a href="#104-bvh-の計算量">10.4 BVH の計算量</a></li><li class="lv2"><a href="#105-他の加速構造">10.5 他の加速構造</a></li><li class="lv3"><a href="#lbvh-gpu-並列構築">LBVH — GPU 並列構築</a></li><li class="lv2"><a href="#106-実装への対応">10.6 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#107-つまずきポイント">10.7 つまずきポイント</a></li><li class="lv2"><a href="#108-演習">10.8 演習</a></li><li class="lv3"><a href="#基礎式を手で計算">基礎（式を手で計算）</a></li><li class="lv3"><a href="#応用実装して確認">応用（実装して確認）</a></li><li class="lv3"><a href="#発展考察">発展（考察）</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">高速化</a><span>/</span>第10章 空間加速構造</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
-<h1 id="第10章-空間加速構造">第10章 空間加速構造</h1>
-<h2 id="問題設定">問題設定</h2>
-<p>シーンの全プリミティブとレイの交差をナイーブに試すと O(N) 掛かる。空間分割で O(log N) に近づけたい。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: BVH / KD-tree / 一様グリッド</figcaption><p class="cg-viz-desc">空間分割を 3D ワイヤーフレームで表示.</p><div class="cg-viz" data-viz="bvh" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="BVH" /></noscript></div></figure>
-<h2 id="考え方">考え方</h2>
-<ul><li><strong>AABB</strong>: 軸平行バウンディングボックス。union / ray-AABB スラブテスト</li><li><strong>BVH</strong>: プリミティブを階層的にグループ化。構築は中点分割 or SAH</li><li><strong>KD-tree</strong>: 軸整列の二分空間分割。近傍探索に強い</li><li><strong>一様グリッド</strong>: シーンを voxel 格子に区切るハッシュ型構造。密度が均一なら O(1) に近い</li></ul>
-<h2 id="bvh-構築-中点分割">BVH 構築 (中点分割)</h2>
-<ol><li>全プリミティブの AABB を計算</li><li>最長軸で中央値ソート</li><li>左右に再分割、<code>leaf_size</code> 以下で止める</li></ol>
-<h2 id="実装対応">実装対応</h2>
-<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>AABB union/ray</td><td><code>aabb.py:AABB</code>, <code>ray_aabb</code></td></tr><tr><td>BVH 構築</td><td><code>bvh.py:build_bvh</code></td></tr><tr><td>再帰探索</td><td><code>bvh.py:traverse_bvh</code></td></tr><tr><td>KD-tree 構築/半径探索</td><td><code>kdtree.py:build_kdtree</code>, <code>radius_search</code></td></tr><tr><td>一様グリッド</td><td><code>grid.py:build_grid</code>, <code>query_cell</code></td></tr><tr><td>ベンチマーク</td><td><code>benchmark.py:run</code> (brute-force vs KD-tree vs grid)</td></tr><tr><td>PyTorch3D の加速</td><td><code>pytorch3d/acceleration.py:AccelSettings</code> (coarse/fine ビンラスタ)</td></tr></tbody></table>
-<p>完全なコード: <code>chapters/10_acceleration/pytorch/</code></p>
-<h2 id="pytorch3d-の視点">PyTorch3D の視点</h2>
-<p>PyTorch3D はユーザ向けに BVH を公開しないが、<code>MeshRasterizer</code> はスクリーン空間 ビン + coarse/fine 2 パスで内部的に空間加速を行う. <code>bin_size</code> / <code>max_faces_per_bin</code> パラメータで挙動を制御できる. 詳細は <code>pytorch3d/acceleration.py:explain()</code>.</p>
-<h2 id="つまずきどころ">つまずきどころ</h2>
-<ul><li><strong>退化 AABB</strong>: 単一点 or 同一平面三角形で <code>lo==hi</code>。ε を足して inflate</li><li><strong>direction 0 成分</strong>: スラブテストで nan を生む。<code>safe_dir</code> でクランプ</li><li><strong>KD-tree の far 側枝刈り</strong>: 分割面までの距離が <code>radius</code> 未満なら必ず far 側も訪問</li></ul>
-<h2 id="確認方法">確認方法</h2>
-<ul><li><code>pytorch/demo.py</code>: N={100, 1000, 5000} の BVH 構築+探索時間</li><li><code>pytorch/benchmark.py</code>: 半径探索のブルートフォース / KD-tree / グリッド比較</li></ul>
-<p>→ <code>outputs/benchmark.png</code></p>
-<ul><li><code>pytorch/visualize_bvh.py</code>: BVH 全ノードの AABB を 2D 投影 → <code>outputs/bvh_vis.png</code></li><li><code>taichi/benchmark.py</code>: Taichi カーネル vs NumPy のレイ-AABB バッチ処理</li></ul>
-</section>
-<section class="run-section" id="run">
+<section class="textbook">
+<div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
 <div class="run-preview">
@@ -81,18 +63,19 @@
 <div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/10_acceleration/pytorch/demo.py</code></div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → bvh.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-
-<section class="textbook">
+</div>
 <h1 id="第10章-空間加速構造-on-から-olog-n-へ">第10章 空間加速構造 — O(N) から O(log N) へ</h1>
 <blockquote><p><strong>この章のゴール</strong></p>
-<ul><li>AABB(軸平行バウンディングボックス)の合成とレイとの交差(スラブテスト)を理解する。</li><li>BVH(境界ボリューム階層)の構築と探索を図解できる。</li><li>なぜ空間分割がレンダリング全体の速度を桁違いに変えるかを説明できる。</li></ul></blockquote>
+<ul><li>AABB(軸平行バウンディングボックス)の合成とレイとの交差(スラブテスト)を理解する。</li><li>BVH(境界ボリューム階層)の構築と探索を図解できる。</li><li>SAH (Surface Area Heuristic) による最適分割の考え方を説明できる。</li><li>なぜ空間分割がレンダリング全体の速度を桁違いに変えるかを説明できる。</li></ul>
+<p><strong>前提知識</strong>: 第4章 (レイとプリミティブの交差判定)、第9章 (ライティング)</p>
+<p><strong>所要時間の目安</strong>: 4〜6 時間（演習込み）</p></blockquote>
 <p>前章までのレイトレース実装は、1 本のレイについて<strong>シーンの全プリミティブ</strong>と交差を試しました。プリミティブ数 $N$ に対して 1 レイあたり $O(N)$、画素数が $W \times H$ で 1 画素あたり 1 本のレイを飛ばすと<strong>全体で $O(NWH)$</strong> です。数万の三角形で HD 解像度になると、1 フレームに数分〜数時間かかってしまいます。</p>
-<p>空間加速構造は、この $N$ を $\log N$ に変える道具です。</p>
+<p>空間加速構造は、この $N$ を $\log N$ に変える道具です。歴史的には 1980 年代に均一グリッドと KD-tree が登場し、2000 年代以降は BVH が GPU レイトレーシングの標準になりました。NVIDIA RTX ハードウェアも内部で BVH を使っています。</p>
 <hr />
-<h2 id="91-基本アイデア-当たらない部分を早く除外する">9.1 基本アイデア — 当たらない部分を早く除外する</h2>
+<h2 id="101-基本アイデア-当たらない部分を早く除外する">10.1 基本アイデア — 当たらない部分を早く除外する</h2>
 <p>レイトレースの 99% の計算時間は「プリミティブとの交差判定」です。もし<strong>「このレイはシーンの左半分には絶対に当たらない」とわかれば、左半分のプリミティブは全部スキップできます。</strong></p>
 <p>この「ざっくりした当たる/当たらない判定」を、階層的に繰り返すのが加速構造の核心です。</p>
+<p><img src="figures/ch10/bvh_tree_structure.png" alt="BVH の木構造 — ルートからリーフまでの階層と、各ノードの AABB がプリミティブを囲む様子" loading="lazy" /></p>
 <div class="mermaid">
 flowchart TD
     Root[シーン全体 AABB] -->|交差あり| L1[左半分 AABB]
@@ -103,16 +86,30 @@ flowchart TD
     R3 -->|交差あり| Leaf[葉: 8 三角形を実際に試す]
 </div>
 <hr />
-<h2 id="92-aabb-軸平行バウンディングボックス">9.2 AABB — 軸平行バウンディングボックス</h2>
+<p class="viz-observe">BVH の空間分割がプリミティブをどのように階層的に囲んでいるかを観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 10.1: 空間加速構造 (インタラクティブ)</figcaption><p class="cg-viz-desc">BVH / KD-tree / 一様グリッドの空間分割を表示. カメラをドラッグで回転.</p><div class="cg-viz" data-viz="bvh" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="bvh" /></noscript></div></figure>
+<p class="viz-confirm">各ノードの AABB が子ノードを完全に包含しており、レイが外れたノードの子孫を丸ごとスキップできることを確認してください。</p>
+<p class="viz-observe">プリミティブ数が増えたとき、全探索と BVH で計算量がどれだけ違うかをグラフで確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 10.2: O(N) vs O(log N) 計算量 (インタラクティブ)</figcaption><p class="cg-viz-desc">プリミティブ数に対する計算量の比較グラフ.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="complexity_graph" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="complexity_graph" /></noscript></div></figure>
+<p class="viz-confirm">N が大きくなるにつれ O(N) と O(log N) の差が指数的に広がることを確認してください。</p>
+<h2 id="102-aabb-軸平行バウンディングボックス">10.2 AABB — 軸平行バウンディングボックス</h2>
 <p><strong>AABB</strong> (Axis-Aligned Bounding Box) は、軸に平行な 6 面体で物体を囲む最も単純な境界ボリュームです。2 つの 3D 点 <code>lo, hi</code> だけで定義され、<code>lo ≤ hi</code> を満たします。</p>
 <h3 id="aabb-の和集合">AABB の和集合</h3>
 <p>2 つの AABB を含む最小の AABB:</p>
 <p>$$\text{union}(A, B) = (\min(A.\text{lo}, B.\text{lo}),\ \max(A.\text{hi}, B.\text{hi}))$$</p>
 <p>成分ごとの min/max を取るだけ。</p>
+<h3 id="aabb-の表面積">AABB の表面積</h3>
+<p>後述する SAH で重要になる、AABB の表面積:</p>
+<p>$$S(A) = 2(d_x d_y + d_y d_z + d_z d_x)$$</p>
+<p>ここで $d_x = A.\text{hi}_x - A.\text{lo}_x$ 等。直方体の 6 面を計算しているだけです。</p>
 <h3 id="レイ対-aabb-の交差-スラブテスト">レイ対 AABB の交差 — スラブテスト</h3>
 <p>AABB を 3 対のスラブ(平行な 2 平面の間の領域)の共通部分と見ます。$x$ 方向のスラブは $[lo_x, hi_x]$、$y, z$ 方向も同様。レイが各スラブに入る $t$ と出る $t$ を計算し、<strong>全スラブの「入り」の最大値</strong>と<strong>全スラブの「出」の最小値</strong>を求めます:</p>
 <p>$$t_\text{enter} = \max(t_{x,\text{in}}, t_{y,\text{in}}, t_{z,\text{in}})$$ $$t_\text{exit} = \min(t_{x,\text{out}}, t_{y,\text{out}}, t_{z,\text{out}})$$</p>
 <p>$t_\text{enter} \le t_\text{exit}$ かつ $t_\text{exit} \ge 0$ なら交差。</p>
+<p><img src="figures/ch10/slab_test.png" alt="スラブテスト — 3 軸のスラブ交差区間の重なりでレイと AABB の交差を判定" loading="lazy" /></p>
+<p>各軸の $t$ の計算は:</p>
+<p>$$t_{x,\text{in}} = \frac{lo_x - o_x}{d_x}, \quad t_{x,\text{out}} = \frac{hi_x - o_x}{d_x}$$</p>
+<p>ただし $d_x < 0$ の場合は in と out が入れ替わるので、成分ごとに min/max を取ります。</p>
 <pre><code class="lang-python">def ray_aabb(ray, aabb):
     inv_d = 1.0 / ray.direction
     t1 = (aabb.lo - ray.origin) * inv_d
@@ -123,9 +120,9 @@ flowchart TD
     t_exit = min(t_max.x, t_max.y, t_max.z)
     return t_enter &lt;= t_exit and t_exit &gt;= 0</code></pre>
 <h3 id="ゼロ除算対策">ゼロ除算対策</h3>
-<p><code>ray.direction.x == 0</code> だと <code>1/0</code> で無限大が出ます。言語によっては IEEE 754 の規則で計算が通ることもありますが、教材版では <code>safe_dir = sign(d) * max(|d|, eps)</code> のようにクランプして安全にします。</p>
+<p><code>ray.direction.x == 0</code> だと <code>1/0</code> で無限大が出ます。IEEE 754 準拠の環境では <code>1/0 = +inf</code>, <code>1/(-0) = -inf</code> となり、スラブテストのロジックは正しく動きます（$t_{in} = +\inf$ ならそのスラブには入らない、と判定される）。しかし言語や環境によっては NaN が出るので、教材版では <code>safe_dir = sign(d) * max(|d|, eps)</code> のようにクランプして安全にします。</p>
 <hr />
-<h2 id="93-bvh-階層的なバウンディングボックス">9.3 BVH — 階層的なバウンディングボックス</h2>
+<h2 id="103-bvh-階層的なバウンディングボックス">10.3 BVH — 階層的なバウンディングボックス</h2>
 <p><strong>BVH</strong> (Bounding Volume Hierarchy) は、プリミティブを<strong>二分木</strong>状にグループ化し、各ノードに「その部分木の全プリミティブを包む AABB」を持たせたデータ構造です。</p>
 <h3 id="構築中点分割">構築(中点分割)</h3>
 <p>最も単純な構築方法は<strong>中点分割</strong>:</p>
@@ -141,8 +138,42 @@ flowchart TD
     left = build_bvh(prims[:mid], leaf_size)
     right = build_bvh(prims[mid:], leaf_size)
     return InternalNode(left, right, aabb=union(left.aabb, right.aabb))</code></pre>
-<p>より洗練された構築法は <strong>SAH</strong> (Surface Area Heuristic) で、分割コストをノードの表面積に基づいて評価します。中点分割より賢く、レンダリング時間が短くなることが多いです。本教材では中点分割で十分です。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: SAH vs 中央分割</figcaption><p class="cg-viz-desc">SAH による最適分割と中央分割の違い.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="sah_comparison" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="SAH比較" /></noscript></div></figure>
+<p>中点分割は実装が簡単ですが、プリミティブの分布が偏っている場合（例: 部屋の中に小さな物体が密集）に効率の悪い木を作ってしまうことがあります。</p>
+<h3 id="sah-surface-area-heuristic">SAH — Surface Area Heuristic</h3>
+<p><strong>SAH</strong> は、BVH の分割位置を「レンダリング時の期待コスト」を最小化するように選ぶヒューリスティックです。1989 年に Goldsmith &amp; Salmon が提案し、現在もオフライン BVH 構築の標準手法です。</p>
+<p>SAH のコスト関数は:</p>
+<p>$$C(L, R) = C_\text{trav} + \frac{S(L)}{S(P)} \cdot N_L \cdot C_\text{isect} + \frac{S(R)}{S(P)} \cdot N_R \cdot C_\text{isect}$$</p>
+<p>各項の意味:</p>
+<ul><li>$C_\text{trav}$: ノードをトラバースするコスト（定数）</li><li>$S(L), S(R), S(P)$: 左子・右子・親ノードの AABB の表面積</li><li>$N_L, N_R$: 左子・右子に含まれるプリミティブ数</li><li>$C_\text{isect}$: 1 回のプリミティブ交差判定のコスト（定数）</li></ul>
+<p><strong>核心のアイデア</strong>: レイがランダムな方向から飛んでくるとき、ある AABB にヒットする確率はその表面積に比例します。したがって、$S(L)/S(P)$ は「親にヒットしたレイが左の子にもヒットする条件付き確率」の近似です。</p>
+<p>SAH の実装手順:</p>
+<ol><li>分割軸を選ぶ（3 軸を試すか、最長軸のみ）</li><li>プリミティブを軸に沿ってソートする</li><li>全ての分割位置（$N-1$ 通り）についてコスト $C$ を計算する</li><li>最もコストの低い分割を採用する</li><li>分割しない方がコストが低い場合（$N \cdot C_\text{isect} < C_\text{best}}$）は葉にする</li></ol>
+<pre><code class="lang-python">def sah_split(prims, axis, c_trav=1.0, c_isect=1.0):
+    prims.sort(key=lambda p: p.centroid[axis])
+    n = len(prims)
+    best_cost = float(&#x27;inf&#x27;)
+    best_split = n // 2
+    
+    # 左からの累積 AABB を前計算
+    left_aabbs = [None] * n
+    left_aabbs[0] = prims[0].aabb
+    for i in range(1, n):
+        left_aabbs[i] = union(left_aabbs[i-1], prims[i].aabb)
+    
+    # 右からの累積 AABB + コスト計算
+    right_aabb = prims[n-1].aabb
+    parent_area = surface_area(left_aabbs[n-1])
+    for i in range(n-2, 0, -1):
+        right_aabb = union(right_aabb, prims[i+1].aabb)
+        cost = (c_trav
+                + surface_area(left_aabbs[i]) / parent_area * (i+1) * c_isect
+                + surface_area(right_aabb) / parent_area * (n-i-1) * c_isect)
+        if cost &lt; best_cost:
+            best_cost = cost
+            best_split = i + 1
+    
+    return best_split, best_cost</code></pre>
+<p>典型的な改善効果は、中点分割と比べて<strong>レンダリング時間が 1.5〜3 倍高速</strong>になります。構築時間は $O(N \log^2 N)$（ナイーブ実装）ですが、ビニング (binning) で $O(N \log N)$ に落とせます。</p>
 <h3 id="探索">探索</h3>
 <p>レイが来たら、ルートから再帰的に探索します。各ノードの AABB と交差しなければその部分木は<strong>全スキップ</strong>、交差すれば左右の子を再帰:</p>
 <pre><code class="lang-python">def traverse(node, ray, best_t):
@@ -160,34 +191,109 @@ flowchart TD
     right = traverse(node.right, ray, best_t)
     return closest(left, right)</code></pre>
 <p>木が概ねバランスしていれば、平均的に訪問するノード数は $O(\log N)$。素朴な全探索との差は $N = 10^6$ なら 1000 倍以上になります。</p>
-<h3 id="さらなる最適化-near-first-順序">さらなる最適化: near-first 順序</h3>
-<p>左右の子のうち「レイがまず入る側」を先に探索し、その結果で反対側の AABB を枝刈りできます。これで大半のレイが片側だけで済むようになります。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 近傍優先探索</figcaption><p class="cg-viz-desc">手前のヒットで奥の部分木を枝刈り.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="nearest_first" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="近傍優先探索" /></noscript></div></figure>
+<h3 id="トラバース順序の最適化-near-first">トラバース順序の最適化 — near-first</h3>
+<p>上の素朴なトラバースでは、左右の子を固定順序で探索しています。しかし<strong>レイが先に到達する側</strong>の子を先に探索すると、大幅な枝刈りが可能になります。</p>
+<p>原理は単純です:</p>
+<ol><li>左右の子ノードそれぞれの AABB とレイの交差判定を行い、$t_\text{enter}$ を取得する</li><li>$t_\text{enter}$ が小さい方（レイが先に到達する方 = near side）を先に探索する</li><li>near side でヒットが見つかり、その $t_\text{hit}$ が far side の $t_\text{enter}$ より小さければ、far side は探索不要</li></ol>
+<pre><code class="lang-python">def traverse_ordered(node, ray, best_t):
+    if not ray_aabb(ray, node.aabb):
+        return None
+    if node.is_leaf():
+        return test_leaf(node, ray, best_t)
+    
+    t_left = ray_aabb_t(ray, node.left.aabb)    # 交差時の t_enter
+    t_right = ray_aabb_t(ray, node.right.aabb)
+    
+    # near-first: t_enter が小さい方を先に探索
+    if t_left &gt; t_right:
+        near, far = node.right, node.left
+        t_near, t_far = t_right, t_left
+    else:
+        near, far = node.left, node.right
+        t_near, t_far = t_left, t_right
+    
+    hit = traverse_ordered(near, ray, best_t)
+    if hit:
+        best_t = hit.t
+    # far side の AABB の入口が現在の best_t より遠ければスキップ
+    if t_far &lt; best_t:
+        hit2 = traverse_ordered(far, ray, best_t)
+        if hit2 and hit2.t &lt; best_t:
+            hit = hit2
+    return hit</code></pre>
+<p>この最適化により、典型的なシーンではトラバースされるノード数が<strong>30〜50% 削減</strong>されます。</p>
 <hr />
-<h2 id="94-bvh-の計算量">9.4 BVH の計算量</h2>
-<table><thead><tr><th></th><th>全探索</th><th>BVH</th></tr></thead><tbody><tr><td>構築</td><td>0</td><td>$O(N \log N)$</td></tr><tr><td>1 レイあたりの探索</td><td>$O(N)$</td><td>$O(\log N)$ 平均</td></tr><tr><td>構築時のメモリ</td><td>0</td><td>$O(N)$ ノード</td></tr></tbody></table>
+<p class="viz-observe">SAH による分割が中点分割と比べてどのように異なるかを観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 10.3: SAH 比較 (インタラクティブ)</figcaption><p class="cg-viz-desc">Surface Area Heuristic による分割品質の比較.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="sah_comparison" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="sah_comparison" /></noscript></div></figure>
+<p class="viz-confirm">SAH がプリミティブの密度に応じて非対称な分割を選び、表面積比率を最小化していることを確認してください。</p>
+<p class="viz-observe">近傍優先探索でレイが先に到達する側から探索する手順をステップごとに追ってください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 10.4: 近傍優先探索 (インタラクティブ)</figcaption><p class="cg-viz-desc">ステップを進めて BVH の近傍優先探索の手順を確認できます.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="nearest_first" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="nearest_first" /></noscript></div></figure>
+<p class="viz-confirm">near side でヒットが見つかると far side がスキップされ、訪問ノード数が減ることを確認してください。</p>
+<h2 id="104-bvh-の計算量">10.4 BVH の計算量</h2>
+<table><thead><tr><th></th><th>全探索</th><th>BVH (中点分割)</th><th>BVH (SAH)</th></tr></thead><tbody><tr><td>構築</td><td>0</td><td>$O(N \log N)$</td><td>$O(N \log^2 N)$</td></tr><tr><td>1 レイあたりの探索</td><td>$O(N)$</td><td>$O(\log N)$ 平均</td><td>$O(\log N)$ 平均（定数が小さい）</td></tr><tr><td>構築時のメモリ</td><td>0</td><td>$O(N)$ ノード</td><td>$O(N)$ ノード</td></tr></tbody></table>
 <p>構築は 1 度きり、探索は画素ごと・レイごとですから、構築に多少時間を掛けても探索の高速化で何倍にも元が取れます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 計算量 O(N) vs O(log N)</figcaption><p class="cg-viz-desc">線形探索と加速構造の計算量比較.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="complexity_graph" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="計算量比較" /></noscript></div></figure>
 <hr />
-<h2 id="95-他の加速構造">9.5 他の加速構造</h2>
-<ul><li><strong>KD-tree</strong>: 軸に沿った分割を繰り返すもう 1 種の二分木。昔は主流だったが、構築コストや動的シーンへの対応で BVH に置き換わった。</li><li><strong>Grid(均一グリッド)</strong>: 空間を一様な格子に区切る。構築が単純だが、シーンの密度にムラがあると効率が悪い。</li><li><strong>Octree</strong>: 8 分木。ボクセル系と相性が良い。</li><li><strong>LBVH / PLOC</strong>: GPU で並列構築できる BVH の変種。</li></ul>
-<p>本教材では BVH の中点分割版のみを扱いますが、考え方は他の構造にも横展開できます。</p>
+<h2 id="105-他の加速構造">10.5 他の加速構造</h2>
+<ul><li><strong>KD-tree</strong>: 軸に沿った分割を繰り返すもう 1 種の二分木。空間を「空間ごと」に分割する（BVH は「オブジェクトごと」に分割）。トラバースが高速な反面、構築が複雑で動的シーンに弱い。2000 年代前半まで主流だったが、BVH に置き換わった。</li><li><strong>Grid（均一グリッド）</strong>: 空間を一様な格子に区切る。構築が $O(N)$ と高速だが、シーンの密度にムラがあると効率が悪い（teapot in a stadium 問題）。</li><li><strong>Octree</strong>: 8 分木。ボクセル系と相性が良い。</li></ul>
+<h3 id="lbvh-gpu-並列構築">LBVH — GPU 並列構築</h3>
+<p><strong>LBVH</strong> (Linear BVH) は、Morton コード（Z-order curve）を使ってプリミティブの空間的な位置を 1 次元に写し、そのソート順序で BVH を構築する手法です。</p>
+<div class="mermaid">
+flowchart LR
+    C[重心座標] --> M[Morton コード<br/>3D → 1D]
+    M --> Sort[ソート<br/>GPU radix sort]
+    Sort --> Tree[二分木構築<br/>隣接要素を束ねる]
+</div>
+<p>利点:</p>
+<ul><li><strong>ソートベース</strong>: 構築が並列化しやすく、GPU で高速に実行できる</li><li><strong>$O(N \log N)$</strong>: ソートの計算量が支配的</li><li><strong>決定的</strong>: 同じ入力なら同じ木が出る</li></ul>
+<p>欠点:</p>
+<ul><li>SAH に比べてトラバース品質がやや劣る</li><li>Morton コードの量子化精度に制限がある</li></ul>
+<p>実務では LBVH で高速に初期 BVH を構築し、その後 SAH ベースの局所的な最適化（リフィット、再構築）を行うハイブリッド戦略が使われます。</p>
 <hr />
-<h2 id="96-実装への対応">9.6 実装への対応</h2>
-<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>AABB(作成・和集合)</td><td><code>chapters/10_acceleration/pytorch/aabb.py</code></td><td><code>AABB</code>, <code>union</code></td></tr><tr><td>ray–AABB スラブテスト</td><td>同上</td><td><code>ray_aabb</code></td></tr><tr><td>BVH 構築</td><td><code>bvh.py</code></td><td><code>build_bvh</code></td></tr><tr><td>BVH 探索</td><td>同上</td><td><code>traverse_bvh</code></td></tr></tbody></table>
+<h2 id="106-実装への対応">10.6 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>AABB（作成・和集合）</td><td><code>chapters/10_acceleration/pytorch/aabb.py</code></td><td><code>AABB</code>, <code>union</code></td></tr><tr><td>ray-AABB スラブテスト</td><td>同上</td><td><code>ray_aabb</code></td></tr><tr><td>BVH 構築</td><td><code>bvh.py</code></td><td><code>build_bvh</code></td></tr><tr><td>BVH 探索</td><td>同上</td><td><code>traverse_bvh</code></td></tr></tbody></table>
 <h3 id="動作確認">動作確認</h3>
 <pre><code class="lang-bash">uv run python chapters/10_acceleration/pytorch/demo.py</code></pre>
 <p>$N = 100, 1000, 5000$ の規模でベンチマークが実行され、<strong>訪問したノード数</strong>と<strong>実際に交差を試した三角形の数</strong>が $N$ より遥かに少ないことが確認できます。</p>
 <hr />
-<h2 id="97-つまずきポイント">9.7 つまずきポイント</h2>
-<ol><li><strong>退化 AABB</strong>: 単一の点や同一平面上の三角形で <code>lo == hi</code> になり、スラブテストでゼロ幅が問題を起こす。わずかに inflate する。</li><li><strong>方向成分ゼロ</strong>: <code>ray.direction.x == 0</code> でゼロ除算。<code>safe_dir</code> で守る。</li><li><strong>leaf_size の選び方</strong>: 小さすぎると木が深くて探索コストが上がる、大きすぎると葉の線形探索が増える。8 〜 32 程度が経験則。</li><li><strong>動的シーンの再構築</strong>: オブジェクトが動くシーンでは BVH を毎フレーム再構築 or リフィットする必要がある。</li><li><strong>メモリレイアウト</strong>: ポインタ経由のノードはキャッシュミスだらけ。実務ではノードを配列に連番で詰める実装が普通。</li></ol>
+<h2 id="107-つまずきポイント">10.7 つまずきポイント</h2>
+<table><thead><tr><th>#</th><th>つまずきポイント</th><th>症状</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td><strong>退化 AABB</strong></td><td>スラブテストで NaN/false negative</td><td>単一の点や同一平面上の三角形で <code>lo == hi</code> になる。わずかに inflate する</td></tr><tr><td>2</td><td><strong>方向成分ゼロ</strong></td><td>ゼロ除算で NaN</td><td><code>ray.direction.x == 0</code> に対して <code>safe_dir</code> で守る</td></tr><tr><td>3</td><td><strong>leaf_size の選び方</strong></td><td>木が深すぎる or 葉の線形探索が多い</td><td>小さすぎると木が深い、大きすぎると葉が重い。8〜32 が経験則</td></tr><tr><td>4</td><td><strong>動的シーンの再構築</strong></td><td>フレームが進むと BVH が合わなくなる</td><td>オブジェクトが動くシーンでは毎フレーム再構築 or リフィット</td></tr><tr><td>5</td><td><strong>メモリレイアウト</strong></td><td>キャッシュミスでトラバースが遅い</td><td>ポインタ経由のノードは非効率。ノードを配列に連番で詰める</td></tr><tr><td>6</td><td><strong>SAH の $C_\text{trav}$ / $C_\text{isect}$ 比</strong></td><td>最適な分割が得られない</td><td>ハードウェア依存のパラメータ。GPU では $C_\text{trav}/C_\text{isect} \approx 0.5$〜$1.0$ が目安</td></tr><tr><td>7</td><td><strong>near-first の判定ミス</strong></td><td>最近傍ヒットを見逃す</td><td>$t_\text{enter}$ の比較を間違えるとヒットを見逃す。AABB 非交差時は $t = \infty$ を返す</td></tr><tr><td>8</td><td><strong>Morton コードの精度</strong></td><td>LBVH の品質が劣化</td><td>32bit Morton コードでは各軸 10bit。シーンが大きいと量子化誤差が目立つ</td></tr></tbody></table>
 <hr />
-<h2 id="98-演習">9.8 演習</h2>
-<ol><li><strong>AABB の和集合</strong>: 2 つの AABB を手書きして和集合を計算し、それが両方を含む最小の AABB になることを確認する。</li><li><strong>スラブテストの手計算</strong>: 簡単な 2D 例で、レイが AABB に入る/入らないケースの $t_\text{enter}, t_\text{exit}$ を手で追う。</li><li><strong>BVH の深さ</strong>: ランダムな $N$ 個の点で BVH を構築し、木の深さが $\log_2 N$ 付近になることを確認する。</li></ol>
+<h2 id="108-演習">10.8 演習</h2>
+<h3 id="基礎式を手で計算">基礎（式を手で計算）</h3>
+<ol><li><strong>AABB の和集合</strong>: 2 つの AABB $A = ([1,2,3], [4,5,6])$, $B = ([0,3,1], [3,7,5])$ の和集合を手計算し、結果が $([0,2,1], [4,7,6])$ になることを確認する。</li></ol>
+<ol><li><strong>スラブテストの手計算</strong>: 2D で、レイ $\mathbf{o}=(0,0), \mathbf{d}=(1,1)$ が AABB $([1,1], [3,3])$ に当たるかを手で追う。$t_\text{enter}, t_\text{exit}$ を求めよ。</li></ol>
+<h3 id="応用実装して確認">応用（実装して確認）</h3>
+<ol><li><strong>BVH の深さ</strong>: ランダムな $N$ 個の点で BVH を構築し、木の深さが $\log_2 N$ 付近になることを確認する。$N = 100, 1000, 10000$ で試せ。</li></ol>
+<ol><li><strong>SAH vs 中点分割</strong>: 同じシーン（ランダムな三角形群）に対して中点分割と SAH で BVH を構築し、レイ 1000 本あたりの平均トラバースノード数を比較せよ。</li></ol>
+<ol><li><strong>near-first の効果</strong>: トラバース順序を near-first と固定順の 2 通りで実装し、訪問ノード数の削減率を計測せよ。</li></ol>
+<h3 id="発展考察">発展（考察）</h3>
+<ol><li><strong>teapot in a stadium 問題</strong>: 巨大な平面（スタジアム）の中に小さな物体（ティーポット）があるシーンで、均一グリッドの効率が悪化する理由を分析し、BVH ではこの問題が緩和される理由を説明せよ。</li></ol>
+<ol><li><strong>LBVH の Morton コード</strong>: 3D 座標 $(x, y, z)$ をそれぞれ 3bit に量子化し、ビットインターリーブで 9bit の Morton コードを手計算せよ。座標が近い点同士が Morton コードでも近い値を取ることを確認し、Z-order curve の空間充填性について考察せよ。</li></ol>
 <hr />
 <h2 id="次章へ">次章へ</h2>
 <p>ここまでは<strong>表面</strong>のレンダリングでした。次章は<strong>体積</strong>(雲、煙、霧)のレンダリング — Beer-Lambert 則と ray marching の世界に入ります。これは後の NeRF・Gaussian Splatting につながる重要な下ごしらえです。</p>
-<p>→ 第 11 章 ボリュームレンダリング</p>
+<p>→ <a href="11_volume_rendering.html">第 11 章 ボリュームレンダリング</a></p>
+</section>
+<section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
+<h1 id="第10章-空間加速構造">第10章 空間加速構造</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>シーンの全プリミティブとレイの交差をナイーブに試すと O(N) 掛かる。空間分割で O(log N) に近づけたい。</p>
+<h2 id="考え方">考え方</h2>
+<ul><li><strong>AABB</strong>: 軸平行バウンディングボックス。union / ray-AABB スラブテスト</li><li><strong>BVH</strong>: プリミティブを階層的にグループ化。構築は中点分割 or SAH</li><li><strong>KD-tree</strong>: 軸整列の二分空間分割。近傍探索に強い</li><li><strong>一様グリッド</strong>: シーンを voxel 格子に区切るハッシュ型構造。密度が均一なら O(1) に近い</li></ul>
+<h2 id="bvh-構築-中点分割">BVH 構築 (中点分割)</h2>
+<ol><li>全プリミティブの AABB を計算</li><li>最長軸で中央値ソート</li><li>左右に再分割、<code>leaf_size</code> 以下で止める</li></ol>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>AABB union/ray</td><td><code>aabb.py:AABB</code>, <code>ray_aabb</code></td></tr><tr><td>BVH 構築</td><td><code>bvh.py:build_bvh</code></td></tr><tr><td>再帰探索</td><td><code>bvh.py:traverse_bvh</code></td></tr><tr><td>KD-tree 構築/半径探索</td><td><code>kdtree.py:build_kdtree</code>, <code>radius_search</code></td></tr><tr><td>一様グリッド</td><td><code>grid.py:build_grid</code>, <code>query_cell</code></td></tr><tr><td>ベンチマーク</td><td><code>benchmark.py:run</code> (brute-force vs KD-tree vs grid)</td></tr><tr><td>PyTorch3D の加速</td><td><code>pytorch3d/acceleration.py:AccelSettings</code> (coarse/fine ビンラスタ)</td></tr></tbody></table>
+<p>完全なコード: <code>chapters/10_acceleration/pytorch/</code></p>
+<h2 id="pytorch3d-の視点">PyTorch3D の視点</h2>
+<p>PyTorch3D はユーザ向けに BVH を公開しないが、<code>MeshRasterizer</code> はスクリーン空間 ビン + coarse/fine 2 パスで内部的に空間加速を行う. <code>bin_size</code> / <code>max_faces_per_bin</code> パラメータで挙動を制御できる. 詳細は <code>pytorch3d/acceleration.py:explain()</code>.</p>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>退化 AABB</strong>: 単一点 or 同一平面三角形で <code>lo==hi</code>。ε を足して inflate</li><li><strong>direction 0 成分</strong>: スラブテストで nan を生む。<code>safe_dir</code> でクランプ</li><li><strong>KD-tree の far 側枝刈り</strong>: 分割面までの距離が <code>radius</code> 未満なら必ず far 側も訪問</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>pytorch/demo.py</code>: N={100, 1000, 5000} の BVH 構築+探索時間</li><li><code>pytorch/benchmark.py</code>: 半径探索のブルートフォース / KD-tree / グリッド比較</li></ul>
+<p>→ <code>outputs/benchmark.png</code></p>
+<ul><li><code>pytorch/visualize_bvh.py</code>: BVH 全ノードの AABB を 2D 投影 → <code>outputs/bvh_vis.png</code></li><li><code>taichi/benchmark.py</code>: Taichi カーネル vs NumPy のレイ-AABB バッチ処理</li></ul>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第10章-空間加速構造-実装ガイド">第10章 空間加速構造 — 実装ガイド</h1>

@@ -46,11 +46,192 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#レンダリング方式">レンダリング方式</a></li><li class="lv3"><a href="#スケーラビリティ">スケーラビリティ</a></li><li class="lv3"><a href="#ガウシアンの初期数-num_gaussians">ガウシアンの初期数 (num_gaussians)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#不透明度のしきい値-opacity_threshold">不透明度のしきい値 (opacity_threshold)</a></li><li class="lv3"><a href="#密度制御-densification">密度制御 (densification)</a></li><li class="lv3"><a href="#正則化-共分散の数値安定化">正則化 (共分散の数値安定化)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#141-nerf-の弱点と-3dgs-の発想">14.1 NeRF の弱点と 3DGS の発想</a></li><li class="lv2"><a href="#142-3d-ガウシアンの表現">14.2 3D ガウシアンの表現</a></li><li class="lv3"><a href="#ガウシアン関数">ガウシアン関数</a></li><li class="lv2"><a href="#143-共分散行列の構成-回転とスケールへの分解">14.3 共分散行列の構成 — 回転とスケールへの分解</a></li><li class="lv2"><a href="#144-2d-への射影-ヤコビアンによる共分散の変換">14.4 2D への射影 — ヤコビアンによる共分散の変換</a></li><li class="lv3"><a href="#射影の手順">射影の手順</a></li><li class="lv3"><a href="#2d-共分散">2D 共分散</a></li><li class="lv3"><a href="#数値安定化">数値安定化</a></li><li class="lv2"><a href="#145-スプラッティング-2d-ガウシアンの描画">14.5 スプラッティング — 2D ガウシアンの描画</a></li><li class="lv2"><a href="#146-アルファ合成-第-11-章との接続">14.6 アルファ合成 — 第 11 章との接続</a></li><li class="lv2"><a href="#147-球面調和関数-sh-による方向依存の色">14.7 球面調和関数 (SH) による方向依存の色</a></li><li class="lv3"><a href="#球面調和関数とは">球面調和関数とは</a></li><li class="lv2"><a href="#148-微分可能ラスタライゼーション">14.8 微分可能ラスタライゼーション</a></li><li class="lv2"><a href="#149-密度制御-ガウシアンの適応的な追加と削除">14.9 密度制御 — ガウシアンの適応的な追加と削除</a></li><li class="lv3"><a href="#3-つの操作">3 つの操作</a></li><li class="lv3"><a href="#clone-の直感">Clone の直感</a></li><li class="lv3"><a href="#split-の直感">Split の直感</a></li><li class="lv3"><a href="#実装上の注意">実装上の注意</a></li><li class="lv2"><a href="#1410-学習パイプライン全体">14.10 学習パイプライン全体</a></li><li class="lv3"><a href="#学習のタイムライン">学習のタイムライン</a></li><li class="lv2"><a href="#1411-nerf-との比較">14.11 NeRF との比較</a></li><li class="lv2"><a href="#1412-実装への対応">14.12 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#1413-つまずきポイント">14.13 つまずきポイント</a></li><li class="lv2"><a href="#1414-演習">14.14 演習</a></li><li class="lv3"><a href="#基礎-tier-1">基礎 (Tier 1)</a></li><li class="lv3"><a href="#応用-tier-2">応用 (Tier 2)</a></li><li class="lv3"><a href="#発展-tier-3">発展 (Tier 3)</a></li><li class="lv2"><a href="#次章へ教材の結び">次章へ（教材の結び）</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#レンダリング方式">レンダリング方式</a></li><li class="lv3"><a href="#スケーラビリティ">スケーラビリティ</a></li><li class="lv3"><a href="#ガウシアンの初期数-num_gaussians">ガウシアンの初期数 (num_gaussians)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#不透明度のしきい値-opacity_threshold">不透明度のしきい値 (opacity_threshold)</a></li><li class="lv3"><a href="#密度制御-densification">密度制御 (densification)</a></li><li class="lv3"><a href="#正則化-共分散の数値安定化">正則化 (共分散の数値安定化)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第14章 3D Gaussian Splatting</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
+<section class="textbook">
+<div class="run-entry" id="run">
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/14_gaussian_splatting/loss_curve.png" alt="loss_curve" loading="lazy" /><figcaption>loss_curve.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="render" loading="lazy" /><figcaption>render.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/14_gaussian_splatting/pytorch/demo.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</div>
+<h1 id="第14章-3d-gaussian-splatting-点群ベースの高速レンダリング">第14章 3D Gaussian Splatting — 点群ベースの高速レンダリング</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>3D ガウシアンの 5 つのパラメータ（位置・共分散・不透明度・色・球面調和関数）を説明できる。</li><li>3D 共分散 $\Sigma$ の構成（回転 $R$ とスケール $S$ の分解）と、ヤコビアンによる 2D 射影を導出できる。</li><li>前方-後方アルファ合成が第 11 章の離散体積積分と同じ構造であることを示せる。</li><li>密度制御（splitting / cloning / pruning）の役割を理解し、学習パイプライン全体を組める。</li><li>NeRF との速度・品質・編集性のトレードオフを議論できる。</li></ul>
+<p><strong>前提知識</strong>: 第 11 章（ボリュームレンダリング）、第 12 章（微分可能レンダリング）、第 13 章（NeRF の全体像）。ガウス分布と共分散行列の基礎。</p>
+<p><strong>所要時間の目安</strong>: 5〜7 時間（演習込み）</p></blockquote>
+<hr />
+<h2 id="141-nerf-の弱点と-3dgs-の発想">14.1 NeRF の弱点と 3DGS の発想</h2>
+<p>第 13 章で学んだ NeRF は、MLP を通じて空間のあらゆる点の密度と色を問い合わせます。画質は高いものの、1 画素あたり数十〜数百回の MLP 評価が必要なため:</p>
+<ul><li><strong>学習に数時間〜数日</strong>かかる</li><li><strong>推論もリアルタイムには程遠い</strong>（数秒/フレーム）</li></ul>
+<p>3D Gaussian Splatting (3DGS, Kerbl et al., 2023) はまったく異なるアプローチを取ります:</p>
+<blockquote><p>シーンを <strong>MLP ではなく、大量の 3D ガウシアン関数の集合</strong>で表現し、それらを 2D に「スプラッティング」（投影・合成）してレンダリングする。</p></blockquote>
+<p>MLP を使わないため、推論は<strong>ラスタライズベース</strong>で桁違いに高速です。学習も陽なパラメータの最適化のみなので、NeRF より大幅に短縮されます。</p>
+<p><img src="figures/ch14/nerf_vs_3dgs.png" alt="NeRF（レイごとの MLP 評価）vs 3DGS（ガウシアンの 2D 射影）" loading="lazy" /></p>
+<hr />
+<h2 id="142-3d-ガウシアンの表現">14.2 3D ガウシアンの表現</h2>
+<p>1 つの 3D ガウシアンは、以下の<strong>陽なパラメータ</strong>で定義されます:</p>
+<table><thead><tr><th>パラメータ</th><th>記号</th><th>次元</th><th>説明</th></tr></thead><tbody><tr><td>位置 (mean)</td><td>$\boldsymbol{\mu}$</td><td>3</td><td>ガウシアンの中心座標</td></tr><tr><td>共分散</td><td>$\Sigma$</td><td>3×3</td><td>形状を決める正定値対称行列</td></tr><tr><td>不透明度</td><td>$o$</td><td>1</td><td>ガウシアンの透過しにくさ</td></tr><tr><td>色</td><td>SH 係数</td><td>$3 \times (l+1)^2$</td><td>球面調和関数で表現した方向依存の色</td></tr></tbody></table>
+<h3 id="ガウシアン関数">ガウシアン関数</h3>
+<p>3D 空間の点 $\mathbf{x}$ におけるガウシアン値は:</p>
+<p>$$G(\mathbf{x}) = \exp\left(-\frac{1}{2}(\mathbf{x} - \boldsymbol{\mu})^T \Sigma^{-1} (\mathbf{x} - \boldsymbol{\mu})\right)$$</p>
+<p>$\Sigma$ が単位行列なら等方的な球、そうでなければ<strong>異方的な楕円体</strong>になります。</p>
+<p><img src="figures/ch14/isotropic_vs_anisotropic.png" alt="等方的ガウシアン（球）と異方的ガウシアン（楕円体）" loading="lazy" /></p>
+<hr />
+<h2 id="143-共分散行列の構成-回転とスケールへの分解">14.3 共分散行列の構成 — 回転とスケールへの分解</h2>
+<p>共分散行列 $\Sigma$ は正定値対称行列でなければなりません（そうでないとガウシアンとして意味を持たない）。これを最適化で直接保証するのは難しいため、3DGS では以下の分解を使います:</p>
+<p>$$\Sigma = R S S^T R^T$$</p>
+<ul><li>$S = \text{diag}(s_x, s_y, s_z)$: スケール行列（3 軸方向の広がり）</li><li>$R$: 回転行列（楕円体の向き）</li></ul>
+<p>回転は<strong>クォータニオン</strong> $\mathbf{q} = (q_w, q_x, q_y, q_z)$ で保持し、正規化して回転行列に変換します（第 1 章参照）。スケールは $\log$ 空間で保持し、$\exp$ で非負を保証します:</p>
+<pre><code class="lang-python">scale = torch.exp(log_scale)          # 常に正
+R = quaternion_to_rotation(quat)       # 正規化 → 回転行列
+S = torch.diag(scale)
+Sigma = R @ S @ S.T @ R.T             # 正定値が自動的に保証</code></pre>
+<p>この分解により、最適化変数は $\log\_scale \in \mathbb{R}^3$ と $\mathbf{q} \in \mathbb{R}^4$ の 7 自由度になります。$\Sigma$ の 6 自由度（対称行列）に 1 つ余分ですが、クォータニオンの正規化で吸収されます。</p>
+<p class="viz-observe">等方的ガウシアン（球）と異方的ガウシアン（楕円体）の形状の違いを、スケールと回転パラメータを変えて確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.1: 等方性 vs 異方性ガウシアン (インタラクティブ)</figcaption><p class="cg-viz-desc">スケール行列と回転行列を変化させたときの 3D ガウシアンの形状変化を可視化. 等方的な球と異方的な楕円体を比較.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="anisotropy_comparison" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="anisotropy_comparison" /></noscript></div></figure>
+<p class="viz-confirm">スケールの 3 成分を異なる値にすると楕円体が伸び、回転で向きが変わることを確認できましたか。</p>
+<hr />
+<h2 id="144-2d-への射影-ヤコビアンによる共分散の変換">14.4 2D への射影 — ヤコビアンによる共分散の変換</h2>
+<p>3D ガウシアンを画像平面に投影するには、3D 共分散を 2D 共分散に変換する必要があります。</p>
+<h3 id="射影の手順">射影の手順</h3>
+<ol><li><strong>ワールド座標 → カメラ座標</strong>: ビュー変換行列 $W$ で変換</li><li><strong>カメラ座標 → 画像座標</strong>: 透視投影のヤコビアン $J$ で線形近似</li></ol>
+<p>透視投影は非線形ですが、ガウシアンの中心付近で<strong>一次近似</strong>（ヤコビアン）を使います:</p>
+<p>$$J = \begin{pmatrix} f_x / z & 0 & -f_x x / z^2 \\ 0 & f_y / z & -f_y y / z^2 \end{pmatrix}$$</p>
+<p>ここで $(x, y, z)$ はカメラ座標系でのガウシアン中心、$f_x, f_y$ は焦点距離です。</p>
+<h3 id="2d-共分散">2D 共分散</h3>
+<p>$$\Sigma_{2D} = J \, W \, \Sigma \, W^T J^T$$</p>
+<p>この $\Sigma_{2D}$ は $2 \times 2$ の対称行列で、画像平面上の<strong>楕円</strong>を定義します。</p>
+<h3 id="数値安定化">数値安定化</h3>
+<p>$\Sigma_{2D}$ が特異行列（行列式がほぼ 0）になることがあります。小さいガウシアンが遠くに射影されたときなどに発生します。対策として:</p>
+<p>$$\Sigma_{2D} \leftarrow \Sigma_{2D} + \epsilon \, I_2 \qquad (\epsilon = 0.3 \text{ が典型値})$$</p>
+<p><img src="figures/ch14/3d_to_2d_projection.png" alt="3D 楕円体から 2D 楕円への射影" loading="lazy" /></p>
+<hr />
+<h2 id="145-スプラッティング-2d-ガウシアンの描画">14.5 スプラッティング — 2D ガウシアンの描画</h2>
+<p>射影された 2D ガウシアンを画像に「描く」操作がスプラッティングです。各画素 $\mathbf{p}$ でのガウシアン値は:</p>
+<p>$$g_i(\mathbf{p}) = \exp\left(-\frac{1}{2}(\mathbf{p} - \boldsymbol{\mu}_i^{2D})^T \Sigma_{2D,i}^{-1} (\mathbf{p} - \boldsymbol{\mu}_i^{2D})\right)$$</p>
+<p>指数の中身は<strong>マハラノビス距離</strong>の二乗です。中心から離れるほど値が小さくなり、共分散で決まる楕円の形に沿って減衰します。</p>
+<p>各ガウシアンのアルファ値は:</p>
+<p>$$\alpha_i(\mathbf{p}) = o_i \cdot g_i(\mathbf{p})$$</p>
+<p>$o_i$ はガウシアン固有の不透明度パラメータです。不透明度は <code>logit</code> 空間で保持し、<code>sigmoid</code> で $[0, 1]$ に制約します。</p>
+<p class="viz-observe">2D 共分散の固有値・固有ベクトルが楕円の長軸・短軸をどう決定するか注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.2: 固有値分解と 2D 楕円 (インタラクティブ)</figcaption><p class="cg-viz-desc">2D 共分散行列の固有値分解による楕円パラメータの導出を可視化. 固有値が長軸・短軸の長さ、固有ベクトルが方向を決める.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="eigenvalue_decomposition" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="eigenvalue_decomposition" /></noscript></div></figure>
+<p class="viz-confirm">固有値の比が大きいほど楕円が細長くなり、固有ベクトルの方向に楕円の主軸が揃うことを確認できましたか。</p>
+<hr />
+<h2 id="146-アルファ合成-第-11-章との接続">14.6 アルファ合成 — 第 11 章との接続</h2>
+<p>すべてのガウシアンを深度順にソートし、<strong>前方-後方</strong> (front-to-back) のアルファ合成を行います:</p>
+<p>$$C(\mathbf{p}) = \sum_{i=1}^{N} T_i \, \alpha_i(\mathbf{p}) \, \mathbf{c}_i + T_{N+1} \, \mathbf{c}_\text{bg}$$</p>
+<p>ここで:</p>
+<p>$$T_i = \prod_{j=1}^{i-1} (1 - \alpha_j(\mathbf{p}))$$</p>
+<p><strong>これは第 11 章の離散体積積分と完全に同じ形</strong>です。違いは:</p>
+<table><thead><tr><th></th><th>ボリュームレンダリング (Ch11)</th><th>NeRF (Ch13)</th><th>3DGS (Ch14)</th></tr></thead><tbody><tr><td>$\sigma, c$ の出所</td><td>解析的な密度場</td><td>MLP</td><td>陽なパラメータ</td></tr><tr><td>サンプル点</td><td>レイ上の等間隔/階層</td><td>同左</td><td>ガウシアンの深度順</td></tr><tr><td>合成の次元</td><td>1D（レイ方向）</td><td>同左</td><td>画素ごとに 2D</td></tr></tbody></table>
+<p>本質は「手前から順に不透明度を累積する」という同一の原理です。</p>
+<p class="viz-observe">深度ソート順とアルファ合成の過程を、個別ガウシアンの寄与と最終合成結果を切り替えて観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.3: ガウシアンスプラッティングとアルファ合成 (インタラクティブ)</figcaption><p class="cg-viz-desc">2D ガウシアン楕円のアルファブレンド合成を可視化. 深度ソート順、個別寄与と合成結果の切替、合成式 (T_i·α_i·c_i) の図解パネルを搭載.</p><div class="cg-viz" data-viz="gs_splat" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="gs_splat" /></noscript></div></figure>
+<p class="viz-confirm">手前のガウシアンほど大きな重み T_i * alpha_i を持ち、奥のガウシアンが遮蔽される様子を確認できましたか。</p>
+<hr />
+<h2 id="147-球面調和関数-sh-による方向依存の色">14.7 球面調和関数 (SH) による方向依存の色</h2>
+<p>NeRF は MLP で方向依存の色を出力しましたが、3DGS は <strong>球面調和関数</strong> (Spherical Harmonics, SH) を使います。</p>
+<h3 id="球面調和関数とは">球面調和関数とは</h3>
+<p>球面上の関数を直交基底で展開したもので、フーリエ級数の球面版です。次数 $l$、次 $m$ ($-l \le m \le l$) の SH 基底 $Y_l^m(\mathbf{d})$ を使い:</p>
+<p>$$\mathbf{c}(\mathbf{d}) = \sum_{l=0}^{l_\text{max}} \sum_{m=-l}^{l} \mathbf{k}_l^m \, Y_l^m(\mathbf{d})$$</p>
+<p>$\mathbf{k}_l^m \in \mathbb{R}^3$ は RGB 各チャネルの SH 係数です。次数 $l_\text{max}$ までの SH 係数の総数は $(l_\text{max}+1)^2$ 個です。</p>
+<table><thead><tr><th>次数 $l_\text{max}$</th><th>係数数</th><th>表現力</th></tr></thead><tbody><tr><td>0</td><td>1</td><td>方向非依存（拡散反射のみ）</td></tr><tr><td>1</td><td>4</td><td>緩やかな方向依存</td></tr><tr><td>2</td><td>9</td><td>中程度の鏡面反射</td></tr><tr><td>3</td><td>16</td><td>鋭い鏡面反射</td></tr></tbody></table>
+<p>$l = 0$ の場合、$Y_0^0$ は定数なので色は方向に依存しません。$l$ を上げるほど高周波の方向依存性（鋭いハイライト）を表現できます。</p>
+<p><img src="figures/ch14/sh_degrees.png" alt="SH の低次（拡散的）と高次（鏡面的）の比較" loading="lazy" /></p>
+<p class="viz-observe">SH の次数を変えたとき、方向依存の色がどう変化するか観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.4: 球面調和関数による方向依存の色 (インタラクティブ)</figcaption><p class="cg-viz-desc">SH の次数 (l=0..3) を切り替えて、拡散的な色から鏡面反射的なハイライトまでの表現力の違いを確認.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="sh_color" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="sh_color" /></noscript></div></figure>
+<p class="viz-confirm">次数を上げるほど高周波の方向依存性が表現でき、鋭いハイライトが出現することを確認できましたか。</p>
+<hr />
+<h2 id="148-微分可能ラスタライゼーション">14.8 微分可能ラスタライゼーション</h2>
+<p>3DGS のレンダリングパイプラインは全体が微分可能です:</p>
+<pre><code>パラメータ (μ, q, s, o, SH)
+    ↓
+3D 共分散 Σ = RSS^TR^T
+    ↓
+2D 射影 Σ_2D = JWΣ(JW)^T
+    ↓
+マハラノビス距離 → α
+    ↓
+深度ソート → アルファ合成 → 画素色
+    ↓
+MSE 損失
+    ↓
+逆伝播 → パラメータ更新</code></pre>
+<p>第 12 章のソフトラスタライズと異なり、ガウシアン自体が<strong>本質的に滑らか</strong>なので、sigmoid によるソフト化は不要です。ガウシアンの裾が遠くの画素にも微小な影響を与えるため、自然に勾配が流れます。</p>
+<hr />
+<h2 id="149-密度制御-ガウシアンの適応的な追加と削除">14.9 密度制御 — ガウシアンの適応的な追加と削除</h2>
+<p>初期状態では SfM (Structure from Motion) の疎な点群からガウシアンを配置しますが、シーンの複雑さに対して数が足りなかったり偏っていたりします。3DGS は学習中に<strong>ガウシアンの数と配置を動的に調整</strong>します。</p>
+<h3 id="3-つの操作">3 つの操作</h3>
+<table><thead><tr><th>操作</th><th>条件</th><th>動作</th></tr></thead><tbody><tr><td><strong>Clone</strong> (クローン)</td><td>位置勾配が大きい + スケールが小さい</td><td>同じガウシアンをコピーして少しずらす</td></tr><tr><td><strong>Split</strong> (分割)</td><td>位置勾配が大きい + スケールが大きい</td><td>2 つの小さいガウシアンに分割</td></tr><tr><td><strong>Prune</strong> (刈り込み)</td><td>不透明度 $o$ が閾値以下</td><td>ガウシアンを削除</td></tr></tbody></table>
+<p><img src="figures/ch14/densification.png" alt="Clone / Split / Prune の動作" loading="lazy" /></p>
+<h3 id="clone-の直感">Clone の直感</h3>
+<p>小さいガウシアンの位置勾配が大きい = 「もっと動きたいのに 1 つでは足りない」。コピーを増やして細かい構造をカバーします。</p>
+<h3 id="split-の直感">Split の直感</h3>
+<p>大きいガウシアンの位置勾配が大きい = 「1 つの大きなガウシアンでは表面の細部を表現しきれない」。2 つに分割して解像度を上げます。</p>
+<h3 id="実装上の注意">実装上の注意</h3>
+<p>密度制御は学習の<strong>中盤</strong>（典型的には 500〜15000 イテレーション）で定期的に実行します。序盤は大まかな配置を固め、終盤は微調整に集中するためです。</p>
+<p class="viz-observe">Clone / Split / Prune の 3 つの操作がどのような条件で発動し、ガウシアンの分布がどう変化するか注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.5: 密度制御 (Densification) 戦略 (インタラクティブ)</figcaption><p class="cg-viz-desc">Clone (小スケール+高勾配)、Split (大スケール+高勾配)、Prune (低不透明度) の 3 つの密度制御操作を図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="densification" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="densification" /></noscript></div></figure>
+<p class="viz-confirm">位置勾配の大きさとスケールの組み合わせで Clone と Split が使い分けられることを確認できましたか。</p>
+<hr />
+<h2 id="1410-学習パイプライン全体">14.10 学習パイプライン全体</h2>
+<div class="mermaid">
+flowchart TD
+    SfM["SfM 点群"] --> Init["ガウシアン初期化"]
+    Init --> Loop["学習ループ"]
+    Loop --> Proj["3D→2D 射影"]
+    Proj --> Sort["深度ソート"]
+    Sort --> Alpha["アルファ合成"]
+    Alpha --> Loss["MSE 損失 + 正則化"]
+    Loss -->|"∂L/∂params"| Update["パラメータ更新"]
+    Update --> DC{"密度制御?"}
+    DC -->|"Yes"| Clone["Clone / Split / Prune"]
+    Clone --> Loop
+    DC -->|"No"| Loop
+</div>
+<h3 id="学習のタイムライン">学習のタイムライン</h3>
+<table><thead><tr><th>フェーズ</th><th>イテレーション</th><th>操作</th></tr></thead><tbody><tr><td>初期</td><td>0–500</td><td>大まかな位置・色を最適化</td></tr><tr><td>密度制御</td><td>500–15000</td><td>定期的に clone/split/prune</td></tr><tr><td>不透明度リセット</td><td>3000 ごと</td><td>全ガウシアンの不透明度を低い値にリセットし、不要なものが prune で除去されるようにする</td></tr><tr><td>微調整</td><td>15000–30000</td><td>密度制御を止め、パラメータのみ最適化</td></tr></tbody></table>
+<p class="viz-observe">学習が進むにつれて損失がどのように減少し、各フェーズの切り替わりで変化があるか注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.6: 学習曲線 (インタラクティブ)</figcaption><p class="cg-viz-desc">3DGS の学習における損失の推移を表示. 初期収束、密度制御フェーズ、微調整フェーズの各段階を確認.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="training_curve" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="training_curve" /></noscript></div></figure>
+<p class="viz-confirm">密度制御の開始・終了タイミングで損失の減少ペースが変化することを確認できましたか。</p>
+<p class="viz-observe">3D Gaussian が学習によって球シーンを再構成していく過程を観察してください。初期状態ではランダムに配置されたガウシアンが散らばっていますが、位置・スケール・色・不透明度が最適化され、100 イテレーションごとの densification で適応的にプリミティブ数が増えていきます。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 14.7: 最適化の進行 (インタラクティブ)</figcaption><p class="cg-viz-desc">ランダム初期化からの 3DGS 学習過程を段階的に表示. ガウシアンの位置・スケール・色が最適化されシーンが再構成される様子を確認.</p><div class="cg-viz" data-viz="optim_progress" data-chapter="14_gaussian_splatting" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="optim_progress" /></noscript></div></figure>
+<p class="viz-confirm">イテレーションが進むにつれてガウシアンがシーンの形状に沿って配置され、レンダリング品質が向上することを確認できましたか。</p>
+<hr />
+<h2 id="1411-nerf-との比較">14.11 NeRF との比較</h2>
+<table><thead><tr><th></th><th>NeRF</th><th>3D Gaussian Splatting</th></tr></thead><tbody><tr><td>シーン表現</td><td>暗黙的（MLP の重み）</td><td>陽的（ガウシアンの集合）</td></tr><tr><td>レンダリング</td><td>レイマーチング（MLP 評価 × N）</td><td>ラスタライズ（2D 射影 + アルファ合成）</td></tr><tr><td>学習時間</td><td>時間〜日</td><td>分〜時間</td></tr><tr><td>推論速度</td><td>数秒/フレーム</td><td><strong>リアルタイム</strong> (100+ FPS)</td></tr><tr><td>メモリ</td><td>MLP の重み（数 MB）</td><td>ガウシアン群（数百 MB〜GB）</td></tr><tr><td>編集性</td><td>困難（暗黙表現）</td><td>容易（ガウシアンを直接操作）</td></tr><tr><td>画質</td><td>高い（特に滑らかな表面）</td><td>高い（特にテクスチャの多いシーン）</td></tr><tr><td>アーティファクト</td><td>ぼけ（スペクトルバイアス）</td><td>ポップコーンノイズ（小さなガウシアンの残骸）</td></tr></tbody></table>
+<p>3DGS の最大の利点は<strong>リアルタイム推論</strong>です。これはゲーム、VR/AR、テレプレゼンスなどのインタラクティブな応用を可能にします。一方、メモリ使用量が大きい（数百万個のガウシアンが必要）点はトレードオフです。</p>
+<hr />
+<h2 id="1412-実装への対応">14.12 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数 / クラス</th></tr></thead><tbody><tr><td>ガウシアンモデル</td><td><code>chapters/14_gaussian_splatting/pytorch/gaussian.py</code></td><td><code>GaussianModel</code></td></tr><tr><td>3D→2D 射影</td><td><code>chapters/14_gaussian_splatting/pytorch/projection.py</code></td><td><code>project_gaussians</code></td></tr><tr><td>スプラッティング</td><td><code>chapters/14_gaussian_splatting/pytorch/splatting.py</code></td><td><code>rasterize</code></td></tr><tr><td>密度制御</td><td><code>chapters/14_gaussian_splatting/pytorch/densification.py</code></td><td><code>prune</code>, <code>densify</code></td></tr><tr><td>学習ループ</td><td><code>chapters/14_gaussian_splatting/pytorch/train.py</code></td><td><code>train</code></td></tr><tr><td>Taichi カーネル</td><td><code>chapters/14_gaussian_splatting/taichi/splatting.py</code></td><td><code>splat_kernel</code></td></tr><tr><td>PyTorch3D 版</td><td><code>chapters/14_gaussian_splatting/pytorch3d/splatting.py</code></td><td><code>rasterize_points</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/14_gaussian_splatting/pytorch/train.py</code></pre>
+<p>合成データに対して 3DGS の学習が走り、<code>outputs/</code> に学習過程の画像が保存されます。</p>
+<hr />
+<h2 id="1413-つまずきポイント">14.13 つまずきポイント</h2>
+<table><thead><tr><th>#</th><th>症状</th><th>原因</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td>共分散行列が特異</td><td>スケールが 0 に近い / 正則化なし</td><td>$\Sigma_{2D} += \epsilon I$（$\epsilon = 0.3$）</td></tr><tr><td>2</td><td>ガウシアンが飛び散る</td><td>位置の学習率が大きすぎる</td><td>lr を 1e-3 程度に下げる</td></tr><tr><td>3</td><td>色がおかしい / 虹色</td><td>SH の次数が高すぎる / 初期化が不適切</td><td>$l = 0$ から始めて徐々に上げる</td></tr><tr><td>4</td><td>ゴーストが残る</td><td>不透明度が低いガウシアンが prune されていない</td><td>opacity_threshold を上げる / prune 頻度を上げる</td></tr><tr><td>5</td><td>深度ソートが不安定</td><td>同一深度のガウシアンの順序が不定</td><td>安定ソートを使う / 微小な深度オフセットを加える</td></tr><tr><td>6</td><td>メモリ不足</td><td>ガウシアン数が爆発</td><td>prune 閾値を上げる / split を控える</td></tr><tr><td>7</td><td>学習が収束しない</td><td>密度制御のタイミングが不適切</td><td>500 iter 以降に開始、15000 iter で停止</td></tr></tbody></table>
+<hr />
+<h2 id="1414-演習">14.14 演習</h2>
+<h3 id="基礎-tier-1">基礎 (Tier 1)</h3>
+<ol><li><strong>2D ガウシアンの描画</strong>: 2D 空間で共分散行列 $\Sigma_{2D}$ を変えながら楕円を描画し、固有値・固有ベクトルと楕円の長軸・短軸の関係を確認する。</li><li><strong>アルファ合成の手計算</strong>: 3 つのガウシアン（$\alpha = [0.8, 0.5, 0.3]$, $c = [\text{赤, 緑, 青}]$）の前方-後方合成を手で計算し、第 11 章の離散体積積分と同じ式であることを確認する。</li></ol>
+<h3 id="応用-tier-2">応用 (Tier 2)</h3>
+<ol><li><strong>共分散射影の検証</strong>: 3D ガウシアンを手動で配置し、ヤコビアン射影で得た 2D 楕円をプロットする。カメラの位置を変えたときの楕円の変化を観察する。</li><li><strong>密度制御の効果</strong>: 密度制御を有効/無効にして同じシーンを学習し、ガウシアン数の推移と最終画質（PSNR）を比較する。</li></ol>
+<h3 id="発展-tier-3">発展 (Tier 3)</h3>
+<ol><li><strong>SH の次数と品質</strong>: $l_\text{max} = 0, 1, 2, 3$ で同じシーンを学習し、方向依存の見た目（鏡面反射）の再現度を比較する。</li><li><strong>NeRF vs 3DGS</strong>: 同じ合成データセットで NeRF (第 13 章) と 3DGS を学習し、学習時間・推論速度・PSNR を定量的に比較する。結果を表にまとめ、各手法が得意なシーンの特徴を考察する。</li></ol>
+<hr />
+<h2 id="次章へ教材の結び">次章へ（教材の結び）</h2>
+<p>本章で本教材の全 14 章が完結しました。第 1 章のベクトルと行列から始まり、ラスタライズ、レイトレーシング、シェーディング、モンテカルロ積分、ボリュームレンダリングと古典的な CG の技法を積み上げた上で、微分可能レンダリング、NeRF、3D Gaussian Splatting という現代の学習ベース手法へと到達しました。</p>
+<p>振り返ると、これらの最先端手法の中核には、古典 CG と同じ数学が形を変えて現れていることに気づくでしょう:</p>
+<ul><li><strong>NeRF</strong> = 第 11 章の離散体積積分 + MLP + 第 12 章の微分可能最適化</li><li><strong>3DGS</strong> = 第 5 章のラスタライズ + ガウシアン + 第 11 章のアルファ合成 + 第 12 章の微分可能最適化</li></ul>
+<p>古典を深く理解していれば、次に登場する手法がどんなものであっても「これは何章の何を置き換えたものか」と見抜けるはずです。それが本教材の目指すゴールです。</p>
+</section>
+<section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
 <h1 id="第14章-3d-gaussian-splatting">第14章 3D Gaussian Splatting</h1>
 <h2 id="問題設定">問題設定</h2>
 <p>NeRF のような暗黙表現ではなく、<strong>3D 空間に多数の異方性 Gaussian をばらまき、 各 Gaussian を画像平面にスプラットして合成する</strong>ことで、学習可能かつ リアルタイムに描画できる放射輝度場を得る (Kerbl et al., 2023)。</p>
@@ -85,27 +266,6 @@ C(p) = Σ_i T_i α_i(p) c_i ,   T_i = Π_{j&lt;i} (1 − α_j)</code></pre>
 <ul><li><code>pytest chapters/14_gaussian_splatting/tests/</code> で 11 件のユニットテスト</li><li><code>python chapters/14_gaussian_splatting/pytorch/train.py</code> → <code>outputs/</code> に loss 曲線、</li></ul>
 <p>レンダリング結果、<code>fps.txt</code> が保存される</p>
 <ul><li>投影テスト: world 原点を principal point に正しく落とすか</li><li>スプラット合成テスト: 近い赤 Gaussian が遠い青 Gaussian を覆うこと</li><li>ソート順依存テスト: 深度順を入れ替えると出力が変わる</li></ul>
-</section>
-<section class="run-section" id="run">
-<h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
-<div class="run-preview">
-<figure class="run-image"><img src="../assets/outputs/14_gaussian_splatting/loss_curve.png" alt="loss_curve" loading="lazy" /><figcaption>loss_curve.png</figcaption></figure>
-<figure class="run-image"><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="render" loading="lazy" /><figcaption>render.png</figcaption></figure>
-</div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/14_gaussian_splatting/pytorch/demo.py</code></div>
-<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-
-
-<section class="textbook">
-<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。上の章サマリと実装ガイドで学習を進められます。コードは <code>chapters/14_gaussian_splatting/</code> を参照してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 3D Gaussian Splatting</figcaption><p class="cg-viz-desc">ガウシアン楕円のアルファブレンド.</p><div class="cg-viz" data-viz="gs_splat" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="3DGS" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 固有値分解</figcaption><p class="cg-viz-desc">楕円の向きと大きさ.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="eigenvalue_decomposition" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="固有値分解" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Densification</figcaption><p class="cg-viz-desc">Clone/Split/Prune.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="densification" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="Densification" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 異方性比較</figcaption><p class="cg-viz-desc">等方性 vs 異方性.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="anisotropy_comparison" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="異方性比較" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Spherical Harmonics</figcaption><p class="cg-viz-desc">SH による色表現.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="sh_color" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="SH色" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 訓練曲線</figcaption><p class="cg-viz-desc">Gaussian 数変動と Loss.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="training_curve" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="訓練曲線" /></noscript></div></figure></blockquote>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第14章-3d-gaussian-splatting-実装ガイド">第14章 3D Gaussian Splatting — 実装ガイド</h1>
@@ -1132,7 +1292,7 @@ if __name__ == &quot;__main__&quot;:
 </div>
 </section>
         <nav class="prevnext">
-<a class="prev" href="./13_nerf.html">← 第13章 NeRF</a>
+<a class="prev" href="13_nerf.html">← 第13章 NeRF</a>
 <a class="next" href="../curriculum.html">カリキュラムへ戻る →</a>
 </nav>
       </main>

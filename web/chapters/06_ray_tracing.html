@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第06章 レイトレーシングの基礎 — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -46,11 +49,229 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</a></li><li class="lv2"><a href="#62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</a></li><li class="lv2"><a href="#63-反射レイの作り方">6.3 反射レイの作り方</a></li><li class="lv2"><a href="#64-影レイ-遮蔽を調べる">6.4 影レイ — 遮蔽を調べる</a></li><li class="lv3"><a href="#self-intersection-問題">self-intersection 問題</a></li><li class="lv2"><a href="#65-shade-関数-直接光の計算">6.5 shade 関数 — 直接光の計算</a></li><li class="lv2"><a href="#66-全体の流れ">6.6 全体の流れ</a></li><li class="lv2"><a href="#67-実装への対応">6.7 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#68-つまずきポイント">6.8 つまずきポイント</a></li><li class="lv2"><a href="#69-演習">6.9 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#再帰処理">再帰処理</a></li><li class="lv3"><a href="#再帰深度-depth">再帰深度 (depth)</a></li><li class="lv3"><a href="#反射率-reflectivity">反射率 (reflectivity)</a></li><li class="lv3"><a href="#光源の強度と位置">光源の強度と位置</a></li><li class="lv3"><a href="#自己交差の回避-eps">自己交差の回避 (eps)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv3"><a href="#歴史的背景">歴史的背景</a></li><li class="lv2"><a href="#61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</a></li><li class="lv2"><a href="#62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</a></li><li class="lv2"><a href="#63-反射ベクトルの導出">6.3 反射ベクトルの導出</a></li><li class="lv3"><a href="#ステップ-1-法線方向と接線方向への分解">ステップ 1: 法線方向と接線方向への分解</a></li><li class="lv3"><a href="#ステップ-2-法線成分のみ反転">ステップ 2: 法線成分のみ反転</a></li><li class="lv3"><a href="#反射の公式">反射の公式</a></li><li class="lv3"><a href="#検算">検算</a></li><li class="lv2"><a href="#64-屈折-snell-の法則">6.4 屈折 — Snell の法則</a></li><li class="lv3"><a href="#snell-の法則">Snell の法則</a></li><li class="lv3"><a href="#屈折方向の導出">屈折方向の導出</a></li><li class="lv3"><a href="#全反射-total-internal-reflection">全反射 (Total Internal Reflection)</a></li><li class="lv2"><a href="#65-フレネル効果">6.5 フレネル効果</a></li><li class="lv2"><a href="#66-影レイ-遮蔽を調べる">6.6 影レイ — 遮蔽を調べる</a></li><li class="lv3"><a href="#self-intersection-問題">self-intersection 問題</a></li><li class="lv2"><a href="#67-shade-関数-直接光の計算">6.7 shade 関数 — 直接光の計算</a></li><li class="lv2"><a href="#68-再帰深度の制限戦略">6.8 再帰深度の制限戦略</a></li><li class="lv3"><a href="#方法-1-固定深度制限">方法 1: 固定深度制限</a></li><li class="lv3"><a href="#方法-2-エネルギーベースの打ち切り">方法 2: エネルギーベースの打ち切り</a></li><li class="lv3"><a href="#方法-3-russian-roulette">方法 3: Russian roulette</a></li><li class="lv2"><a href="#69-全体の流れ">6.9 全体の流れ</a></li><li class="lv2"><a href="#610-実装への対応">6.10 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#611-つまずきポイント">6.11 つまずきポイント</a></li><li class="lv2"><a href="#612-演習">6.12 演習</a></li><li class="lv3"><a href="#基礎">基礎</a></li><li class="lv3"><a href="#応用">応用</a></li><li class="lv3"><a href="#発展">発展</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#再帰処理">再帰処理</a></li><li class="lv3"><a href="#再帰深度-depth">再帰深度 (depth)</a></li><li class="lv3"><a href="#反射率-reflectivity">反射率 (reflectivity)</a></li><li class="lv3"><a href="#光源の強度と位置">光源の強度と位置</a></li><li class="lv3"><a href="#自己交差の回避-eps">自己交差の回避 (eps)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">光輸送</a><span>/</span>第06章 レイトレーシングの基礎</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
+<section class="textbook">
+<div class="run-entry" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/06_ray_tracing/glass_sphere.png" alt="glass_sphere" loading="lazy" /><figcaption>glass_sphere.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/06_ray_tracing/mirror_sphere.png" alt="mirror_sphere" loading="lazy" /><figcaption>mirror_sphere.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/06_ray_tracing/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → whitted.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</div>
+<h1 id="第6章-レイトレーシング-画素から光を追いかける">第6章 レイトレーシング — 画素から光を追いかける</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>Whitted 型レイトレーサの再帰構造(直接光 + 反射 + 屈折 + 影)を説明できる。</li><li>反射ベクトルの導出を自分の手で行い、屈折方向を Snell の法則から求められる。</li><li>全反射条件とフレネル効果の基本を理解する。</li><li>再帰深度制限と self-intersection 回避の必要性を理解し、Russian roulette の考え方を説明できる。</li></ul>
+<p><strong>前提知識</strong>: 第4章 (レイと交差判定)、第5章 (ラスタライズの基礎)</p>
+<p><strong>所要時間の目安</strong>: 5〜7 時間（演習込み）</p></blockquote>
+<p>前章のラスタライズは「プリミティブから画素へ」の流れでした。本章は逆に、<strong>画素から光を追いかける</strong>手法に進みます。物理的な光は光源から出発してシーンに散乱し、目に届きますが、目に届かない光を計算しても無駄なので、<strong>逆向きに目から光線を飛ばす</strong>のがレイトレースの発想です。</p>
+<h3 id="歴史的背景">歴史的背景</h3>
+<p>レイトレーシングのアイデア自体は 1960 年代から存在しましたが、再帰的なレイトレースを CG に持ち込んだのは 1980 年の Turner Whitted の論文 "An Improved Illumination Model for Shaded Display" です。わずか数行の擬似コードで反射・屈折・影を統一的に扱える美しいフレームワークを示し、CG の歴史を変えました。現代のパストレーサやリアルタイムレイトレーシング (DXR/Vulkan RT) も、この Whitted の枠組みの延長線上にあります。</p>
+<hr />
+<h2 id="61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</h2>
+<p>Whitted のアルゴリズムは次の 4 種類の効果を統一的に扱います:</p>
+<ul><li><strong>直接光</strong>: 光源からヒット点への寄与(BRDF × 光の強度)</li><li><strong>影</strong>: ヒット点から光源までの間に遮蔽物があるかを<strong>影レイ</strong>で判定</li><li><strong>鏡面反射</strong>: ヒット点から反射方向に新しいレイを再帰的に飛ばす</li><li><strong>屈折 (透過)</strong>: ガラスや水のような透明体では、屈折方向にもレイを飛ばす</li></ul>
+<p>「再帰」がキーワードで、1 本のプライマリレイから派生するレイが木構造を成します:</p>
+<p><img src="figures/ch06/ray_tree.png" alt="レイツリー: プライマリレイから反射・屈折・影レイが分岐する様子" loading="lazy" /></p>
+<div class="mermaid">
+flowchart TD
+    C[camera 画素] -->|primary| H1[ヒット 1]
+    H1 -->|shadow| L1[光源 1]
+    H1 -->|reflection| H2[ヒット 2: 鏡面]
+    H1 -->|refraction| H3[ヒット 3: ガラス内部]
+    H2 -->|shadow| L2[光源]
+    H2 -->|reflection| H4[ヒット 4]
+    H3 -->|refraction| H5[ヒット 5: 出射]
+    H4 -->|depth=0| Stop1[停止]
+    H5 -->|depth=0| Stop2[停止]
+</div>
+<hr />
+<p class="viz-observe">カメラ位置や光源を動かすと、影や反射がどう変化するか観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.1: レイキャスト (インタラクティブ)</figcaption><p class="cg-viz-desc">3 つの球と地面に対して、カメラ位置と光源方向をドラッグして変更できます.</p><div class="cg-viz" data-viz="raycast" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="raycast" /></noscript></div></figure>
+<p class="viz-confirm">光源を球の真上に移動させると影が短くなり、横に移動させると影が長くなることを確認してください。</p>
+<p class="viz-observe">最大深度を変えると、レイツリーがどう展開するかを追ってください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.2: Whitted 再帰レイツリー (インタラクティブ)</figcaption><p class="cg-viz-desc">再帰的に分岐するレイの木構造を可視化します. 最大深度スライダーでツリーの広がりを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="ray_tree" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ray_tree" /></noscript></div></figure>
+<p class="viz-confirm">深度 1 では反射レイが出ず、深度 3 以上では再帰的な枝分かれが見えることを確認してください。</p>
+<h2 id="62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</h2>
+<p>擬似コードにすると、わずか十数行で主要な機能が表現できます:</p>
+<pre><code class="lang-python">def trace(ray, depth):
+    if depth == 0:
+        return BLACK
+    hit = closest_hit(ray, scene)
+    if hit is None:
+        return background_color
+    
+    color = shade(hit, lights)              # 直接光(影レイを含む)
+    
+    if hit.material.is_reflective:
+        refl_ray = reflect(ray, hit)        # 反射レイ
+        refl_color = trace(refl_ray, depth - 1)
+        kr = fresnel(ray, hit)              # フレネル反射率
+        color += kr * refl_color
+    
+    if hit.material.is_transparent:
+        refr_ray = refract(ray, hit)        # 屈折レイ
+        if refr_ray is not None:            # 全反射でなければ
+            refr_color = trace(refr_ray, depth - 1)
+            color += (1 - kr) * refr_color
+    
+    return color</code></pre>
+<p>再帰の深さを <code>depth</code> で制限するのが重要です。鏡同士が向かい合っていると理論上無限回跳ねますから、ここで止めないと計算が終わりません。</p>
+<hr />
+<h2 id="63-反射ベクトルの導出">6.3 反射ベクトルの導出</h2>
+<p>入射方向 $\mathbf{d}$（視線方向、単位ベクトル）、ヒット点の法線 $\mathbf{n}$（外向き単位ベクトル）に対して、鏡面反射の方向 $\mathbf{r}$ を求めます。</p>
+<h3 id="ステップ-1-法線方向と接線方向への分解">ステップ 1: 法線方向と接線方向への分解</h3>
+<p>任意のベクトル $\mathbf{d}$ は、法線方向の成分 $\mathbf{d}_\perp$ と接線方向の成分 $\mathbf{d}_\parallel$ に分解できます:</p>
+<p>$$\mathbf{d}_\perp = (\mathbf{d}\cdot\mathbf{n})\mathbf{n}, \qquad \mathbf{d}_\parallel = \mathbf{d} - \mathbf{d}_\perp$$</p>
+<h3 id="ステップ-2-法線成分のみ反転">ステップ 2: 法線成分のみ反転</h3>
+<p>鏡面反射とは「法線方向の速度成分だけ反転する」操作です。接線方向は保存されます:</p>
+<p>$$\mathbf{r} = \mathbf{d}_\parallel + (-\mathbf{d}_\perp) = \mathbf{d} - 2\mathbf{d}_\perp = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}$$</p>
+<h3 id="反射の公式">反射の公式</h3>
+<p>$$\boxed{\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}}$$</p>
+<p><img src="figures/ch06/reflection_refraction.png" alt="反射と屈折: 入射ベクトル d が法線 n に対して反射・屈折する図" loading="lazy" /></p>
+<h3 id="検算">検算</h3>
+<p>$\mathbf{d} = (1, -1, 0)/\sqrt{2}$、$\mathbf{n} = (0, 1, 0)$ のとき:</p>
+<p>$$\mathbf{d}\cdot\mathbf{n} = -1/\sqrt{2}$$</p>
+<p>$$\mathbf{r} = (1, -1, 0)/\sqrt{2} - 2 \cdot (-1/\sqrt{2}) \cdot (0, 1, 0) = (1, -1, 0)/\sqrt{2} + (0, 2, 0)/\sqrt{2} = (1, 1, 0)/\sqrt{2}$$</p>
+<p>法線を対称軸にして反転していることが確認できます。</p>
+<p>実装上の注意:</p>
+<ul><li>$\mathbf{n}$ と $\mathbf{d}$ はどちらも単位ベクトルであること。非正規化だと反射角が狂う。</li><li>鏡面反射を繰り返すと浮動小数点誤差が蓄積するので、毎回正規化し直す。</li></ul>
+<hr />
+<p class="viz-observe">入射角を変えて、反射の法則（入射角＝反射角）を視覚的に確かめてください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.3: 反射レイの計算 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角を変えて、反射方向がどう決まるかを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="reflection" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="reflection" /></noscript></div></figure>
+<p class="viz-confirm">法線に対して入射角と反射角が常に等しくなることを確認してください。</p>
+<p class="viz-observe">IOR（屈折率）を変えて、屈折方向がどう変わるかを観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.4: 屈折レイ / スネルの法則 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角と屈折率 (IOR) を変えて、屈折方向と全反射の挙動を確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="refraction" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="refraction" /></noscript></div></figure>
+<p class="viz-confirm">IOR を大きくすると屈折角が小さくなり、臨界角を超えると全反射が起きることを確認してください。</p>
+<p class="viz-observe">入射角を 0° から 90° へ変えて、反射率の変化を観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.5: フレネル効果 (インタラクティブ)</figcaption><p class="cg-viz-desc">入射角と屈折率を変えて、フレネル反射率の変化を確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="fresnel" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="fresnel" /></noscript></div></figure>
+<p class="viz-confirm">浅い角度（80° 以上）で反射率が急上昇する現象を確認してください。</p>
+<h2 id="64-屈折-snell-の法則">6.4 屈折 — Snell の法則</h2>
+<p>ガラスや水のような透明体では、光が境界面を通過するときに<strong>屈折</strong>します。</p>
+<h3 id="snell-の法則">Snell の法則</h3>
+<p>入射角 $\theta_i$ と屈折角 $\theta_t$ の関係:</p>
+<p>$$n_i \sin\theta_i = n_t \sin\theta_t$$</p>
+<p>$n_i$, $n_t$ はそれぞれ入射側・透過側の<strong>屈折率</strong> (index of refraction) です。</p>
+<table><thead><tr><th>物質</th><th>屈折率 $n$</th></tr></thead><tbody><tr><td>真空</td><td>1.0</td></tr><tr><td>空気</td><td>1.0003</td></tr><tr><td>水</td><td>1.33</td></tr><tr><td>ガラス</td><td>1.5</td></tr><tr><td>ダイヤモンド</td><td>2.42</td></tr></tbody></table>
+<h3 id="屈折方向の導出">屈折方向の導出</h3>
+<p>入射方向 $\mathbf{d}$（面に向かう方向、単位ベクトル）と法線 $\mathbf{n}$ から屈折方向 $\mathbf{t}$ を求めます。$\eta = n_i / n_t$ とおくと:</p>
+<p>$$\cos\theta_i = -\mathbf{d}\cdot\mathbf{n}$$</p>
+<p>$$\cos^2\theta_t = 1 - \eta^2(1 - \cos^2\theta_i)$$</p>
+<p>屈折方向は接線成分と法線成分に分けて:</p>
+<p>$$\mathbf{t} = \eta\,\mathbf{d} + (\eta\cos\theta_i - \cos\theta_t)\,\mathbf{n}$$</p>
+<h3 id="全反射-total-internal-reflection">全反射 (Total Internal Reflection)</h3>
+<p>$\cos^2\theta_t < 0$ となる場合、つまり:</p>
+<p>$$\eta^2(1 - \cos^2\theta_i) > 1$$</p>
+<p>のとき、屈折レイは存在せず<strong>全反射</strong>が起きます。これは $n_i > n_t$（密な媒質から疎な媒質へ出るとき）で入射角が大きい場合に発生します。水中からの浅い角度やダイヤモンドの内部反射がこれにあたります。</p>
+<p>全反射の臨界角 $\theta_c$ は:</p>
+<p>$$\sin\theta_c = \frac{n_t}{n_i}$$</p>
+<p>実装では <code>cos2_t &lt; 0</code> のチェックを入れて、全反射時は屈折レイを生成せず反射のみにします。</p>
+<hr />
+<h2 id="65-フレネル効果">6.5 フレネル効果</h2>
+<p>現実の境界面では、光の一部が反射し、残りが透過します。その比率を決めるのが<strong>フレネル方程式</strong>です。</p>
+<p>正確なフレネル方程式は偏光を考慮した複雑な式ですが、CG では<strong>Schlick 近似</strong>がほぼ標準的に使われます:</p>
+<p>$$F(\theta_i) = F_0 + (1 - F_0)(1 - \cos\theta_i)^5$$</p>
+<p>$$F_0 = \left(\frac{n_i - n_t}{n_i + n_t}\right)^2$$</p>
+<ul><li>正面入射 ($\theta_i = 0$) では $F = F_0$（ガラスなら約 4%）</li><li>浅い角度 ($\theta_i \to 90°$) では $F \to 1$（ほぼ完全鏡面反射）</li></ul>
+<p>この「斜めから見ると鏡になる」現象は日常でもよく見られます — 水面や車のボンネット、窓ガラスなど。Whitted レイトレーサでは、反射レイの寄与に $F$ を、屈折レイの寄与に $1 - F$ を掛けることでエネルギー保存を近似的に実現します。</p>
+<hr />
+<h2 id="66-影レイ-遮蔽を調べる">6.6 影レイ — 遮蔽を調べる</h2>
+<p>ヒット点 $\mathbf{p}$ から各光源 $\mathbf{L}$ に向けてレイを飛ばし、<strong>途中に何もなければ</strong>光が届いていると判断します:</p>
+<pre><code class="lang-python">def in_shadow(p, light, scene):
+    direction = normalize(light.position - p)
+    distance = length(light.position - p)
+    shadow_ray = Ray(p + eps * n, direction)
+    hit, t = closest_hit(shadow_ray, scene)
+    return hit is not None and t &lt; distance</code></pre>
+<h3 id="self-intersection-問題">self-intersection 問題</h3>
+<p>ヒット点からレイを飛ばすと、同じ三角形に<strong>自分自身</strong>が当たってしまうことがあります。浮動小数点の丸め誤差でヒット点がほんのわずか表面の内側にあるとき、新しいレイが $t \approx 0$ で自己交差するのです。結果としては「光源に行けない」と判定され、画面全体が真っ黒になります。</p>
+<p>回避策は単純で、発射点を法線方向に<strong>わずかにオフセット</strong>します:</p>
+<p>$$\mathbf{o}_\text{new} = \mathbf{p} + \epsilon \mathbf{n}, \quad \epsilon \approx 10^{-3}$$</p>
+<p>あるいは、$t > \epsilon$ を交差判定の条件に入れます（第 4 章でも触れました）。この 2 つを組み合わせるのが鉄板です。</p>
+<hr />
+<h2 id="67-shade-関数-直接光の計算">6.7 shade 関数 — 直接光の計算</h2>
+<p>ヒット点で実際の色を決めるのが <code>shade</code> 関数です。一番単純な Lambert 拡散 + 影だと:</p>
+<pre><code class="lang-python">def shade(hit, lights):
+    color = AMBIENT * hit.material.albedo  # 環境光
+    for light in lights:
+        if in_shadow(hit.p, light, scene):
+            continue
+        l = normalize(light.pos - hit.p)
+        cos_theta = max(0, dot(hit.n, l))
+        color += hit.material.albedo * light.intensity * cos_theta
+    return color</code></pre>
+<p><code>cos_theta</code> の部分が第 1 章で予告した<strong>ランバート反射</strong>です。法線と光の方向の内積で明るさが決まる、という関係。背面 (<code>cos_theta &lt; 0</code>) は <code>max(0, ...)</code> でクランプします。光がそこに届いていないので真っ暗が正解です。</p>
+<p>シェーディングモデルの奥深い話は第 8 章で詳しく扱います。ここでは「影 + Lambert」という最小構成に留めます。</p>
+<hr />
+<h2 id="68-再帰深度の制限戦略">6.8 再帰深度の制限戦略</h2>
+<p>鏡やガラスがシーンにあると、レイが何度も反射・屈折を繰り返します。制限なしでは無限ループになるため、深度制限が必要です。</p>
+<h3 id="方法-1-固定深度制限">方法 1: 固定深度制限</h3>
+<p>最も単純で、<code>depth</code> をカウンタにして毎回デクリメント:</p>
+<pre><code class="lang-python">if depth == 0:
+    return BLACK</code></pre>
+<p>典型的には <code>depth = 4〜8</code> 程度。ほとんどのシーンでは 4 回程度の反射で十分暗くなります。</p>
+<h3 id="方法-2-エネルギーベースの打ち切り">方法 2: エネルギーベースの打ち切り</h3>
+<p>累積反射率（throughput）が閾値を下回ったら停止:</p>
+<pre><code class="lang-python">if throughput &lt; 0.01:
+    return BLACK</code></pre>
+<p>フレネルと材質の反射率の掛け算で throughput は急速に減衰するため、効率的です。</p>
+<h3 id="方法-3-russian-roulette">方法 3: Russian roulette</h3>
+<p>次章のモンテカルロ法で詳しく扱いますが、確率的にレイを打ち切る手法です。throughput に応じた確率 $q$ で打ち切り、生き残ったレイは $1/(1-q)$ 倍して補正します。バイアスのない推定を保てるため、パストレーシングでは標準的な手法です。Whitted レイトレーサでは通常、方法 1 または 2 で十分です。</p>
+<hr />
+<h2 id="69-全体の流れ">6.9 全体の流れ</h2>
+<div class="mermaid">
+flowchart TD
+    Pixel([画素 i, j]) --> Primary[プライマリレイを作る<br/>camera から画素方向]
+    Primary --> Trace[trace ray, depth]
+    Trace --> Depth{depth == 0?}
+    Depth -->|Yes| ReturnBlack[返す: 黒]
+    Depth -->|No| Hit{closest_hit}
+    Hit -->|miss| Bg[返す: 背景色]
+    Hit -->|hit| Shade[shade: 直接光 + 影]
+    Shade --> Refl[reflect_ray]
+    Shade --> Refr[refract_ray]
+    Refl --> Recurse1[trace 反射, depth-1]
+    Refr --> Recurse2[trace 屈折, depth-1]
+    Recurse1 --> Fresnel["混合: F*反射 + (1-F)*屈折 + 直接光"]
+    Recurse2 --> Fresnel
+    Fresnel --> ReturnC[返す: 色]
+</div>
+<p class="viz-observe">最大深度を 1 から 5 に増やしながら、画像の変化を比べてください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 6.6: 再帰深度の影響 (インタラクティブ)</figcaption><p class="cg-viz-desc">最大深度を変えて、再帰トレースの結果がどう変わるかを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="recursion_depth" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="recursion_depth fallback" /></noscript></div></figure>
+<p class="viz-confirm">深度 4 以上ではほぼ変化がなくなることを確認してください。</p>
+<hr />
+<h2 id="610-実装への対応">6.10 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>球オブジェクト</td><td><code>chapters/06_ray_tracing/pytorch/whitted.py</code></td><td><code>SphereObj</code></td></tr><tr><td>点光源</td><td>同上</td><td><code>PointLight</code></td></tr><tr><td>最近ヒット</td><td>同上</td><td><code>closest_hit</code></td></tr><tr><td>シェード + 影</td><td>同上</td><td><code>shade_at_hit</code></td></tr><tr><td>反射レイ</td><td>同上</td><td><code>reflect_ray</code></td></tr><tr><td>屈折レイ</td><td>同上</td><td><code>refract_ray</code></td></tr><tr><td>フレネル計算</td><td>同上</td><td><code>fresnel_schlick</code></td></tr><tr><td>再帰トレース</td><td>同上</td><td><code>trace</code></td></tr><tr><td>画像生成</td><td>同上</td><td><code>render</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/06_ray_tracing/pytorch/demo.py</code></pre>
+<p><code>outputs/whitted.png</code> に 4 つの球（3 色 + 地面）のシーンが出力されます。反射する球には他の球の像が映り、地面には影が落ちているはずです。ガラス球があれば背景が屈折して歪んで見えます。これが出れば Whitted の全要素が動いている証拠です。</p>
+<hr />
+<h2 id="611-つまずきポイント">6.11 つまずきポイント</h2>
+<table><thead><tr><th>#</th><th>つまずきポイント</th><th>症状</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td><strong>self-intersection</strong></td><td>画面が真っ黒、または影がべったり</td><td>ヒット点から飛ばす全てのレイは <code>eps</code> 分だけオフセットする</td></tr><tr><td>2</td><td><strong>反射方向の符号</strong></td><td>反射像が裏返る、消える</td><td>$\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}$ で $\mathbf{d}$ は入射方向、$\mathbf{n}$ は外向き法線</td></tr><tr><td>3</td><td><strong>屈折レイの法線反転忘れ</strong></td><td>ガラス球の内側から出るとき結果がおかしい</td><td>裏面ヒット時は法線を反転し、$\eta = n_t/n_i$ に切り替える</td></tr><tr><td>4</td><td><strong>全反射チェック漏れ</strong></td><td><code>sqrt</code> に負の値が入り NaN</td><td><code>cos2_t &lt; 0</code> なら屈折レイを生成しない</td></tr><tr><td>5</td><td><strong>再帰深度制限なし</strong></td><td>スタックオーバーフロー</td><td><code>depth == 0</code> のチェックを最初に入れる</td></tr><tr><td>6</td><td><strong>反射率の初期値</strong></td><td>色の混合が意味不明</td><td>マテリアルに <code>reflectivity</code> を持たせる。デフォルト 0（完全拡散）推奨</td></tr><tr><td>7</td><td><strong>影判定の距離チェック</strong></td><td>光源の向こうの物体で影になる</td><td><code>t &lt; distance_to_light</code> を条件に入れる</td></tr><tr><td>8</td><td><strong>フレネルの $\cos\theta$ に負の値</strong></td><td>透明体の色が爆発</td><td>$\cos\theta =</td><td>\mathbf{d}\cdot\mathbf{n}</td><td>$ で絶対値を取る</td></tr></tbody></table>
+<hr />
+<h2 id="612-演習">6.12 演習</h2>
+<h3 id="基礎">基礎</h3>
+<ol><li><strong>反射方向の検算</strong>: $\mathbf{d} = (1, -1, 0)/\sqrt{2}$、$\mathbf{n} = (0, 1, 0)$ のとき、反射方向が $(1, 1, 0)/\sqrt{2}$ になることを手計算で確認する。さらに $\mathbf{d} = (0, -1, 1)/\sqrt{2}$ の場合も計算せよ。</li></ol>
+<ol><li><strong>Snell の法則の検算</strong>: 空気 ($n=1.0$) からガラス ($n=1.5$) に $\theta_i = 30°$ で入射するとき、$\theta_t$ を求めよ。逆にガラスから空気に同じ角度で出る場合は?</li></ol>
+<ol><li><strong>depth による違い</strong>: <code>depth = 1, 2, 3</code> で出力を比べる。1 なら反射なし、2 なら 1 回反射、のような階段状の差が出るはず。</li></ol>
+<h3 id="応用">応用</h3>
+<ol><li><strong>全反射の臨界角</strong>: ガラス ($n=1.5$) から空気 ($n=1.0$) に出るときの臨界角 $\theta_c$ を求めよ。ダイヤモンド ($n=2.42$) ではどうなるか。臨界角が小さいほど「内部に閉じ込められやすい」ことを説明せよ。</li></ol>
+<ol><li><strong>フレネルの効果</strong>: Schlick 近似で、ガラス ($F_0 \approx 0.04$) の $\theta_i = 0°, 30°, 60°, 80°, 89°$ での反射率 $F$ を計算し、グラフにプロットせよ。角度が浅くなると急激に反射率が上がることを確認する。</li></ol>
+<ol><li><strong>影の有無の比較</strong>: <code>in_shadow</code> 判定をスキップした場合と正しく判定した場合で、地面の陰影がどう変わるかを見る。影がなくても立体感はどこから来ているかを考察せよ。</li></ol>
+<h3 id="発展">発展</h3>
+<ol><li><strong>屈折レイトレーサの実装</strong>: ガラス球を追加して、背景が球を通して歪んで見えるシーンを描画せよ。フレネルを考慮し、反射と屈折の寄与を正しく混合すること。全反射が起きるケースも確認せよ。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>Whitted はシンプルですが、大域照明（光が何度も拡散反射する効果）や<strong>柔らかい影</strong>、<strong>ぼやけた反射</strong>を扱えません。これらを自然に扱うには、レイの方向を<strong>確率的に</strong>サンプリングする必要があります。次章はモンテカルロレンダリングの世界に入ります。</p>
+<p>→ <a href="07_monte_carlo.html">第 7 章 モンテカルロレンダリング</a></p>
+</section>
+<section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
 <h1 id="第06章-レイトレーシングの基礎">第06章 レイトレーシングの基礎</h1>
 <h2 id="問題設定">問題設定</h2>
 <p>画素ごとにレイを飛ばし、ヒットした表面を再帰的にトレースして、反射・屈折・影を含む画像を生成する。</p>
@@ -71,131 +292,6 @@
 <ul><li><strong>self-intersection</strong>: ヒット点から反射/影レイを飛ばすとき、法線方向に <code>1e-3</code> オフセットする。</li><li><strong>反射レイの向き</strong>: <code>r = d - 2(d·n)n</code> で <code>d</code> は <strong>入射方向</strong> (視線)、<code>n</code> は単位法線。</li><li><strong>再帰深度制限</strong>: 無限ループを防ぐため <code>depth &gt; 0</code> を毎回チェック。</li></ul>
 <h2 id="確認方法">確認方法</h2>
 <ul><li><code>demo.py</code> → <code>outputs/whitted.png</code> に 4 球 (3 色 + 地面) のシーン。</li><li>反射球に他球の像が映り、影が地面に落ちていれば OK。</li><li>シーンプリセット出力: <code>outputs/mirror_sphere.png</code>, <code>outputs/glass_sphere.png</code>, <code>outputs/shadowed_scene.png</code> (各 128×128)。</li><li>ノートブック <code>notebooks/01_ray_tracing.py</code> (marimo) でミラー/影シーンを対話的に確認できる。</li><li>Taichi 版は <code>taichi/scene.py::render_scene</code> で同じプリセットを kernel で描画可能。</li><li>PyTorch3D 版は <code>pytorch3d/raycast.py::raycast_sphere_scene</code> で MeshRasterizer から可視性/深度を取得する最小例を示す。</li></ul>
-</section>
-<section class="run-section" id="run">
-<h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
-<div class="run-preview">
-<figure class="run-image"><img src="../assets/outputs/06_ray_tracing/glass_sphere.png" alt="glass_sphere" loading="lazy" /><figcaption>glass_sphere.png</figcaption></figure>
-<figure class="run-image"><img src="../assets/outputs/06_ray_tracing/mirror_sphere.png" alt="mirror_sphere" loading="lazy" /><figcaption>mirror_sphere.png</figcaption></figure>
-</div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/06_ray_tracing/pytorch/demo.py</code></div>
-<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → whitted.py</code></div>
-<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-
-<section class="textbook">
-<h1 id="第6章-レイトレーシング-画素から光を追いかける">第6章 レイトレーシング — 画素から光を追いかける</h1>
-<blockquote><p><strong>この章のゴール</strong></p>
-<ul><li>Whitted 型レイトレーサの再帰構造(直接光 + 反射 + 影)を説明できる。</li><li>反射レイと影レイの発射点・方向の計算式を導出できる。</li><li>再帰深度制限と self-intersection 回避の必要性を理解する。</li></ul></blockquote>
-<p>前章のラスタライズは「プリミティブから画素へ」の流れでした。本章は逆に、<strong>画素から光を追いかける</strong>手法に戻ります。物理的な光は光源から出発してシーンに散乱し、目に届きますが、目に届かない光を計算しても無駄なので、<strong>逆向きに目から光線を飛ばす</strong>のがレイトレースの発想です。</p>
-<hr />
-<h2 id="61-whitted-レイトレーシング">6.1 Whitted レイトレーシング</h2>
-<p>レイトレースの元祖は 1980 年の Turner Whitted の論文です。このアルゴリズムは次の 3 種類の効果を統一的に扱えます:</p>
-<ul><li><strong>直接光</strong>: 光源からヒット点への寄与(BRDF × 光の強度)</li><li><strong>影</strong>: ヒット点から光源までの間に遮蔽物があるかを<strong>影レイ</strong>で判定</li><li><strong>鏡面反射・屈折</strong>: ヒット点から反射方向/屈折方向に<strong>新しいレイを再帰的に飛ばす</strong></li></ul>
-<p>「再帰」がキーワードで、1 本の最初のレイ(プライマリレイ)から派生するレイが木構造を成します:</p>
-<div class="mermaid">
-flowchart TD
-    C[camera 画素] -->|primary| H1[ヒット 1]
-    H1 -->|shadow| L1[光源 1]
-    H1 -->|reflection| H2[ヒット 2]
-    H2 -->|shadow| L2[光源]
-    H2 -->|reflection| H3[ヒット 3]
-    H3 -->|depth=0| Stop[停止]
-</div>
-<hr />
-<h2 id="62-アルゴリズムの骨格">6.2 アルゴリズムの骨格</h2>
-<p>擬似コードにすると、わずか 10 行程度で主要な機能が表現できます:</p>
-<pre><code class="lang-python">def trace(ray, depth):
-    if depth == 0:
-        return BLACK
-    hit = closest_hit(ray, scene)
-    if hit is None:
-        return background_color
-    direct = shade(hit, lights)        # 直接光(影レイを含む)
-    refl_ray = reflect(ray, hit)       # 反射レイ
-    refl_color = trace(refl_ray, depth - 1)
-    k = hit.material.reflectivity
-    return (1 - k) * direct + k * refl_color</code></pre>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: レイツリー構造</figcaption><p class="cg-viz-desc">再帰レイツリーを可視化.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="ray_tree" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="レイツリー構造" /></noscript></div></figure>
-<p>再帰の深さを <code>depth</code> で制限するのが重要です。鏡同士が向かい合っていると理論上無限回跳ねますから、ここで止めないと計算が終わりません。</p>
-<hr />
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: レイキャスト</figcaption><p class="cg-viz-desc">3 つの球と地面に対してレイキャストを実行.</p><div class="cg-viz" data-viz="raycast" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="レイキャスト" /></noscript></div></figure>
-<h2 id="63-反射レイの作り方">6.3 反射レイの作り方</h2>
-<p>入射方向 $\mathbf{d}$(視線方向、単位ベクトル)、ヒット点の法線 $\mathbf{n}$ に対して、鏡面反射の方向 $\mathbf{r}$ は:</p>
-<p>$$\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}$$</p>
-<p>導出は簡単です。$\mathbf{d}$ を法線方向の成分と接線方向の成分に分解し、法線方向の成分だけ符号反転すれば反射になります。$(\mathbf{d}\cdot\mathbf{n})$ が<strong>符号付きの法線方向成分</strong>で、それを 2 倍して引けば反転します。</p>
-<div class="mermaid">
-flowchart LR
-    D[d 入射] --> H((表面))
-    H --> R[r 反射]
-    N[n 法線] -.-> H
-</div>
-<p>実装上の注意:</p>
-<ul><li>$\mathbf{n}$ は単位ベクトル。非正規化だと反射角が狂う。</li><li>$\mathbf{d}$ も単位ベクトル。</li><li>鏡面反射を繰り返すと誤差が蓄積するので、毎回正規化し直す。</li></ul>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 反射レイの計算</figcaption><p class="cg-viz-desc">反射方向 r の計算過程を可視化.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="reflection" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="反射レイの計算" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 屈折レイ</figcaption><p class="cg-viz-desc">スネルの法則による屈折レイ計算.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="refraction" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="屈折レイ" /></noscript></div></figure>
-<hr />
-<h2 id="64-影レイ-遮蔽を調べる">6.4 影レイ — 遮蔽を調べる</h2>
-<p>ヒット点 $\mathbf{p}$ から各光源 $\mathbf{L}$ に向けてレイを飛ばし、<strong>途中に何もなければ</strong> 光が届いていると判断します:</p>
-<pre><code class="lang-python">def in_shadow(p, light, scene):
-    direction = normalize(light.position - p)
-    distance = ||light.position - p||
-    shadow_ray = Ray(p + eps * n, direction)
-    hit, t = closest_hit(shadow_ray, scene)
-    return hit is not None and t &lt; distance</code></pre>
-<h3 id="self-intersection-問題">self-intersection 問題</h3>
-<p>ヒット点からレイを飛ばすと、同じ三角形に<strong>自分自身</strong>が当たってしまうことがあります。浮動小数点の丸め誤差でヒット点がほんのわずか表面の内側にあるとき、新しいレイが $t \approx 0$ で自己交差するのです。結果としては「光源に行けない」と判定され、画面全体が真っ黒になります。</p>
-<p>回避策は単純で、発射点を法線方向に<strong>わずかにオフセット</strong>します:</p>
-<p>$$\mathbf{o}_\text{new} = \mathbf{p} + \epsilon \mathbf{n}, \quad \epsilon \approx 10^{-3}$$</p>
-<p>あるいは、$t > \epsilon$ を交差判定の条件に入れます(第 4 章でも触れました)。この 2 つを組み合わせるのが鉄板です。</p>
-<hr />
-<h2 id="65-shade-関数-直接光の計算">6.5 shade 関数 — 直接光の計算</h2>
-<p>ヒット点で実際の色を決めるのが <code>shade</code> 関数です。一番単純な Lambert 拡散 + 影だと:</p>
-<pre><code class="lang-python">def shade(hit, lights):
-    color = AMBIENT * hit.material.albedo  # 環境光
-    for light in lights:
-        if in_shadow(hit.p, light, scene):
-            continue
-        l = normalize(light.pos - hit.p)
-        cos_theta = max(0, dot(hit.n, l))
-        color += hit.material.albedo * light.intensity * cos_theta
-    return color</code></pre>
-<p><code>cos_theta</code> の部分が第 1 章で予告した<strong>ランバート反射</strong>です。法線と光の方向の内積で明るさが決まる、という関係。背面(<code>cos_theta &lt; 0</code>)は <code>max(0, ...)</code> でクランプします。光がそこに届いていないので真っ暗が正解です。</p>
-<p>シェーディングモデルの奥深い話は第 8 章で詳しく扱います。ここでは「影 + Lambert 」という最小構成に留めます。</p>
-<hr />
-<h2 id="66-全体の流れ">6.6 全体の流れ</h2>
-<div class="mermaid">
-flowchart TD
-    Pixel([画素 i, j]) --> Primary[プライマリレイを作る<br/>camera から画素方向]
-    Primary --> Trace[trace ray, depth]
-    Trace --> Depth{depth == 0?}
-    Depth -->|Yes| ReturnBlack[返す: 黒]
-    Depth -->|No| Hit{closest_hit}
-    Hit -->|miss| Bg[返す: 背景色]
-    Hit -->|hit| Shade[shade: 直接光 + 影]
-    Shade --> Refl[reflect_ray]
-    Refl --> Recurse[trace ray', depth-1]
-    Recurse --> Mix["混合: 直接*(1-k) + 反射*k"]
-    Mix --> ReturnC[返す: 色]
-</div>
-<hr />
-<h2 id="67-実装への対応">6.7 実装への対応</h2>
-<table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>球オブジェクト</td><td><code>chapters/06_ray_tracing/pytorch/whitted.py</code></td><td><code>SphereObj</code></td></tr><tr><td>点光源</td><td>同上</td><td><code>PointLight</code></td></tr><tr><td>最近ヒット</td><td>同上</td><td><code>closest_hit</code></td></tr><tr><td>シェード + 影</td><td>同上</td><td><code>shade_at_hit</code></td></tr><tr><td>再帰トレース</td><td>同上</td><td><code>trace</code></td></tr><tr><td>画像生成</td><td>同上</td><td><code>render</code></td></tr></tbody></table>
-<h3 id="動作確認">動作確認</h3>
-<pre><code class="lang-bash">uv run python chapters/06_ray_tracing/pytorch/demo.py</code></pre>
-<p><code>outputs/whitted.png</code> に 4 つの球(3 色 + 地面)のシーンが出力されます。反射する球には他の球の像が映り、地面には影が落ちているはずです。これが出れば Whitted の 3 要素がすべて動いている証拠です。</p>
-<hr />
-<h2 id="68-つまずきポイント">6.8 つまずきポイント</h2>
-<ol><li><strong>self-intersection</strong>: ヒット点から飛ばす全てのレイは <code>eps</code> 分だけオフセットする。</li><li><strong>反射方向の符号</strong>: $\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{n})\mathbf{n}$。$\mathbf{d}$ を入射方向、$\mathbf{n}$ を外向き単位法線と取り違えないこと。</li><li><strong>再帰深度制限</strong>: <code>depth == 0</code> のチェックを最初に入れる。忘れると鏡同士のシーンでスタックオーバーフロー。</li><li><strong>反射率の初期値</strong>: マテリアルに <code>reflectivity</code> を持たせ忘れると、混合が意味不明になる。デフォルト 0(完全拡散)推奨。</li><li><strong>影判定の距離チェック</strong>: 光源より先の障害物に当たった場合は影にしてはいけない。<code>t &lt; distance_to_light</code> を条件に入れる。</li></ol>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: フレネル効果</figcaption><p class="cg-viz-desc">フレネル効果を Schlick 近似で可視化.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="fresnel" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="フレネル効果" /></noscript></div></figure>
-<hr />
-<h2 id="69-演習">6.9 演習</h2>
-<ol><li><strong>反射方向の検算</strong>: $\mathbf{d} = (1, -1, 0)/\sqrt 2$、$\mathbf{n} = (0, 1, 0)$ のとき、反射方向が $(1, 1, 0)/\sqrt 2$ になることを確認する。</li><li><strong>depth による違い</strong>: <code>depth = 1, 2, 3</code> で出力を比べる。1 なら反射なし、2 なら 1 回反射、のような階段状の差が出るはず。</li><li><strong>影の有無</strong>: <code>in_shadow</code> 判定をスキップした場合と正しく判定した場合で、地面の陰影がどう変わるかを見る。</li></ol>
-<hr />
-<h2 id="次章へ">次章へ</h2>
-<p>Whitted はシンプルですが、大域照明(光が何度も拡散反射する効果)や<strong>柔らかい影</strong>、<strong>ぼやけた反射</strong>を扱えません。これらを自然に扱うには、レイの方向を<strong>確率的に</strong>サンプリングする必要があります。次章はモンテカルロレンダリングの世界に入ります。</p>
-<p>→ 第 7 章 モンテカルロレンダリング</p>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第6章-レイトレーシング-実装ガイド">第6章 レイトレーシング — 実装ガイド</h1>
@@ -249,7 +345,6 @@ def render_sphere_kernel(out, cx, cy, cz, radius, light_x, light_y, light_z):
 <h2 id="パラメータチューニング">パラメータチューニング</h2>
 <h3 id="再帰深度-depth">再帰深度 (depth)</h3>
 <ul><li><strong>デフォルト</strong>: 3</li><li><strong>1</strong>: 直接照明のみ（反射なし）</li><li><strong>3-5</strong>: 鏡面球が互いに映り込む。5 以上はほぼ変化なし</li><li><strong>コスト</strong>: 深度 N でレイ数が最大 N 倍</li></ul>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 再帰深度による品質変化</figcaption><p class="cg-viz-desc">深度 1, 2, 3, 5 での描画結果比較.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="recursion_depth" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="再帰深度による品質変化" /></noscript></div></figure>
 <h3 id="反射率-reflectivity">反射率 (reflectivity)</h3>
 <ul><li><strong>0.0</strong>: 完全拡散体。影だけ見える</li><li><strong>0.3-0.5</strong>: 部分的な鏡面反射。現実の金属に近い</li><li><strong>0.9-1.0</strong>: ほぼ完全鏡面。環境が鮮明に映る</li></ul>
 <h3 id="光源の強度と位置">光源の強度と位置</h3>

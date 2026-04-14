@@ -46,11 +46,170 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#学習と推論の分担">学習と推論の分担</a></li><li class="lv3"><a href="#ネットワークサイズ">ネットワークサイズ</a></li><li class="lv3"><a href="#サンプル数-num_samples">サンプル数 (num_samples)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#イテレーション数-iters">イテレーション数 (iters)</a></li><li class="lv3"><a href="#レイバッチサイズ-rays_per_batch">レイバッチサイズ (rays_per_batch)</a></li><li class="lv3"><a href="#位置エンコーディングの周波数数-num_freqs">位置エンコーディングの周波数数 (num_freqs)</a></li><li class="lv3"><a href="#より綺麗なレンダリングのために">より綺麗なレンダリングのために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#131-問題設定-画像から-3d-を学習する">13.1 問題設定 — 画像から 3D を学習する</a></li><li class="lv2"><a href="#132-ニューラル輝度場とは何か">13.2 ニューラル輝度場とは何か</a></li><li class="lv3"><a href="#mlp-のアーキテクチャ">MLP のアーキテクチャ</a></li><li class="lv2"><a href="#133-位置エンコーディング-高周波を学ぶための仕掛け">13.3 位置エンコーディング — 高周波を学ぶための仕掛け</a></li><li class="lv3"><a href="#フーリエ特徴量としての位置エンコーディング">フーリエ特徴量としての位置エンコーディング</a></li><li class="lv3"><a href="#なぜ効くのか-直感的な理解">なぜ効くのか — 直感的な理解</a></li><li class="lv2"><a href="#134-体積レンダリング-第-11-章の式を-mlp-で駆動する">13.4 体積レンダリング — 第 11 章の式を MLP で駆動する</a></li><li class="lv2"><a href="#135-学習パイプライン">13.5 学習パイプライン</a></li><li class="lv3"><a href="#1-イテレーションの流れ">1 イテレーションの流れ</a></li><li class="lv3"><a href="#損失関数">損失関数</a></li><li class="lv3"><a href="#背景色の処理">背景色の処理</a></li><li class="lv2"><a href="#136-階層的サンプリング-coarse-fine">13.6 階層的サンプリング — coarse + fine</a></li><li class="lv3"><a href="#coarse-パス">Coarse パス</a></li><li class="lv3"><a href="#fine-パス">Fine パス</a></li><li class="lv3"><a href="#なぜ-2-つのネットワークか">なぜ 2 つのネットワークか</a></li><li class="lv2"><a href="#137-視線方向依存の色-鏡面反射の表現">13.7 視線方向依存の色 — 鏡面反射の表現</a></li><li class="lv2"><a href="#138-学習の実際">13.8 学習の実際</a></li><li class="lv3"><a href="#ハイパーパラメータの目安">ハイパーパラメータの目安</a></li><li class="lv3"><a href="#学習曲線の見方">学習曲線の見方</a></li><li class="lv2"><a href="#139-nerf-の限界">13.9 NeRF の限界</a></li><li class="lv2"><a href="#1310-実装への対応">13.10 実装への対応</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#1311-つまずきポイント">13.11 つまずきポイント</a></li><li class="lv2"><a href="#1312-演習">13.12 演習</a></li><li class="lv3"><a href="#基礎-tier-1">基礎 (Tier 1)</a></li><li class="lv3"><a href="#応用-tier-2">応用 (Tier 2)</a></li><li class="lv3"><a href="#発展-tier-3">発展 (Tier 3)</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第13章 NeRF</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
+        <section class="textbook">
+<div class="run-entry" id="run">
+<h2>実行のしかた (デモ起点で読む)</h2>
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/13_nerf/loss_curve.png" alt="loss_curve" loading="lazy" /><figcaption>loss_curve.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/13_nerf/novel_view.png" alt="novel_view" loading="lazy" /><figcaption>novel_view.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/13_nerf/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → dataset.py → render.py → train.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</div>
+<h1 id="第13章-nerf-ニューラル輝度場で3dを学習する">第13章 NeRF — ニューラル輝度場で3Dを学習する</h1>
+<blockquote><p><strong>この章のゴール</strong></p>
+<ul><li>NeRF の問題設定「複数視点の画像から 3D シーンを学習する」を正確に述べられる。</li><li>位置エンコーディング $\gamma(p)$ がなぜ必要かを、MLP の周波数バイアスの観点から説明できる。</li><li>第 11 章の体積積分を MLP に接続し、画像損失からネットワークを学習するパイプラインを組める。</li><li>階層的サンプリング (coarse/fine) の仕組みとその効果を理解する。</li></ul>
+<p><strong>前提知識</strong>: 第 11 章（ボリュームレンダリングの離散体積積分）、第 12 章（微分可能レンダリングの最適化ループ）、ニューラルネットワークの基礎（順伝播・逆伝播・SGD）。</p>
+<p><strong>所要時間の目安</strong>: 5〜7 時間（演習込み）</p></blockquote>
+<hr />
+<h2 id="131-問題設定-画像から-3d-を学習する">13.1 問題設定 — 画像から 3D を学習する</h2>
+<p>カメラの位置と向きが既知の複数枚の画像が与えられたとき、シーンの 3D 表現を獲得し、<strong>学習に使っていない新しい視点からの画像を合成</strong>（新視点合成, novel view synthesis）できるようにする。これが NeRF の解く問題です。</p>
+<p><img src="figures/ch13/nerf_overview.png" alt="複数視点画像から新視点を合成する概念図" loading="lazy" /></p>
+<p>従来のアプローチ（メッシュ復元、ポイントクラウドなど）と異なり、NeRF は 3D シーンを<strong>連続関数</strong>として表現します。メッシュの頂点数やポイントの数に縛られず、空間の任意の位置で密度と色を問い合わせることができます。</p>
+<hr />
+<h2 id="132-ニューラル輝度場とは何か">13.2 ニューラル輝度場とは何か</h2>
+<p>NeRF は 3D 空間を<strong>輝度場</strong> (radiance field) としてモデル化します。具体的には、以下の連続関数をニューラルネットワーク（MLP）で近似します:</p>
+<p>$$F_\Theta : (\mathbf{x}, \mathbf{d}) \mapsto (\sigma, \mathbf{c})$$</p>
+<ul><li>$\mathbf{x} = (x, y, z)$: 空間上の位置</li><li>$\mathbf{d} = (\theta, \phi)$: 視線方向（球面座標の 2 自由度）</li><li>$\sigma \in [0, \infty)$: 密度（体積吸収係数。第 11 章の $\sigma$ と同じ）</li><li>$\mathbf{c} = (r, g, b) \in [0, 1]^3$: その位置・方向での放射色</li></ul>
+<p><strong>密度 $\sigma$ は位置のみの関数</strong>であり、視線方向に依存しません。これは物理的に自然です — 物体がそこに「在る」かどうかは、見る方向によりません。一方、<strong>色 $\mathbf{c}$ は視線方向にも依存</strong>し、鏡面反射のような方向依存の見た目を表現できます。</p>
+<h3 id="mlp-のアーキテクチャ">MLP のアーキテクチャ</h3>
+<pre><code>入力: γ(x) ──→ [256×8層 MLP] ──→ σ (密度)
+                    ↓
+              + γ(d) ──→ [128×1層] ──→ c (RGB色)</code></pre>
+<p>論文版は 8 層 × 256 ユニットの MLP ですが、本教材では 4 層 × 64 ユニットの小規模版を使います。$\sigma$ には <code>softplus</code> を適用して非負を保証し、色には <code>sigmoid</code> を適用して $[0, 1]$ に収めます。</p>
+<p class="viz-observe">MLP がどのような層構造で密度と色を出力するか、ネットワーク構造図で確認してみましょう。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.1: MLP ネットワーク構造 (インタラクティブ)</figcaption><p class="cg-viz-desc">NeRF の MLP アーキテクチャを図解します。位置エンコーディングから密度・色の出力までの層構造と分岐を確認できます。</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="mlp_structure" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="mlp_structure" /></noscript></div></figure>
+<p class="viz-confirm">位置入力から密度を出力した後、方向入力を追加して色を出力する分岐構造が見えましたか。この構造が「密度は位置のみ、色は位置+方向」という物理的制約を実現しています。</p>
+<hr />
+<h2 id="133-位置エンコーディング-高周波を学ぶための仕掛け">13.3 位置エンコーディング — 高周波を学ぶための仕掛け</h2>
+<p>MLP に座標 $(x, y, z)$ を直接入力すると、出力はぼやけた低周波の関数にしかなりません。これは MLP が持つ<strong>スペクトルバイアス</strong>（低周波を先に、高周波をなかなか学ばない性質）に起因します。</p>
+<h3 id="フーリエ特徴量としての位置エンコーディング">フーリエ特徴量としての位置エンコーディング</h3>
+<p>NeRF は入力をフーリエ基底で持ち上げる<strong>位置エンコーディング</strong> $\gamma$ を使います:</p>
+<p>$$\gamma(p) = \left(p,\; \sin(2^0 \pi p),\; \cos(2^0 \pi p),\; \sin(2^1 \pi p),\; \cos(2^1 \pi p),\; \dots,\; \sin(2^{L-1} \pi p),\; \cos(2^{L-1} \pi p)\right)$$</p>
+<p>入力 $p$ が 1 次元なら、出力は $1 + 2L$ 次元になります。3D 座標 $(x, y, z)$ の各成分に個別に適用するので、出力は $3(1 + 2L)$ 次元です。</p>
+<table><thead><tr><th>パラメータ</th><th>教材版</th><th>論文版</th></tr></thead><tbody><tr><td>位置の $L$</td><td>6</td><td>10</td></tr><tr><td>方向の $L$</td><td>4</td><td>4</td></tr><tr><td>位置の出力次元</td><td>$3 \times 13 = 39$</td><td>$3 \times 21 = 63$</td></tr><tr><td>方向の出力次元</td><td>$3 \times 9 = 27$</td><td>$3 \times 9 = 27$</td></tr></tbody></table>
+<h3 id="なぜ効くのか-直感的な理解">なぜ効くのか — 直感的な理解</h3>
+<p>$\sin(2^k \pi p)$ は周波数 $2^k$ の振動です。$k$ が大きいほど $p$ の微小な変化に敏感に反応します。MLP はこれらの高周波入力を線形結合するだけで、シーンの細かいディテール（テクスチャのエッジ、細い構造）を表現できるようになります。</p>
+<p><img src="figures/ch13/positional_encoding_effect.png" alt="位置エンコーディングなしとありの比較" loading="lazy" /></p>
+<p class="viz-observe">位置エンコーディングの有無でレンダリング結果がどう変わるか、インタラクティブに比較してみましょう。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.2: 位置エンコーディングの効果 (インタラクティブ)</figcaption><p class="cg-viz-desc">位置エンコーディングなし (低周波のみ) とあり (高周波も学習可能) の出力を比較します。周波数数 L を変えたときの変化も確認できます。</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="pe_effect" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="pe_effect" /></noscript></div></figure>
+<p class="viz-confirm">エンコーディングなしではぼやけた結果しか得られず、周波数数 L を増やすほど細かいディテールが再現されることが確認できましたか。</p>
+<hr />
+<h2 id="134-体積レンダリング-第-11-章の式を-mlp-で駆動する">13.4 体積レンダリング — 第 11 章の式を MLP で駆動する</h2>
+<p>NeRF のレンダリングは、第 11 章で学んだ離散体積積分<strong>そのもの</strong>です。唯一の違いは、$(\sigma_i, \mathbf{c}_i)$ が解析的な密度場ではなく <strong>MLP の出力</strong>である点です。</p>
+<p>カメラ原点 $\mathbf{o}$ から方向 $\mathbf{d}$ に発射したレイに沿って $N$ 個のサンプル点を取り:</p>
+<p>$$\mathbf{r}(t_i) = \mathbf{o} + t_i \mathbf{d}$$</p>
+<p>各点で MLP を評価して $(\sigma_i, \mathbf{c}_i) = F_\Theta(\gamma(\mathbf{r}(t_i)), \gamma(\mathbf{d}))$ を得ます。離散体積積分は:</p>
+<p>$$\hat{C}(\mathbf{r}) = \sum_{i=1}^{N} T_i \alpha_i \mathbf{c}_i$$</p>
+<p>ここで:</p>
+<ul><li>$\alpha_i = 1 - \exp(-\sigma_i \delta_i)$ : 区間の不透明度（第 11 章と同じ）</li><li>$T_i = \prod_{j=1}^{i-1}(1 - \alpha_j)$ : 累積透過率（第 11 章と同じ）</li><li>$\delta_i = t_{i+1} - t_i$ : サンプル間隔</li></ul>
+<p>この式は $\Theta$（MLP の重み）について微分可能です。PyTorch の <code>autograd</code> がレンダリング全体の計算グラフを辿り、MLP の重みまで勾配を伝えてくれます。</p>
+<hr />
+<h2 id="135-学習パイプライン">13.5 学習パイプライン</h2>
+<p>NeRF の学習は、第 12 章で学んだ微分可能レンダリングの最適化ループを<strong>レイ単位</strong>で行います。</p>
+<h3 id="1-イテレーションの流れ">1 イテレーションの流れ</h3>
+<pre><code>1. バッチのレイを選ぶ (rays_o, rays_d, target_rgb)
+2. レイに沿ってサンプル点を取る
+3. 各サンプル点で MLP を評価 → (σ_i, c_i)
+4. 離散体積積分で画素色 Ĉ(r) を計算
+5. MSE 損失: L = ||Ĉ(r) - C*(r)||²
+6. 逆伝播: ∂L/∂Θ
+7. パラメータ更新: Θ ← Θ - η · ∂L/∂Θ</code></pre>
+<div class="mermaid">
+flowchart TD
+    D["学習画像群"] -->|"バッチレイ"| S["サンプル点生成"]
+    S --> M["MLP: F_Θ(γ(x), γ(d))"]
+    M --> V["体積積分"]
+    V --> L["MSE 損失"]
+    D -->|"正解色"| L
+    L -->|"∂L/∂Θ"| M
+</div>
+<h3 id="損失関数">損失関数</h3>
+<p>$$\mathcal{L} = \frac{1}{|\mathcal{R}|} \sum_{\mathbf{r} \in \mathcal{R}} \|\hat{C}(\mathbf{r}) - C^*(\mathbf{r})\|^2$$</p>
+<p>$\mathcal{R}$ はバッチ内のレイ集合、$C^*(\mathbf{r})$ は学習画像から取得した正解の画素色です。</p>
+<h3 id="背景色の処理">背景色の処理</h3>
+<p>レイがシーンを突き抜けた場合（$T_{N+1}$ が残る場合）、残留透過率を背景色に掛けて加算します:</p>
+<p>$$\hat{C}(\mathbf{r}) = \sum_{i=1}^{N} T_i \alpha_i \mathbf{c}_i + T_{N+1} \cdot \mathbf{c}_\text{bg}$$</p>
+<p>白背景 $\mathbf{c}_\text{bg} = (1, 1, 1)$ で学習するのが一般的です。これを忘れると背景が黒くなり、ロスが下がりにくくなります。</p>
+<hr />
+<h2 id="136-階層的サンプリング-coarse-fine">13.6 階層的サンプリング — coarse + fine</h2>
+<p>等間隔サンプリングでは、空間のほとんどが空（$\sigma \approx 0$）の場合にサンプルを大量に浪費します。NeRF はこれを <strong>2 段階のサンプリング</strong>で解決します。</p>
+<h3 id="coarse-パス">Coarse パス</h3>
+<p>$N_c = 64$ 点をストラティファイドサンプリングで取り、粗い MLP（coarse network）で $(\sigma_i, \mathbf{c}_i)$ を評価。体積積分の重み $w_i = T_i \alpha_i$ を計算します。</p>
+<h3 id="fine-パス">Fine パス</h3>
+<p>$w_i$ を正規化して確率分布（PDF）を構築し、逆 CDF サンプリングで $N_f = 128$ 点を<strong>密度が高い領域に集中</strong>させます。coarse のサンプルと合わせて fine network で再評価し、最終的な色を得ます。</p>
+<p>$$\hat{w}_i = \frac{w_i}{\sum_j w_j}, \qquad \text{CDF}(i) = \sum_{j \le i} \hat{w}_i$$</p>
+<p>逆 CDF サンプリング: 一様乱数 $u \sim U(0, 1)$ に対して $\text{CDF}^{-1}(u)$ を求め、新しいサンプル点の $t$ 値とします。</p>
+<p><img src="figures/ch13/hierarchical_sampling.png" alt="coarse サンプルと fine サンプルの分布" loading="lazy" /></p>
+<h3 id="なぜ-2-つのネットワークか">なぜ 2 つのネットワークか</h3>
+<p>coarse network は「どこに物体があるか」を大まかに把握する役割、fine network は集中したサンプルで<strong>細部を正確に再現</strong>する役割です。損失関数は両方のネットワークに適用します:</p>
+<p>$$\mathcal{L} = \mathcal{L}_\text{coarse} + \mathcal{L}_\text{fine}$$</p>
+<p class="viz-observe">階層的サンプリングの各ステップを段階的に見てみましょう。粗サンプルの重みがどのように fine サンプルの配置を決めるかに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.3: NeRF 階層サンプリング (インタラクティブ)</figcaption><p class="cg-viz-desc">粗サンプル → 重み計算 → 細サンプル → 統合の 4 ステップを段階的に表示します。ポジショナルエンコーディングの周波数可視化も収録しています。</p><div class="cg-viz" data-viz="nerf_march" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="nerf_march fallback" /></noscript></div></figure>
+<p class="viz-confirm">coarse パスの重み (密度が高い領域) に fine サンプルが集中している様子が確認できましたか。これにより少ないサンプル数でも表面付近の細部を捉えられます。</p>
+<hr />
+<h2 id="137-視線方向依存の色-鏡面反射の表現">13.7 視線方向依存の色 — 鏡面反射の表現</h2>
+<p>NeRF のもう 1 つの工夫は、色 $\mathbf{c}$ が<strong>視線方向 $\mathbf{d}$</strong> にも依存する点です。</p>
+<p>同じ位置でも、見る角度によって色が変わる現象は日常的です: 水面の反射、金属の光沢、プラスチックのハイライト。第 8 章で学んだ BRDF の鏡面反射項 (specular) がまさにこれです。</p>
+<p>MLP のアーキテクチャでは、位置 $\mathbf{x}$ から密度 $\sigma$ と中間特徴量を出力した後、方向 $\mathbf{d}$ を追加入力して色 $\mathbf{c}$ を出力するという<strong>分岐構造</strong>で実現します:</p>
+<pre><code>γ(x) → [MLP 本体] → σ, 特徴量 h
+                           ↓
+                     h + γ(d) → [追加層] → c</code></pre>
+<p>こうすることで「密度は位置のみ、色は位置+方向」という物理的な制約がアーキテクチャに組み込まれます。</p>
+<p class="viz-observe">視線方向を変えたときに同じ位置の色がどう変化するか、インタラクティブに確認してみましょう。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.4: 視線方向依存の色変化 (インタラクティブ)</figcaption><p class="cg-viz-desc">同じ位置でも視線方向によって色が変わる様子を可視化します。鏡面反射のハイライトが見る角度で移動することを確認できます。</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="view_dependent_color" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="view_dependent_color" /></noscript></div></figure>
+<p class="viz-confirm">視線方向を変えるとハイライトの位置や強さが変わることが確認できましたか。これが NeRF が鏡面反射を表現できる仕組みです。</p>
+<p class="viz-observe">学習した NeRF から新しい視点の画像を合成する様子を見てみましょう。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.5: 新視点合成 (インタラクティブ)</figcaption><p class="cg-viz-desc">学習済み NeRF を使って、訓練データにない新しいカメラ位置からの画像を合成します。カメラを動かして自由に視点を変えられます。</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="novel_view" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="novel_view" /></noscript></div></figure>
+<p class="viz-confirm">訓練に使っていない視点からでも、シーンの形状と色が正しく再現されていることを確認してください。これが NeRF の新視点合成能力です。</p>
+<hr />
+<h2 id="138-学習の実際">13.8 学習の実際</h2>
+<h3 id="ハイパーパラメータの目安">ハイパーパラメータの目安</h3>
+<table><thead><tr><th>パラメータ</th><th>教材版</th><th>論文版</th></tr></thead><tbody><tr><td>MLP 幅</td><td>64</td><td>256</td></tr><tr><td>MLP 深さ</td><td>4 層</td><td>8 層</td></tr><tr><td>coarse サンプル数</td><td>32</td><td>64</td></tr><tr><td>fine サンプル数</td><td>64</td><td>128</td></tr><tr><td>バッチレイ数</td><td>512</td><td>4096</td></tr><tr><td>学習率 (Adam)</td><td>5e-3</td><td>5e-4</td></tr><tr><td>イテレーション数</td><td>500–5000</td><td>200K–500K</td></tr></tbody></table>
+<h3 id="学習曲線の見方">学習曲線の見方</h3>
+<ul><li><strong>序盤 (~100 iter)</strong>: ロスが急速に下がる。大まかな形状が現れる。</li><li><strong>中盤 (100--1000)</strong>: 色が安定し始める。ぼやけた領域が徐々にシャープに。</li><li><strong>終盤 (1000~)</strong>: 高周波ディテールが徐々に改善。ロスの下がり方は緩やかに。</li></ul>
+<p>教材の小規模データ（球 1 個、6 視点）なら 500 イテレーション程度で概形が収束します。</p>
+<p class="viz-observe">学習の各段階でレンダリング品質がどう変化するか、訓練収束の過程を確認しましょう。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.6: 訓練収束の過程 (インタラクティブ)</figcaption><p class="cg-viz-desc">学習イテレーションの進行に伴い、ぼやけたノイズから徐々にシーンの形状と色が浮かび上がる過程を確認できます。</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="training_convergence" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="training_convergence" /></noscript></div></figure>
+<p class="viz-confirm">序盤では大まかな形状のみ、中盤で色が安定し、終盤でディテールが改善される過程が見えましたか。これが学習曲線の各段階に対応しています。</p>
+<p class="viz-observe">最適化の進行を連続的に観察してみましょう。初期のランダムなノイズから球のシルエットと陰影が浮かび上がる様子に注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 13.7: 最適化の進行 (インタラクティブ)</figcaption><p class="cg-viz-desc">NeRF の学習が進むにつれ、ノベルビュー (訓練データにない視点) のレンダリング品質がどう変化するかを観察できます。</p><div class="cg-viz" data-viz="optim_progress" data-chapter="13_nerf" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="optim_progress" /></noscript></div></figure>
+<p class="viz-confirm">MLP が密度場と色場を学習するにつれ、ランダムなノイズから球のシルエットと陰影が浮かび上がる過程が確認できましたか。</p>
+<hr />
+<h2 id="139-nerf-の限界">13.9 NeRF の限界</h2>
+<p>NeRF は画期的な手法ですが、いくつかの限界があります:</p>
+<table><thead><tr><th>限界</th><th>原因</th><th>後続研究での対策</th></tr></thead><tbody><tr><td>学習が遅い（時間~日単位）</td><td>レイごとに MLP を数百回評価</td><td>Instant-NGP (ハッシュ格子), TensoRF</td></tr><tr><td>推論も遅い</td><td>同上</td><td>ベイクド NeRF, 3DGS (第 14 章)</td></tr><tr><td>静的シーンのみ</td><td>時間軸がない</td><td>D-NeRF, Nerfies</td></tr><tr><td>カメラ位置が必要</td><td>COLMAP 等の前処理に依存</td><td>NeRF-- (カメラ同時最適化)</td></tr><tr><td>ぼけやすい</td><td>MLP のスペクトルバイアス</td><td>Mip-NeRF (円錐追跡)</td></tr></tbody></table>
+<p>第 14 章の 3D Gaussian Splatting は、特に<strong>速度</strong>の問題を劇的に解決する手法です。</p>
+<hr />
+<h2 id="1310-実装への対応">13.10 実装への対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル</th><th>関数 / クラス</th></tr></thead><tbody><tr><td>位置エンコーディング</td><td><code>chapters/13_nerf/pytorch/positional_encoding.py</code></td><td><code>PositionalEncoding</code></td></tr><tr><td>MLP</td><td><code>chapters/13_nerf/pytorch/nerf_network.py</code></td><td><code>NeRFNetwork</code></td></tr><tr><td>体積レンダリング</td><td><code>chapters/13_nerf/pytorch/volume_rendering.py</code></td><td><code>volume_render</code></td></tr><tr><td>階層サンプリング</td><td><code>chapters/13_nerf/pytorch/hierarchical_sampling.py</code></td><td><code>sample_pdf</code>, <code>hierarchical_t_vals</code></td></tr><tr><td>学習ループ</td><td><code>chapters/13_nerf/pytorch/train.py</code></td><td><code>train</code></td></tr><tr><td>推論カーネル (Taichi)</td><td><code>chapters/13_nerf/taichi/nerf.py</code></td><td><code>volume_composite_kernel</code></td></tr></tbody></table>
+<h3 id="動作確認">動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/13_nerf/pytorch/train.py</code></pre>
+<p>合成データ（単色球）に対して学習が走り、<code>outputs/</code> に学習過程の画像が保存されます。</p>
+<hr />
+<h2 id="1311-つまずきポイント">13.11 つまずきポイント</h2>
+<table><thead><tr><th>#</th><th>症状</th><th>原因</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td>出力が真っ白 / 真っ黒</td><td>背景色の加算を忘れている</td><td>$\hat{C} += T_{N+1} \cdot c_\text{bg}$ を追加</td></tr><tr><td>2</td><td>全体がぼやけた単色</td><td>位置エンコーディングなし / $L$ が小さい</td><td>$L \ge 6$ でエンコード</td></tr><tr><td>3</td><td>ロスが下がらない</td><td>学習率が不適切 / ネットワークが小さい</td><td>lr を調整 / hidden_dim を増やす</td></tr><tr><td>4</td><td>縞模様 (バンディング)</td><td>サンプル数が少なすぎる</td><td>$N \ge 64$、ストラティファイドサンプリングを使う</td></tr><tr><td>5</td><td>新視点がぼける</td><td>学習視点が少ない</td><td>視点数を増やす（6 → 20 以上）</td></tr><tr><td>6</td><td>密度が空間全体に広がる</td><td>σ の活性化が不適切</td><td><code>softplus</code> または <code>relu</code> で非負に制約</td></tr><tr><td>7</td><td>exclusive cumsum のバグ</td><td>$T_i$ に自分の $\alpha_i$ を含めてしまう</td><td>第 11 章の実装を再確認</td></tr></tbody></table>
+<hr />
+<h2 id="1312-演習">13.12 演習</h2>
+<h3 id="基礎-tier-1">基礎 (Tier 1)</h3>
+<ol><li><strong>位置エンコーディングの可視化</strong>: $p \in [-1, 1]$ に対して $\gamma(p)$ の各成分をプロットし、$L$ を変えたときの周波数帯域を確認する。</li><li><strong>体積積分の手計算</strong>: 3 サンプル点 ($\sigma = [0.5, 1.0, 0.2]$, $\delta = [0.1, 0.1, 0.1]$, $c = [\text{赤, 緑, 青}]$) に対して $T_i, \alpha_i$ を手で計算し、最終色を求める。</li></ol>
+<h3 id="応用-tier-2">応用 (Tier 2)</h3>
+<ol><li><strong>coarse のみ vs. coarse + fine</strong>: 階層サンプリングを有効/無効にして学習し、同じイテレーション数での PSNR を比較する。</li><li><strong>方向依存性の確認</strong>: 教材版を拡張して方向入力を追加し、鏡面反射のある球を学習させる。方向なし版との出力を比較する。</li></ol>
+<h3 id="発展-tier-3">発展 (Tier 3)</h3>
+<ol><li><strong>ハッシュ格子エンコーディング</strong>: 位置エンコーディングをマルチレベルハッシュ格子（Instant-NGP 方式）に置き換え、学習速度の変化を測定する。</li><li><strong>独自データでの学習</strong>: スマートフォンで撮影した物体の写真（20 枚程度）と COLMAP で得たカメラパラメータを使い、NeRF を学習してみる。</li></ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>NeRF は「MLP + 体積レンダリング」で高品質な新視点合成を実現しましたが、1 画素あたり数百回の MLP 評価が必要なため、学習にも推論にも時間がかかります。</p>
+<p>次章の <strong>3D Gaussian Splatting</strong> は、シーンを MLP ではなく<strong>陽なパラメータを持つ 3D ガウシアンの集合</strong>で表現します。MLP を一切使わないため推論が桁違いに速く、リアルタイムレンダリングが可能です。しかし体積レンダリング（アルファ合成）の本質は同じであり、本章で学んだ知識がそのまま活きます。</p>
+<p><a href="./14_gaussian_splatting.html">→ 第 14 章 3D Gaussian Splatting — 点群ベースの高速レンダリング</a></p>
+</section>
+<section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
 <h1 id="第13章-nerf-ニューラル輝度場">第13章 NeRF — ニューラル輝度場</h1>
 <h2 id="問題設定">問題設定</h2>
 <p>離散サーフェス表現 (三角メッシュ・ボクセル) ではなく、座標を MLP に写像する <strong>連続的な密度場 + 色場</strong> $(\sigma(\mathbf{x}), \mathbf{c}(\mathbf{x}))$ を 学習し、多視点画像から 3D シーンを復元する.</p>
@@ -79,28 +238,6 @@ C   = Σ T_i α_i c_i</code></pre>
 <p>PyTorch 版と数値一致するかをテストする概念実装</p>
 <ul><li><strong>PyTorch3D</strong>: <code>ImplicitRenderer</code> に渡すための <code>(densities, features)</code> 返却関数を</li></ul>
 <p>薄いラッパで提供. PyTorch3D がない環境では pytest marker で自動スキップ</p>
-</section>
-<section class="run-section" id="run">
-<h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
-<div class="run-preview">
-<figure class="run-image"><img src="../assets/outputs/13_nerf/loss_curve.png" alt="loss_curve" loading="lazy" /><figcaption>loss_curve.png</figcaption></figure>
-<figure class="run-image"><img src="../assets/outputs/13_nerf/novel_view.png" alt="novel_view" loading="lazy" /><figcaption>novel_view.png</figcaption></figure>
-</div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/13_nerf/pytorch/demo.py</code></div>
-<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → dataset.py → render.py → train.py</code></div>
-<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-
-
-<section class="textbook">
-<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。上の章サマリと実装ガイドで学習を進められます。コードは <code>chapters/13_nerf/</code> を参照してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: NeRF 階層サンプリング</figcaption><p class="cg-viz-desc">粗→細サンプル.</p><div class="cg-viz" data-viz="nerf_march" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="NeRF" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: Positional Encoding</figcaption><p class="cg-viz-desc">PE なし vs あり.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="pe_effect" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="PE" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: NeRF MLP</figcaption><p class="cg-viz-desc">位置→σ / 位置+方向→RGB.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="mlp_structure" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="MLP" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 新視点合成</figcaption><p class="cg-viz-desc">訓練外視点レンダリング.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="novel_view" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="Novel View" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: View-Dependent Color</figcaption><p class="cg-viz-desc">視線方向依存の色変化.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="view_dependent_color" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="View-Dependent" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 訓練収束</figcaption><p class="cg-viz-desc">Loss/PSNR と品質変化.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="training_convergence" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="訓練収束" /></noscript></div></figure></blockquote>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第13章-nerf-実装ガイド">第13章 NeRF — 実装ガイド</h1>

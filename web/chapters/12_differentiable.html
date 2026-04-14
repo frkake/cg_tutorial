@@ -46,12 +46,280 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#ソフト化の手法">ソフト化の手法</a></li><li class="lv3"><a href="#sharpness-ソフト化の鋭さ">sharpness (ソフト化の鋭さ)</a></li><li class="lv3"><a href="#学習率-lr">学習率 (lr)</a></li><li class="lv3"><a href="#イテレーション数-iters">イテレーション数 (iters)</a></li><li class="lv3"><a href="#blur_radius-pytorch3d">blur_radius (PyTorch3D)</a></li><li class="lv3"><a href="#より良い最適化結果のために">より良い最適化結果のために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#121-逆レンダリングとは何か">12.1 逆レンダリングとは何か</a></li><li class="lv3"><a href="#なぜ微分が必要か">なぜ「微分」が必要か</a></li><li class="lv2"><a href="#122-通常のラスタライズはなぜ微分できないか">12.2 通常のラスタライズはなぜ微分できないか</a></li><li class="lv2"><a href="#123-ソフトラスタライズ-sigmoid-でエッジを滑らかに">12.3 ソフトラスタライズ</a></li><li class="lv3"><a href="#sharpness-の役割">sharpness の役割</a></li><li class="lv3"><a href="#sigmoid-の勾配">sigmoid の勾配</a></li><li class="lv2"><a href="#124-損失関数">12.4 損失関数</a></li><li class="lv3"><a href="#mse-の勾配">MSE の勾配</a></li><li class="lv3"><a href="#その他の損失関数">その他の損失関数</a></li><li class="lv2"><a href="#125-最適化ループ">12.5 最適化ループ</a></li><li class="lv3"><a href="#何を最適化できるか">何を最適化できるか</a></li><li class="lv3"><a href="#実装のポイント">実装のポイント</a></li><li class="lv2"><a href="#126-勾配がレンダリングを通り抜ける仕組み">12.6 勾配がレンダリングを「通り抜ける」仕組み</a></li><li class="lv2"><a href="#127-第5章との接続">12.7 第5章との接続</a></li><li class="lv2"><a href="#128-複数オブジェクトとオクルージョン">12.8 複数オブジェクトとオクルージョン</a></li><li class="lv3"><a href="#ソフト深度合成">ソフト深度合成</a></li><li class="lv3"><a href="#勾配の伝搬とオクルージョン">勾配の伝搬とオクルージョン</a></li><li class="lv2"><a href="#129-応用例-テクスチャ最適化">12.9 応用例: テクスチャ最適化</a></li><li class="lv2"><a href="#1210-実装への対応">12.10 実装への対応</a></li><li class="lv2"><a href="#1211-歴史と発展">12.11 歴史と発展</a></li><li class="lv2"><a href="#1212-つまずきポイント">12.12 つまずきポイント</a></li><li class="lv2"><a href="#1213-演習">12.13 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">最適化</a><span>/</span>第12章 微分可能レンダリング</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
-<h1 id="第12章-微分可能レンダリング">第12章 微分可能レンダリング</h1>
+<section class="textbook">
+<div class="run-entry" id="run">
+<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<div class="run-preview">
+<figure class="run-image"><img src="../assets/outputs/12_differentiable/after.png" alt="after" loading="lazy" /><figcaption>after.png</figcaption></figure>
+<figure class="run-image"><img src="../assets/outputs/12_differentiable/before.png" alt="before" loading="lazy" /><figcaption>before.png</figcaption></figure>
+</div>
+<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/12_differentiable/pytorch/demo.py</code></div>
+<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → diff_sphere.py</code></div>
+<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
+</div>
+<h1 id="第12章-微分可能レンダリング">第12章 微分可能レンダリング — 画像から3Dを逆推定する</h1>
+<blockquote>
+<p><strong>この章のゴール</strong></p>
+<ul>
+<li>「画像を見て 3D パラメータを逆推定する」逆レンダリング問題の定式化を理解する。</li>
+<li>通常のラスタライズがなぜ微分不可能かを説明し、ソフトラスタライズで勾配を流す仕組みを導出できる。</li>
+<li>微分可能レンダリングの最適化ループ（forward → loss → backward → update）を自分で組める。</li>
+<li>NeRF (第 13 章) と 3DGS (第 14 章) で共通して使われる「レンダリングを通した勾配降下」の基盤を押さえる。</li>
+</ul>
+<p><strong>前提知識</strong>: 第 5 章（ラスタライズ）のエッジ関数、第 7 章（モンテカルロ）の勾配の概念、PyTorch の <code>autograd</code> の基本的な使い方。</p>
+<p><strong>所要時間の目安</strong>: 3〜5 時間（演習込み）</p>
+</blockquote>
+<h3 id="この章で扱うこと">この章で扱うこと / 扱わないこと</h3>
+<table>
+<thead><tr><th>扱う</th><th>扱わない (後の章で登場)</th></tr></thead>
+<tbody>
+<tr><td>ソフトラスタライズ (sigmoid ベース)</td><td>ボリュームレンダリングの微分可能化 (第 13 章)</td></tr>
+<tr><td>MSE ロスと勾配降下</td><td>ガウシアンベースのスプラッティング (第 14 章)</td></tr>
+<tr><td>単純なシーンの最適化</td><td>実スケールの 3D 復元</td></tr>
+<tr><td>coarse-to-fine の sharpness 戦略</td><td>球面調和関数 (第 14 章)</td></tr>
+</tbody>
+</table>
+<hr />
+<h2 id="121-逆レンダリングとは何か">12.1 逆レンダリングとは何か</h2>
+<p>これまでの章では、3D シーン（頂点・マテリアル・ライト・カメラ）を入力し、画像を出力する<strong>順方向レンダリング</strong>を扱ってきました。微分可能レンダリングはこれを逆転させます:</p>
+<blockquote><p><strong>目標画像</strong>が与えられたとき、それを再現するような<strong>3D パラメータ</strong>を見つけたい。</p></blockquote>
+<p>これが<strong>逆レンダリング</strong> (inverse rendering) 問題です。3D 復元、物体追跡、テクスチャ推定、照明推定など、CG と CV (コンピュータビジョン) をつなぐ広大な応用領域がここから開けます。</p>
+<img src="../assets/figures/ch12/forward_vs_inverse.png" alt="順方向レンダリングと逆レンダリングの比較" loading="lazy" />
+<h3 id="なぜ微分が必要か">なぜ「微分」が必要か</h3>
+<p>逆レンダリングを勾配ベースの最適化で解くには、レンダリング関数 $R(\theta)$ がパラメータ $\theta$ について<strong>微分可能</strong>でなければなりません。つまり:</p>
+<p>$$\frac{\partial \mathcal{L}}{\partial \theta} = \frac{\partial \mathcal{L}}{\partial I} \cdot \frac{\partial I}{\partial \theta}$$</p>
+<p>ここで $I = R(\theta)$ はレンダリングされた画像、$\mathcal{L}$ は目標画像との損失関数です。右辺の $\partial I / \partial \theta$ が計算できれば、勾配降下法でパラメータを更新できます。</p>
+<hr />
+<h2 id="122-通常のラスタライズはなぜ微分できないか">12.2 通常のラスタライズはなぜ微分できないか</h2>
+<p>第 5 章で学んだラスタライズのエッジ関数を思い出しましょう。三角形の 3 頂点 $\mathbf{v}_0, \mathbf{v}_1, \mathbf{v}_2$ に対して、画素 $\mathbf{p}$ が三角形の内部かどうかは:</p>
+<p>$$e(\mathbf{v}_i, \mathbf{v}_j, \mathbf{p}) = (p_x - v_{i,x})(v_{j,y} - v_{i,y}) - (p_y - v_{i,y})(v_{j,x} - v_{i,x})$$</p>
+<p>3 辺すべてで $e > 0$ なら内部、そうでなければ外部です。この判定は<strong>ステップ関数</strong>（0 か 1 か）なので、$e = 0$ の境界で微分が定義されず、それ以外では勾配がゼロです。</p>
+<p>$$\text{inside}(\mathbf{p}) = \begin{cases} 1 & \text{if } e_0 > 0 \;\land\; e_1 > 0 \;\land\; e_2 > 0 \\ 0 & \text{otherwise} \end{cases}$$</p>
+<p>頂点をほんの少し動かしても、境界上のごく一部の画素しか値が変わらず、内部の画素の色には勾配が伝わりません。これでは最適化が進みません。</p>
+<img src="../assets/figures/ch12/hard_vs_soft_edge.png" alt="ハードエッジとソフトエッジの比較" loading="lazy" />
+<hr />
+<h2 id="123-ソフトラスタライズ-sigmoid-でエッジを滑らかに">12.3 ソフトラスタライズ — sigmoid でエッジを滑らかに</h2>
+<p>解決策は、ステップ関数を<strong>sigmoid 関数</strong>で置き換えることです:</p>
+<p>$$\tilde{e}_k = \sigma(s \cdot e_k) = \frac{1}{1 + \exp(-s \cdot e_k)}$$</p>
+<p>ここで $s$ は <strong>sharpness パラメータ</strong>です。三角形内部の占有率（ソフトマスク）は 3 辺の積で定義します:</p>
+<p>$$\alpha(\mathbf{p}) = \tilde{e}_0 \cdot \tilde{e}_1 \cdot \tilde{e}_2$$</p>
+<p>画素の色はこの $\alpha$ で重み付けされます:</p>
+<p>$$I(\mathbf{p}) = \alpha(\mathbf{p}) \cdot c + (1 - \alpha(\mathbf{p})) \cdot c_\text{bg}$$</p>
+<h3 id="sharpness-の役割">sharpness の役割</h3>
+<p>$s$ の値によってレンダリングの性質が変わります:</p>
+<table>
+<thead><tr><th>$s$ の値</th><th>振る舞い</th><th>勾配の到達範囲</th></tr></thead>
+<tbody>
+<tr><td>小 (10–30)</td><td>エッジがぼける</td><td>遠くの画素にも勾配が流れる — 大域的な最適化に有利</td></tr>
+<tr><td>中 (50–100)</td><td>適度なぼけ</td><td>バランスの取れた勾配</td></tr>
+<tr><td>大 (150–300)</td><td>ほぼハードエッジ</td><td>境界付近の画素のみ — 局所的</td></tr>
+</tbody>
+</table>
+<p>実用上は <strong>coarse-to-fine 戦略</strong>が有効です。最初は低い $s$ で大まかな位置を合わせ、徐々に上げて細部を詰めます。</p>
+<h3 id="sigmoid-の勾配">sigmoid の勾配</h3>
+<p>sigmoid の微分は:</p>
+<p>$$\frac{d\sigma}{dx} = \sigma(x)(1 - \sigma(x))$$</p>
+<p>$s$ が大きいと $\sigma$ の値は 0 か 1 のどちらかに近づき、微分値は 0 に近づきます。これが「sharpness を上げすぎると勾配が消える」理由です。</p>
+<p class="viz-observe">Hard vs Soft ラスタライズの比較を見て、勾配がどう流れるか観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 12.1: ソフトラスタライズによる最適化の可視化</figcaption><p class="cg-viz-desc">ソフトラスタライゼーションによる最適化の収束過程を可視化. Hard vs Soft の比較、勾配ヒートマップ、パラメータ軌跡を確認できます.</p><div class="cg-viz" data-viz="diff_render" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="diff_render fallback" /></noscript></div></figure>
+<p class="viz-confirm">Soft ラスタライズでは辺の周辺に滑らかなグラデーションがあり、Hard にはないことを確認してください。</p>
+<hr />
+<h2 id="124-損失関数">12.4 損失関数</h2>
+<p>レンダリング画像 $I$ と目標画像 $I^*$ の差を測る損失関数として、最も基本的なのは <strong>MSE (Mean Squared Error)</strong> です:</p>
+<p>$$\mathcal{L}_\text{MSE} = \frac{1}{|\mathcal{P}|} \sum_{\mathbf{p} \in \mathcal{P}} \|I(\mathbf{p}) - I^*(\mathbf{p})\|^2$$</p>
+<p>ここで $\mathcal{P}$ は全画素の集合です。MSE は画素ごとの二乗誤差の平均で、実装が簡単で勾配も安定しています。</p>
+<h3 id="mse-の勾配">MSE の勾配</h3>
+<p>画素 $\mathbf{p}$ での勾配は:</p>
+<p>$$\frac{\partial \mathcal{L}}{\partial I(\mathbf{p})} = \frac{2}{|\mathcal{P}|} (I(\mathbf{p}) - I^*(\mathbf{p}))$$</p>
+<p>これは単に「差の方向」です。レンダリングが目標より明るければ暗くする方向に、暗ければ明るくする方向に勾配が向きます。</p>
+<h3 id="その他の損失関数">その他の損失関数</h3>
+<table>
+<thead><tr><th>損失関数</th><th>特徴</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>MSE</td><td>画素単位。高周波ノイズに弱い</td><td>基本の損失</td></tr>
+<tr><td>L1 (MAE)</td><td>外れ値に頑健</td><td>ロバストな最適化</td></tr>
+<tr><td>Perceptual Loss</td><td>特徴量空間での比較。構造を重視</td><td>テクスチャ最適化</td></tr>
+<tr><td>SSIM</td><td>人間の知覚に近い画質指標</td><td>品質評価と損失の両方</td></tr>
+</tbody>
+</table>
+<hr />
+<h2 id="125-最適化ループ">12.5 最適化ループ</h2>
+<p>微分可能レンダリングの最適化は、以下の 4 ステップを反復します:</p>
+<pre><code>for each iteration:
+    1. Forward:  I = R(θ)          ← パラメータ θ でレンダリング
+    2. Loss:     L = L(I, I*)       ← 目標画像と比較
+    3. Backward: ∂L/∂θ = ...       ← 逆伝播で勾配計算
+    4. Update:   θ ← θ - η · ∂L/∂θ ← 勾配降下</code></pre>
+<pre class="mermaid">flowchart LR
+    P["パラメータ θ"] --> R["レンダリング R(θ)"]
+    R --> I["画像 I"]
+    I --> L["損失 L(I, I*)"]
+    T["目標画像 I*"] --> L
+    L -->|"∂L/∂θ"| P</pre>
+<h3 id="何を最適化できるか">何を最適化できるか</h3>
+<p>微分可能レンダリングでは、レンダリングパイプラインに現れるあらゆるパラメータが最適化対象になりえます:</p>
+<table>
+<thead><tr><th>パラメータ</th><th>例</th><th>応用</th></tr></thead>
+<tbody>
+<tr><td>頂点位置</td><td>メッシュの形状</td><td>3D 復元</td></tr>
+<tr><td>色・テクスチャ</td><td>表面の見た目</td><td>テクスチャ推定</td></tr>
+<tr><td>カメラ外部パラメータ</td><td>位置・向き</td><td>カメラキャリブレーション</td></tr>
+<tr><td>照明パラメータ</td><td>光源の方向・強度</td><td>照明推定</td></tr>
+</tbody>
+</table>
+<h3 id="実装のポイント">実装のポイント</h3>
+<p>PyTorch では <code>nn.Parameter</code> で最適化対象を宣言し、<code>torch.autograd</code> が計算グラフを自動構築します:</p>
+<pre><code class="lang-python">center = nn.Parameter(torch.tensor([0.3, 0.3]))  # 最適化対象
+optimizer = torch.optim.Adam([center], lr=0.05)
+
+for i in range(100):
+    rendered = render_soft(center, sharpness=20.0)
+    loss = mse_loss(rendered, target)
+    optimizer.zero_grad()
+    loss.backward()        # ∂L/∂center を自動計算
+    optimizer.step()       # center を更新</code></pre>
+<p class="viz-observe">sigmoid sharpness の効果、勾配場、カメラ最適化軌跡、テクスチャ最適化の 4 つの図解を切り替えて確認してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 12.2: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化</figcaption><p class="cg-viz-desc">sigmoid sharpness τ の効果、勾配場の矢印可視化、カメラパラメータ最適化軌跡、テクスチャ逆レンダリング最適化の 4 つの図解.</p><div class="cg-viz" data-viz="ch12_diagrams" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="ch12_diagrams fallback" /></noscript></div></figure>
+<p class="viz-confirm">各モードを切り替え、sigmoid の sharpness が変わると勾配の広がりがどう変化するか確認してください。</p>
+<hr />
+<h2 id="126-勾配がレンダリングを通り抜ける仕組み">12.6 勾配がレンダリングを「通り抜ける」仕組み</h2>
+<p>ソフトラスタライズの勾配がどのようにパラメータまで伝わるかを、連鎖律で追いましょう。</p>
+<p>頂点 $\mathbf{v}_0$ を動かしたとき、画素 $\mathbf{p}$ の色 $I(\mathbf{p})$ がどう変わるか:</p>
+<p>$$\frac{\partial I}{\partial \mathbf{v}_0} = \frac{\partial I}{\partial \alpha} \cdot \frac{\partial \alpha}{\partial \tilde{e}_0} \cdot \frac{\partial \tilde{e}_0}{\partial e_0} \cdot \frac{\partial e_0}{\partial \mathbf{v}_0}$$</p>
+<p>各項の意味:</p>
+<ol>
+<li>$\partial I / \partial \alpha = c - c_\text{bg}$: 前景色と背景色の差</li>
+<li>$\partial \alpha / \partial \tilde{e}_0 = \tilde{e}_1 \cdot \tilde{e}_2$: 他の辺のソフトエッジ値</li>
+<li>$\partial \tilde{e}_0 / \partial e_0 = s \cdot \sigma(s \cdot e_0)(1 - \sigma(s \cdot e_0))$: sigmoid の微分</li>
+<li>$\partial e_0 / \partial \mathbf{v}_0$: エッジ関数の頂点に関する微分（幾何的な項）</li>
+</ol>
+<p>各項がスカラーまたは低次元のベクトルなので、<code>autograd</code> が自動で連鎖律を適用してくれます。</p>
+<img src="../assets/figures/ch12/gradient_flow.png" alt="勾配の流れ: パラメータ → エッジ関数 → sigmoid → α → 画素色 → 損失" loading="lazy" />
+<hr />
+<h2 id="127-第5章との接続">12.7 第 5 章との接続: ラスタライズを微分可能にする</h2>
+<p>第 5 章のラスタライズと本章の違いを表にまとめます:</p>
+<table>
+<thead><tr><th></th><th>第 5 章 (通常)</th><th>第 12 章 (微分可能)</th></tr></thead>
+<tbody>
+<tr><td>内外判定</td><td>ステップ関数 (0/1)</td><td>sigmoid (連続値)</td></tr>
+<tr><td>エッジ</td><td>シャープ</td><td>ぼけている（$s$ で制御）</td></tr>
+<tr><td>勾配</td><td>なし（$\partial I/\partial \theta = 0$）</td><td>連続的に流れる</td></tr>
+<tr><td>用途</td><td>画像生成</td><td>パラメータ最適化</td></tr>
+<tr><td>速度</td><td>高速</td><td>やや遅い（勾配計算のコスト）</td></tr>
+</tbody>
+</table>
+<p>本質的に、微分可能レンダリングは「ハードな判定をソフトに緩和する」だけです。このソフト化のアイデアは、NeRF の連続密度場や 3DGS のガウシアン関数にも姿を変えて現れます。</p>
+<hr />
+<h2 id="128-複数オブジェクトとオクルージョン">12.8 複数オブジェクトとオクルージョン</h2>
+<p>単一の三角形や球だけなら話は簡単ですが、実際のシーンには複数のオブジェクトがあり、互いに<strong>遮蔽</strong> (occlusion) します。微分可能レンダリングでオクルージョンを扱うには、深度に基づく合成が必要です。</p>
+<h3 id="ソフト深度合成">ソフト深度合成</h3>
+<p>$K$ 個のオブジェクトがある場合、各オブジェクト $k$ のソフトマスク $\alpha_k(\mathbf{p})$ と深度 $z_k$ を使い、手前から順にアルファ合成します:</p>
+<p>$$I(\mathbf{p}) = \sum_{k=1}^{K} T_k \, \alpha_k(\mathbf{p}) \, c_k + T_{K+1} \, c_\text{bg}$$</p>
+<p>$$T_k = \prod_{j=1}^{k-1} (1 - \alpha_j(\mathbf{p}))$$</p>
+<p>これは第 11 章のボリュームレンダリングの離散化と<strong>同じ構造</strong>です。微分可能レンダリングの文脈では、ソフトマスク $\alpha$ がボリュームレンダリングの不透明度に対応します。</p>
+<h3 id="勾配の伝搬とオクルージョン">勾配の伝搬とオクルージョン</h3>
+<p>遮蔽されたオブジェクト（奥にあるもの）にも $T_k$ を通じて勾配が伝わります。ただし、完全に遮蔽されている場合（$T_k \approx 0$）は勾配がほぼゼロになり、最適化が進みにくくなります。これは微分可能レンダリングの本質的な課題の一つです。</p>
+<hr />
+<h2 id="129-応用例-テクスチャ最適化">12.9 応用例: テクスチャ最適化</h2>
+<p>微分可能レンダリングの典型的な応用として、テクスチャ最適化を見てみましょう。メッシュの形状は既知で、写真から<strong>表面のテクスチャ</strong>を推定する問題です。</p>
+<h3>問題設定</h3>
+<ul>
+<li>入力: メッシュの頂点と面、複数視点からの写真、カメラパラメータ</li>
+<li>出力: テクスチャマップ（UV 空間の画像）</li>
+</ul>
+<h3>最適化の流れ</h3>
+<p>テクスチャの各テクセル（テクスチャの画素）を最適化変数とし、以下を繰り返します:</p>
+<ol>
+<li>テクスチャをメッシュに貼り付けてレンダリング</li>
+<li>写真との MSE を計算</li>
+<li>逆伝播でテクセルごとの勾配を得る</li>
+<li>テクスチャを更新</li>
+</ol>
+<p>UV マッピング（第 8 章で扱った概念）を通じて、画素の勾配がテクスチャ空間に写像されます。</p>
+<p class="viz-observe">スライダーを動かして、ソフト球の位置・色・半径がターゲットに近づく過程を観察してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 12.3: 最適化の進行</figcaption><p class="cg-viz-desc">勾配降下により初期状態からターゲットへ収束する過程をステップごとに確認できます.</p><div class="cg-viz" data-viz="optim_progress" data-chapter="12_differentiable" data-fallback-png="../assets/outputs/12_differentiable/after.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/after.png" alt="optim_progress fallback" /></noscript></div></figure>
+<p class="viz-confirm">勾配降下により初期状態から目標に収束していく様子を確認してください。</p>
+<hr />
+<h2 id="1210-実装への対応">12.10 実装への対応</h2>
+<table>
+<thead><tr><th>概念</th><th>ファイル</th><th>関数 / クラス</th></tr></thead>
+<tbody>
+<tr><td>ソフト三角形</td><td><code>chapters/12_differentiable/pytorch/diff_rasterizer.py</code></td><td><code>soft_triangle</code></td></tr>
+<tr><td>球のレンダリング</td><td><code>chapters/12_differentiable/pytorch/diff_sphere.py</code></td><td><code>DiffSphereRenderer</code></td></tr>
+<tr><td>カメラ最適化</td><td><code>chapters/12_differentiable/pytorch/optimize_camera.py</code></td><td><code>optimize_camera</code></td></tr>
+<tr><td>損失関数</td><td><code>chapters/12_differentiable/pytorch/loss.py</code></td><td><code>mse_loss</code></td></tr>
+<tr><td>Taichi テープ微分</td><td><code>chapters/12_differentiable/taichi/diff_render.py</code></td><td><code>forward_render</code></td></tr>
+<tr><td>PyTorch3D シルエット</td><td><code>chapters/12_differentiable/pytorch3d/diff_render.py</code></td><td><code>SoftSilhouetteShader</code></td></tr>
+</tbody>
+</table>
+<h3>動作確認</h3>
+<pre><code class="lang-bash">uv run python chapters/12_differentiable/pytorch/diff_sphere.py</code></pre>
+<p>初期位置からターゲット画像へ向けて球が移動していく最適化過程が <code>outputs/</code> に保存されます。</p>
+<hr />
+<h2 id="1211-歴史と発展">12.11 歴史と発展 — 微分可能レンダリングの位置づけ</h2>
+<p>微分可能レンダリングの研究は 2010 年代後半から急速に発展しました。代表的なマイルストーンを知っておくと、本章の内容が分野全体のどこに位置するかが見えてきます。</p>
+<table>
+<thead><tr><th>年</th><th>手法</th><th>貢献</th></tr></thead>
+<tbody>
+<tr><td>2014</td><td>OpenDR (Loper &amp; Black)</td><td>近似微分による初期的な微分可能レンダラ</td></tr>
+<tr><td>2018</td><td>Neural 3D Mesh Renderer (Kato et al.)</td><td>ソフトラスタライズの先駆け</td></tr>
+<tr><td>2019</td><td>SoftRas (Liu et al.)</td><td>本章のソフトラスタライズの理論的基盤</td></tr>
+<tr><td>2019</td><td>DIB-R (Chen et al.)</td><td>補間ベースの微分可能レンダリング</td></tr>
+<tr><td>2020</td><td>PyTorch3D (Ravi et al.)</td><td>ライブラリとしての標準化</td></tr>
+<tr><td>2020</td><td>NeRF (Mildenhall et al.)</td><td>ボリュームレンダリング × MLP（第 13 章）</td></tr>
+<tr><td>2023</td><td>3D Gaussian Splatting (Kerbl et al.)</td><td>陽なガウシアン表現（第 14 章）</td></tr>
+</tbody>
+</table>
+<p>本章で学んだソフトラスタライズは SoftRas の考え方に基づいています。NeRF と 3DGS は「ソフト化」の方法が異なりますが（連続密度場 / ガウシアン関数）、「レンダリングを微分可能にして勾配で最適化する」という根本の発想は共通です。</p>
+<h3>今後の方向性</h3>
+<p>微分可能レンダリングの研究は現在も活発で、以下のような方向に進んでいます:</p>
+<ul>
+<li><strong>大規模シーンへのスケーリング</strong>: 都市規模のシーン復元</li>
+<li><strong>動的シーン</strong>: 時間変化する 3D シーンの学習</li>
+<li><strong>生成モデルとの統合</strong>: テキストから 3D を生成する Text-to-3D</li>
+<li><strong>物理シミュレーション</strong>: 光学特性や変形の同時推定</li>
+</ul>
+<hr />
+<h2 id="1212-つまずきポイント">12.12 つまずきポイント</h2>
+<table>
+<thead><tr><th>#</th><th>症状</th><th>原因</th><th>対策</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>最適化が全く進まない</td><td>sharpness が高すぎて勾配が消えている</td><td>$s = 10$〜$30$ から始める</td></tr>
+<tr><td>2</td><td>最適化が発散する</td><td>学習率が大きすぎる</td><td>lr を 0.01 に下げる / Adam を使う</td></tr>
+<tr><td>3</td><td>局所解に落ちる</td><td>初期値が目標から遠すぎる</td><td>coarse-to-fine 戦略を使う</td></tr>
+<tr><td>4</td><td>エッジがいつまでもぼける</td><td>sharpness を上げていない</td><td>最適化の後半で $s$ を段階的に上げる</td></tr>
+<tr><td>5</td><td>色が合わない・形だけ合う</td><td>シルエット損失しか使っていない</td><td>RGB 画像で MSE を取る</td></tr>
+<tr><td>6</td><td>背面が透けて見える</td><td>Z バッファ / 深度ソートがない</td><td>深度に基づく前後判定を入れる</td></tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1213-演習">12.13 演習</h2>
+<h3>基礎 (Tier 1)</h3>
+<ol>
+<li><strong>sharpness の影響を可視化</strong>: $s = 10, 50, 100, 300$ で同じ三角形をソフトラスタライズし、エッジのぼけ方と勾配の大きさ（<code>torch.norm(grad)</code>）を比べる。</li>
+<li><strong>MSE ロスの勾配確認</strong>: <code>torch.autograd.gradcheck</code> を使い、<code>mse_loss</code> の勾配が数値微分と一致することを検証する。</li>
+</ol>
+<h3>応用 (Tier 2)</h3>
+<ol start="3">
+<li><strong>カメラ角度の最適化</strong>: <code>optimize_camera.py</code> を参考に、カメラの回転角 $\theta$ を最適化して目標画像に合わせる。収束曲線（横軸: イテレーション、縦軸: loss）をプロットする。</li>
+<li><strong>coarse-to-fine 実験</strong>: sharpness を $[20, 100, 200]$ と段階的に上げる 3 フェーズの最適化と、最初から $s = 200$ で最適化した場合を比較し、収束の違いを観察する。</li>
+</ol>
+<h3>発展 (Tier 3)</h3>
+<ol start="5">
+<li><strong>複数三角形の最適化</strong>: 2 つ以上の三角形からなるシーンで頂点位置を最適化する。前後関係（オクルージョン）の処理が必要になることを確認し、深度ソートによるアルファ合成を実装する。</li>
+<li><strong>パーセプチュアルロスの実装</strong>: VGG ネットワークの中間特徴量を使ったパーセプチュアルロスを実装し、MSE ロスとの最適化結果の違いを比較する。</li>
+</ol>
+<hr />
+<h2 id="次章へ">次章へ</h2>
+<p>本章で「レンダリングを微分可能にすれば、画像から 3D パラメータを最適化できる」という原理を学びました。次章ではこの原理を、3D 空間全体を<strong>ニューラルネットワークで暗黙的に表現</strong>する手法へ拡張します。</p>
+<p>第 11 章のボリュームレンダリング + 本章の微分可能レンダリング = NeRF の核心です。</p>
+<p>→ <a href="13_nerf.html">第 13 章 NeRF — ニューラル輝度場で 3D を学習する</a></p>
+</section>
+<section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
 <h2 id="問題設定">問題設定</h2>
 <p>画像 $I^*$ を与えられたとき, それを作り出したシーンパラメータ $\theta$ (位置, 色, カメラ, テクスチャ, メッシュ頂点 …) を推定したい. つまり</p>
 <p>$$\theta^* = \arg\min_\theta \; \mathcal{L}(\mathrm{Render}(\theta),\; I^*)$$</p>
@@ -73,26 +341,6 @@
 <ul><li><code>uv run pytest chapters/12_differentiable/tests/</code> で勾配テストと収束確認</li><li><code>pytorch/demo.py</code> → <code>outputs/before.png</code>, <code>outputs/after.png</code>,</li></ul>
 <p><code>outputs/loss_curve.png</code></p>
 <ul><li><code>notebooks/02_optimization.py</code> で iteration ごとの描画を眺める</li></ul>
-</section>
-<section class="run-section" id="run">
-<h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
-<div class="run-preview">
-<figure class="run-image"><img src="../assets/outputs/12_differentiable/after.png" alt="after" loading="lazy" /><figcaption>after.png</figcaption></figure>
-<figure class="run-image"><img src="../assets/outputs/12_differentiable/before.png" alt="before" loading="lazy" /><figcaption>before.png</figcaption></figure>
-</div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/12_differentiable/pytorch/demo.py</code></div>
-<div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → diff_sphere.py</code></div>
-<ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-
-
-<section class="textbook">
-<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。上の章サマリと実装ガイドで学習を進められます。コードは <code>chapters/12_differentiable/</code> を参照してください。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 微分可能レンダリング</figcaption><p class="cg-viz-desc">ソフトラスタライゼーション最適化.</p><div class="cg-viz" data-viz="diff_render" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="diff_render" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: カメラ最適化</figcaption><p class="cg-viz-desc">カメラパラメータの勾配降下.</p><div class="cg-viz" data-viz="ch12_diagrams" data-viz-mode="camera_optimization" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="カメラ最適化" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: テクスチャ最適化</figcaption><p class="cg-viz-desc">テクスチャの勾配降下最適化.</p><div class="cg-viz" data-viz="ch12_diagrams" data-viz-mode="texture_optimization" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="テクスチャ最適化" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 最適化の進行</figcaption><p class="cg-viz-desc">ソフト球がターゲットに収束.</p><div class="cg-viz" data-viz="optim_progress" data-chapter="12_differentiable" data-fallback-png="../assets/outputs/12_differentiable/after.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/after.png" alt="最適化進行" /></noscript></div></figure></blockquote>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第12章-微分可能レンダリング-実装ガイド">第12章 微分可能レンダリング — 実装ガイド</h1>

@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>第03章 シーン表現と幾何表現 — CG Tutorial</title>
     <link rel="stylesheet" href="../assets/css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script>
       window.MathJax = {
         tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
@@ -46,28 +49,11 @@
     </header>
 
     <div class="layout">
-      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#run">実行のしかた</a></li><li class="lv2"><a href="#31-シーンとは何か">3.1 「シーン」とは何か</a></li><li class="lv2"><a href="#32-4-つの流派を並べる">3.2 4 つの流派を並べる</a></li><li class="lv2"><a href="#33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</a></li><li class="lv3"><a href="#なぜ三角形なのか">なぜ三角形なのか</a></li><li class="lv3"><a href="#面法線-face-normal">面法線 (face normal)</a></li><li class="lv3"><a href="#頂点法線-vertex-normal">頂点法線 (vertex normal)</a></li><li class="lv3"><a href="#obj-ローダの落とし穴">OBJ ローダの落とし穴</a></li><li class="lv2"><a href="#34-点群-もっとも素朴な表現">3.4 点群 — もっとも素朴な表現</a></li><li class="lv3"><a href="#メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</a></li><li class="lv2"><a href="#35-sdf-最も近い表面までの距離で形を表す">3.5 SDF — 「最も近い表面までの距離」で形を表す</a></li><li class="lv3"><a href="#基本プリミティブの-sdf">基本プリミティブの SDF</a></li><li class="lv3"><a href="#sdf-の何が嬉しいのか">SDF の何が嬉しいのか</a></li><li class="lv2"><a href="#36-ボクセル-3d-のピクセル">3.6 ボクセル — 3D のピクセル</a></li><li class="lv3"><a href="#sdf-からのボクセル化">SDF からのボクセル化</a></li><li class="lv2"><a href="#37-どの表現を選ぶ">3.7 どの表現を選ぶ?</a></li><li class="lv2"><a href="#38-実装への対応">3.8 実装への対応</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#39-つまずきポイント">3.9 つまずきポイント</a></li><li class="lv2"><a href="#310-演習">3.10 演習</a></li><li class="lv2"><a href="#次章へ">次章へ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#アプローチの特徴">アプローチの特徴</a></li><li class="lv3"><a href="#コードの読み方">コードの読み方</a></li><li class="lv3"><a href="#注目ポイント">注目ポイント</a></li><li class="lv3"><a href="#法線計算">法線計算</a></li><li class="lv3"><a href="#データ構造">データ構造</a></li><li class="lv3"><a href="#メッシュ解像度">メッシュ解像度</a></li><li class="lv3"><a href="#点群のサンプル数">点群のサンプル数</a></li><li class="lv3"><a href="#sdf-のボクセル化解像度">SDF のボクセル化解像度</a></li><li class="lv3"><a href="#より綺麗な結果のために">より綺麗な結果のために</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
+      <nav class="toc" aria-label="ページ内目次"><h2>目次</h2><ul><li class="lv2"><a href="#31-シーンとは何か">3.1 「シーン」とは何か</a></li><li class="lv3"><a href="#歴史的な背景">歴史的な背景</a></li><li class="lv2"><a href="#32-4-つの流派を並べる">3.2 4 つの流派を並べる</a></li><li class="lv2"><a href="#33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</a></li><li class="lv3"><a href="#なぜ三角形なのか">なぜ三角形なのか</a></li><li class="lv3"><a href="#面法線-face-normal">面法線 (face normal)</a></li><li class="lv3"><a href="#頂点法線-vertex-normal">頂点法線 (vertex normal)</a></li><li class="lv3"><a href="#obj-ローダの落とし穴">OBJ ローダの落とし穴</a></li><li class="lv2"><a href="#34-half-edge-データ構造-メッシュの隣接関係を効率的に管理する">3.4 Half-Edge データ構造</a></li><li class="lv3"><a href="#half-edge-の基本概念">Half-Edge の基本概念</a></li><li class="lv3"><a href="#隣接クエリの計算量">隣接クエリの計算量</a></li><li class="lv3"><a href="#使う場面と使わない場面">使う場面と使わない場面</a></li><li class="lv2"><a href="#35-メッシュの品質-良い三角形と悪い三角形">3.5 メッシュの品質</a></li><li class="lv3"><a href="#アスペクト比-aspect-ratio">アスペクト比 (aspect ratio)</a></li><li class="lv3"><a href="#スリバー三角形-sliver">スリバー三角形 (sliver)</a></li><li class="lv3"><a href="#実用的な品質チェック">実用的な品質チェック</a></li><li class="lv2"><a href="#36-点群-もっとも素朴な表現">3.6 点群</a></li><li class="lv3"><a href="#メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</a></li><li class="lv3"><a href="#点群の法線推定">点群の法線推定</a></li><li class="lv2"><a href="#37-sdf-最も近い表面までの距離で形を表す">3.7 SDF</a></li><li class="lv3"><a href="#基本プリミティブの-sdf">基本プリミティブの SDF</a></li><li class="lv3"><a href="#ブーリアン演算-sdf-の真骨頂">ブーリアン演算</a></li><li class="lv3"><a href="#スムーズユニオン-有機的な融合">スムーズユニオン</a></li><li class="lv3"><a href="#ray-marching-sphere-tracing-sdf-でレンダリングする">Ray Marching (Sphere Tracing)</a></li><li class="lv3"><a href="#sdf-からの法線計算">SDF からの法線計算</a></li><li class="lv3"><a href="#sdf-の限界">SDF の限界</a></li><li class="lv2"><a href="#38-ボクセル-3d-のピクセル">3.8 ボクセル</a></li><li class="lv3"><a href="#sdf-からのボクセル化">SDF からのボクセル化</a></li><li class="lv3"><a href="#メモリとの戦い">メモリとの戦い</a></li><li class="lv2"><a href="#39-どの表現を選ぶ">3.9 どの表現を選ぶ?</a></li><li class="lv3"><a href="#表現間の変換">表現間の変換</a></li><li class="lv2"><a href="#310-実装への対応">3.10 実装への対応</a></li><li class="lv3"><a href="#データ構造の約束">データ構造の約束</a></li><li class="lv3"><a href="#動作確認">動作確認</a></li><li class="lv2"><a href="#311-つまずきポイント">3.11 つまずきポイント</a></li><li class="lv2"><a href="#312-演習">3.12 演習</a></li><li class="lv3"><a href="#基礎手計算">基礎（手計算）</a></li><li class="lv3"><a href="#応用実装">応用（実装）</a></li><li class="lv3"><a href="#発展分析">発展（分析）</a></li><li class="lv2"><a href="#次章へ-レイとジオメトリの交差">次章へ</a></li><li class="lv2"><a href="#summary">章サマリ</a></li><li class="lv2"><a href="#impl-guide">実装ガイド</a></li><li class="lv2"><a href="#impl">3 系統実装の見比べ</a></li></ul></nav>
       <main class="content">
         <p class="breadcrumbs"><a href="../index.html">CG Tutorial</a><span>/</span><a href="../curriculum.html">表現</a><span>/</span>第03章 シーン表現と幾何表現</p>
-        <section class="chapter-summary">
-<h2 id="summary">章サマリ</h2>
-<h1 id="第03章-シーン表現と幾何表現">第03章 シーン表現と幾何表現</h1>
-<h2 id="問題設定">問題設定</h2>
-<p>3D シーンはどう表現するのが適切か? 同じ「球」を表すのにも、メッシュ・点群・SDF・ボクセルなど複数の表現があり、それぞれ得意な用途が違う。</p>
-<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
-<ul><li><strong>三角形メッシュ</strong>: 頂点と面インデックスで表す。GPU ラスタライズに最適。</li><li><strong>点群</strong>: 離散サンプル点の集合。スキャナ出力や 3DGS で使う。</li><li><strong>SDF (暗黙表現)</strong>: 各点までの符号付距離を返す関数。ray marching と相性が良い。</li><li><strong>ボクセル</strong>: 3D の格子ブール/密度。NeRF の古典的前駆、ゲーム向けの密度場。</li></ul>
-<h2 id="数式処理手順の要点">数式・処理手順の要点</h2>
-<ul><li>面法線: <code>n = normalize((v1-v0) × (v2-v0))</code></li><li>頂点法線: 隣接面法線の面積加重平均</li><li>球 SDF: <code>d(p) = ||p - c|| - r</code></li><li>ボックス SDF: <code>q = |p-c| - h; d = ||max(q,0)|| + min(max(q.x,q.y,q.z), 0)</code></li></ul>
-<h2 id="実装対応">実装対応</h2>
-<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>Mesh / OBJ ローダ</td><td><code>chapters/03_scene_representation/pytorch/mesh.py</code></td></tr><tr><td>面法線・頂点法線</td><td><code>mesh.Mesh.face_normals</code>, <code>vertex_normals</code></td></tr><tr><td>点群サンプリング</td><td><code>chapters/03_scene_representation/pytorch/point_cloud.py:mesh_to_point_cloud</code></td></tr><tr><td>SDF (球/ボックス/トーラス)</td><td><code>chapters/03_scene_representation/pytorch/sdf.py</code></td></tr><tr><td>ボクセル化</td><td><code>chapters/03_scene_representation/pytorch/voxel.py:voxelize_sdf</code></td></tr></tbody></table>
-<h2 id="データ形状">データ形状</h2>
-<ul><li><code>vertices</code>: <code>(V, 3)</code> float32</li><li><code>faces</code>: <code>(F, 3)</code> int64</li><li><code>uvs</code>: <code>(V, 2)</code> float32</li><li><code>point cloud</code>: <code>(N, 3)</code> float32</li><li><code>voxel grid</code>: <code>(D, H, W)</code> bool</li></ul>
-<h2 id="つまずきどころ">つまずきどころ</h2>
-<ul><li><strong>OBJ の 1-indexed</strong>: OBJ は頂点インデックスを 1 から始めるので <code>-1</code> して 0-indexed に変換する。</li><li><strong>法線向き</strong>: 頂点順序 (CCW / CW) で法線が反転する。右手系 CCW を徹底。</li><li><strong>SDF の定義域</strong>: 距離関数は連続でなければ ray marching が破綻する。</li></ul>
-<h2 id="確認方法">確認方法</h2>
-<ul><li><code>uv run python chapters/03_scene_representation/pytorch/demo.py</code> で <code>outputs/</code> に下記の解説図一式を生成:</li><li><code>representations.png</code> — 4 表現の並置</li><li><code>mesh_face_normals.png</code> / <code>mesh_vertex_normals.png</code> — 面法線と頂点法線</li><li><code>pointcloud_density.png</code> — 点群サンプリング密度の比較</li><li><code>sdf_boolean.png</code> / <code>sdf_slices.png</code> — SDF のブーリアン演算と断面</li><li><code>voxel_resolution.png</code> — ボクセル化解像度の比較</li><li><code>uv run pytest chapters/03_scene_representation/tests/</code> で</li><li>PyTorch / Taichi / PyTorch3D の 3 系統で同一結果を確認</li><li>メッシュ→点群→ボクセル化の整合性と球体積の ±15% を検証</li></ul>
-</section>
-<section class="run-section" id="run">
+<section class="textbook">
+<div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
 <p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
 <div class="run-preview">
@@ -77,17 +63,20 @@
 <div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/03_scene_representation/pytorch/demo.py</code></div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → mesh.py → point_cloud.py → sdf.py → visualize.py → voxel.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
-</section>
-<section class="textbook">
+</div>
 <h1 id="第3章-シーン表現-同じ球をどう表すか">第3章 シーン表現 — 同じ球をどう表すか</h1>
 <blockquote><p><strong>この章のゴール</strong></p>
-<ul><li>3D のシーンを表現する 4 大流派(メッシュ・点群・SDF・ボクセル)の違いと得意不得意を語れる。</li><li>三角形メッシュの頂点/面インデックス構造と、面法線・頂点法線の作り方を理解する。</li><li>SDF(符号付距離関数)が連続関数であることの意味と、その便利さを説明できる。</li></ul></blockquote>
+<ul><li>3D のシーンを表現する 4 大流派(メッシュ・点群・SDF・ボクセル)の違いと得意不得意を語れる。</li><li>三角形メッシュの頂点/面インデックス構造と、面法線・頂点法線の作り方を理解する。</li><li>Half-Edge データ構造がメッシュの隣接情報をどう管理するか説明できる。</li><li>SDF(符号付距離関数)が連続関数であることの意味と、ブーリアン演算・Ray Marching を含むその応用を説明できる。</li><li>メッシュの品質指標(アスペクト比、歪度)が数値シミュレーションやレンダリングに与える影響を理解する。</li></ul>
+<p><strong>前提知識</strong>: 第1章 (ベクトル・行列)、第2章 (カメラ・座標変換)</p>
+<p><strong>所要時間の目安</strong>: 4〜6 時間（演習込み）</p></blockquote>
 <p>前章までで、カメラと座標変換という「描画するための道具」を手に入れました。本章では<strong>描画対象</strong>の話、つまり 3D のシーンをコンピュータの中でどう表現するか、という問題に向き合います。</p>
 <hr />
 <h2 id="31-シーンとは何か">3.1 「シーン」とは何か</h2>
 <p>CG の文脈で「シーン」と言ったときに含まれるものは、おおよそこんな要素です:</p>
 <ul><li><strong>幾何 (geometry)</strong>: 形そのもの。立方体、球、ウサギのメッシュ、点群スキャン、雲…</li><li><strong>マテリアル</strong>: 表面の性質。色、粗さ、金属度、透過度。</li><li><strong>ライト</strong>: 光源。点、平行光、面光源、環境マップ。</li><li><strong>カメラ</strong>: 前章で扱いました。</li></ul>
 <p>本章は幾何表現に集中します。同じ「球」という対象を表現するのにも、4 つの大きく異なる流派があり、それぞれ<strong>得意な処理がまったく違う</strong>のです。</p>
+<h3 id="歴史的な背景">歴史的な背景</h3>
+<p>CG 初期（1960〜70 年代）は、表現可能な形状がワイヤーフレームや単純なプリミティブ（球・円柱）に限られていました。1975 年に Catmull がサブディビジョン・サーフェスの初期概念を提案し、Bui-Tuong Phong がシェーディングモデルを発表したあたりから、メッシュベースの表現が急速に発展していきます。2000 年代には SDF がデモシーン(小さなプログラムでリアルなCGを生成するコミュニティ)で注目を集め、2020 年代には NeRF や 3D Gaussian Splatting といったニューラル表現が台頭しています。表現方法は時代とともに増え続けており、「正解は 1 つ」ではないことを最初に押さえておきましょう。</p>
 <hr />
 <h2 id="32-4-つの流派を並べる">3.2 4 つの流派を並べる</h2>
 <div class="mermaid">
@@ -103,11 +92,18 @@ flowchart LR
     V --> Vu[体積データ<br/>シミュレーション]
 </div>
 <p>どれか 1 つが偉いわけではなく、<strong>目的に応じて最適な表現を選ぶ</strong>のが実務の姿です。以下、順番に見ていきましょう。</p>
-<p><img src="../assets/outputs/03_scene_representation/representations.png" alt="同じ球を 4 表現で並べた図" loading="lazy" /></p>
+<p class="viz-observe">4 つの表現がそれぞれどのような見た目になるか、特にメッシュのエッジ構造と点群の疎密に注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.1: 4 表現比較 (インタラクティブ)</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現を並べて比較します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="representation_compare" data-fallback-png="../assets/outputs/03_scene_representation/figures/four_representations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="representation_compare" /></noscript></div></figure>
+<p class="viz-confirm">メッシュは滑らかな面、点群は離散的な点の集まり、SDF は等値面、ボクセルは立方体の集合として同じ球が表現されていることを確認してください。</p>
+<figure class="figure-static"><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="同じ球を 4 表現で並べた図" loading="lazy" /><figcaption>同じ単位球をメッシュ/点群/SDF/ボクセルの 4 通りで描画した比較</figcaption></figure>
+<p><img src="figures/ch03/four_representations.png" alt="同じ球を 4 表現で並べた図" loading="lazy" /></p>
 <p><em>同じ単位球を Mesh / 点群 / SDF 断面 / ボクセルの 4 通りで描画したもの。見た目は似ていても、得意な処理とデータ量はまったく違う。</em></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 4 表現比較</figcaption><p class="cg-viz-desc">Mesh / Point Cloud / SDF / Voxels の 4 つの表現を並べて比較します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="representation_compare" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="4表現比較" /></noscript></div></figure>
 <hr />
 <h2 id="33-三角形メッシュ-cg-の主役">3.3 三角形メッシュ — CG の主役</h2>
+<p class="viz-observe">頂点（点）と面インデックス（三角形）がどのように組み合わさってメッシュを構成しているかに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.2: メッシュ構造 (インタラクティブ)</figcaption><p class="cg-viz-desc">頂点と面インデックスで構成されるメッシュの構造を可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="mesh_structure" data-fallback-png="../assets/outputs/03_scene_representation/figures/mesh_representation.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/mesh_representation.png" alt="mesh_structure" /></noscript></div></figure>
+<p class="viz-confirm">頂点を共有する複数の三角形が連結し、閉じた表面を形成していることを確認してください。</p>
+<figure class="figure-static"><img src="../assets/outputs/03_scene_representation/figures/mesh_representation.png" alt="三角形メッシュの構造" loading="lazy" /><figcaption>三角形メッシュの頂点・面インデックス構造の可視化</figcaption></figure>
 <p><strong>三角形メッシュ</strong> (triangle mesh) は CG で最もよく使われる表現です。次の 2 つの配列で定義されます:</p>
 <ul><li><strong>頂点</strong> <code>vertices</code>: 3D 座標の配列。形状 <code>(V, 3)</code>。</li><li><strong>面</strong> <code>faces</code>: 三角形 1 つにつき 3 つの頂点インデックスを持つ配列。形状 <code>(F, 3)</code>。</li></ul>
 <p>例えば四面体(tetrahedron)は 4 つの頂点と 4 つの三角形で表せます:</p>
@@ -123,41 +119,80 @@ faces = [
     (0, 2, 3),
     (1, 2, 3),
 ]</code></pre>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: メッシュ構造</figcaption><p class="cg-viz-desc">頂点リストと面インデックスでメッシュがどう定義されるかを図示します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="mesh_structure" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="メッシュ構造" /></noscript></div></figure>
 <h3 id="なぜ三角形なのか">なぜ三角形なのか</h3>
 <p>四角形でも多角形でも表現はできますが、三角形が選ばれる理由は:</p>
-<ol><li><strong>常に平面</strong>: 3 点が決めるのは 1 枚の平面。四角形以上は「ねじれ面」になり得て、補間や法線計算が複雑になる。</li><li><strong>GPU が専用回路を持つ</strong>: 現代 GPU のラスタライザは三角形専用に設計されていて、とにかく速い。</li></ol>
+<ol><li><strong>常に平面</strong>: 3 点が決めるのは 1 枚の平面。四角形以上は「ねじれ面」になり得て、補間や法線計算が複雑になる。</li><li><strong>GPU が専用回路を持つ</strong>: 現代 GPU のラスタライザは三角形専用に設計されていて、とにかく速い。</li><li><strong>一意に定まる</strong>: 凸性の判定が不要で、常に内部が一意に定義される。四角形以上は凹多角形の場合に分割が必要。</li></ol>
+<p class="viz-observe">面法線（面ごとに 1 本）と頂点法線（頂点ごとに 1 本）の向きや密度の違いに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.3: 面法線 vs 頂点法線 (インタラクティブ)</figcaption><p class="cg-viz-desc">面法線と頂点法線の違いを可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="face_vertex_normal" data-fallback-png="../assets/outputs/03_scene_representation/mesh_face_normals.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/mesh_face_normals.png" alt="face_vertex_normal" /></noscript></div></figure>
+<p class="viz-confirm">面法線は各三角形から 1 本だけ垂直に出ており、頂点法線は隣接面の平均として滑らかに変化していることを確認してください。</p>
 <h3 id="面法線-face-normal">面法線 (face normal)</h3>
-<p>三角形 $(v_0, v_1, v_2)$ の面法線は、前章で習った外積で求めます:</p>
+<p>三角形 $(v_0, v_1, v_2)$ の面法線は、第1章で習った外積で求めます:</p>
 <p>$$\mathbf{n}_\text{face} = \widehat{(v_1 - v_0) \times (v_2 - v_0)}$$</p>
 <p>頂点の順序(CCW か CW か)で法線の向きが反転することに注意してください。本リポジトリは<strong>右手系の CCW(反時計回り) = 外向き</strong>の慣習です。</p>
 <h3 id="頂点法線-vertex-normal">頂点法線 (vertex normal)</h3>
 <p>ライティングを滑らかにするには、面単位の法線では粗すぎます。1 つの頂点を共有する複数の面の法線を平均した<strong>頂点法線</strong>を使うと、面の境目が目立たずツルッとした陰影になります:</p>
 <p>$$\mathbf{n}_\text{vertex} = \widehat{\sum_{f \in \text{adj}(v)} A_f \cdot \mathbf{n}_f}$$</p>
-<p>面積 $A_f$ で重み付き平均することで、大きな面の影響を強くしています。</p>
-<p><img src="../assets/outputs/03_scene_representation/mesh_face_normals.png" alt="面法線を可視化した図" loading="lazy" /></p>
+<p>面積 $A_f$ で重み付き平均することで、大きな面の影響を強くしています。重み付けの方法は面積以外にも「面法線と頂点から見た角度」で加重する方式など複数あり、曲面の近似精度に影響します。</p>
+<p><img src="figures/ch03/mesh_face_normals.png" alt="面法線を可視化した図" loading="lazy" /></p>
 <p><em>赤い矢印は各三角形の面法線。球のシルエットが多角形のままである一方、各面が外向きにそろっていることが確認できる。</em></p>
-<p><img src="../assets/outputs/03_scene_representation/mesh_vertex_normals.png" alt="頂点法線を可視化した図" loading="lazy" /></p>
+<p><img src="figures/ch03/mesh_vertex_normals.png" alt="頂点法線を可視化した図" loading="lazy" /></p>
 <p><em>頂点から伸びる緑の矢印が頂点法線。隣接面の面積加重平均で計算されるため、境界をまたいで連続的に変化する。</em></p>
 <blockquote><p><strong>Flat vs Smooth</strong>: 面法線だけを使うのがフラットシェーディング、頂点法線を補間するのがスムースシェーディングです。球体を粗いメッシュで表してもスムースシェーディングなら丸く見えます(錯視を使っているだけで、シルエットは多角形のままですが)。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 面法線 vs 頂点法線</figcaption><p class="cg-viz-desc">Flat Shading と Smooth Shading の違いを並べて比較します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="face_vertex_normal" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="面法線 vs 頂点法線" /></noscript></div></figure>
 <h3 id="obj-ローダの落とし穴">OBJ ローダの落とし穴</h3>
 <p>メッシュのファイル形式で広く使われる <code>.obj</code> は、<strong>頂点インデックスを 1 から始めます</strong>。Python の 0 始まり配列に読み込むときは <code>-1</code> しないと全てが 1 つずれます。古き良き Wavefront 社の Fortran 系慣習の名残ですね。</p>
 <hr />
-<h2 id="34-点群-もっとも素朴な表現">3.4 点群 — もっとも素朴な表現</h2>
+<h2 id="34-half-edge-データ構造-メッシュの隣接関係を効率的に管理する">3.4 Half-Edge データ構造 — メッシュの隣接関係を効率的に管理する</h2>
+<p>頂点と面のインデックスだけでは、<strong>「この頂点に隣接する面は?」「この辺を共有する反対の面は?」</strong>といった隣接クエリに $O(F)$ の探索が必要です。メッシュ操作（サブディビジョン、デシメーション、リメッシュなど）ではこうしたクエリが大量に発生するため、効率的なデータ構造が求められます。</p>
+<h3 id="half-edge-の基本概念">Half-Edge の基本概念</h3>
+<p><strong>Half-Edge</strong> (半辺) データ構造は、各辺を 2 つの<strong>方向付き半辺</strong>に分割して管理します。三角形メッシュの 1 つの辺は、隣接する 2 つの面からそれぞれ逆方向に「見られて」おり、各方向に対応する半辺が 1 つずつ存在します。</p>
+<p><img src="figures/ch03/halfedge_structure.png" alt="Half-Edge データ構造の模式図" loading="lazy" /></p>
+<p>各半辺は以下のポインタ（参照）を持ちます:</p>
+<table><thead><tr><th>フィールド</th><th>意味</th></tr></thead><tbody><tr><td><code>next</code></td><td>同じ面内の次の半辺</td></tr><tr><td><code>twin</code> (または <code>opposite</code>)</td><td>反対向きの半辺（隣接面側）</td></tr><tr><td><code>vertex</code></td><td>この半辺の始点</td></tr><tr><td><code>face</code></td><td>この半辺が属する面</td></tr></tbody></table>
+<h3 id="隣接クエリの計算量">隣接クエリの計算量</h3>
+<table><thead><tr><th>クエリ</th><th>素朴な配列</th><th>Half-Edge</th></tr></thead><tbody><tr><td>頂点の 1-ring 隣接面</td><td>$O(F)$</td><td>$O(k)$ ($k$: 次数)</td></tr><tr><td>辺を共有する隣接面</td><td>$O(F)$</td><td>$O(1)$</td></tr><tr><td>頂点周りの一巡</td><td>$O(F)$</td><td>$O(k)$</td></tr></tbody></table>
+<h3 id="使う場面と使わない場面">使う場面と使わない場面</h3>
+<p>Half-Edge が必要になるのはメッシュの<strong>編集・加工</strong>を行う場面です。たとえばサブディビジョンサーフェス（Catmull-Clark, Loop 細分割）、メッシュ簡略化（デシメーション）、リメッシュ処理などです。</p>
+<p>一方、本リポジトリのようにメッシュを<strong>読み込んでレンダリングするだけ</strong>の場合は、頂点配列 + 面インデックス配列で十分です。GPU に送るデータもこの形式ですし、Half-Edge のポインタ構造は GPU と相性が悪いです。</p>
+<blockquote><p><strong>実装メモ</strong>: 本リポジトリでは Half-Edge を実装していませんが、概念を知っておくと Blender のソースコードや OpenMesh/CGAL といったライブラリを読むときに役立ちます。</p></blockquote>
+<hr />
+<h2 id="35-メッシュの品質-良い三角形と悪い三角形">3.5 メッシュの品質 — 良い三角形と悪い三角形</h2>
+<p>すべての三角形メッシュが平等に作られているわけではありません。三角形の<strong>形状の良し悪し</strong>は、シミュレーションの精度やレンダリングの安定性に直接影響します。</p>
+<h3 id="アスペクト比-aspect-ratio">アスペクト比 (aspect ratio)</h3>
+<p>三角形のアスペクト比は、外接円の半径 $R$ と内接円の半径 $r$ の比で定義されることが多いです:</p>
+<p>$$\text{AR} = \frac{R}{2r}$$</p>
+<p>正三角形で AR = 1 となり、これが理想値です。AR が大きい（細長い）三角形は:</p>
+<ul><li><strong>法線の数値精度が落ちる</strong>: 外積の2辺がほぼ平行になるため</li><li><strong>補間が歪む</strong>: バリセントリック座標の勾配が一方向に偏る</li><li><strong>FEM シミュレーションの誤差が増大</strong>: 条件数が悪化する</li></ul>
+<h3 id="スリバー三角形-sliver">スリバー三角形 (sliver)</h3>
+<p>3 頂点がほぼ一直線上にある極端に細い三角形を<strong>スリバー</strong>と呼びます。面積がほぼゼロであるにもかかわらず面インデックスとして残っているケースがあり、法線計算でゼロ除算を引き起こす原因になります。</p>
+<h3 id="実用的な品質チェック">実用的な品質チェック</h3>
+<p>メッシュを読み込んだら、レンダリングの前に最低限以下を確認する習慣をつけましょう:</p>
+<ol><li><strong>退化三角形</strong>: 面積がゼロ（3 頂点が一致、または一直線上）の面がないか</li><li><strong>法線の向き</strong>: 全面が一貫して外向き（または内向き）か。混在していると、バックフェイスカリングが破綻する</li><li><strong>非多様体辺</strong>: 3 つ以上の面に共有される辺がないか。これはメッシュとして「壊れている」状態</li><li><strong>孤立頂点</strong>: どの面にも属さない頂点が残っていないか</li></ol>
+<p><img src="figures/ch03/mesh_quality.png" alt="メッシュ品質の比較" loading="lazy" /></p>
+<p><em>左: 均一で品質の高いメッシュ。右: スリバーや極端なアスペクト比を含む品質の低いメッシュ。同じ形状を表現していても、数値的な振る舞いはまったく異なる。</em></p>
+<hr />
+<h2 id="36-点群-もっとも素朴な表現">3.6 点群 — もっとも素朴な表現</h2>
 <p><strong>点群</strong> (point cloud) は、3D 空間に散らばった点の集合というだけの、究極に単純な表現です。形状は <code>(N, 3)</code> の配列。</p>
 <p>点群が使われる場面:</p>
 <ul><li><strong>LiDAR / フォトグラメトリのスキャン出力</strong>: 現実世界を計測したデータは最初点群として得られます。</li><li><strong>3D Gaussian Splatting (第 14 章)</strong>: 点ごとに色・不透明度・楕円体の広がりを持たせてレンダリングする新しい表現。</li><li><strong>メッシュからのサンプリング</strong>: 学習用に均一サンプリングした点群を作る。</li></ul>
+<p class="viz-observe">点の数 N を変えたとき、表面のカバー率と形状の認識しやすさがどう変わるかに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.4: 点群密度 (インタラクティブ)</figcaption><p class="cg-viz-desc">点の数 N を変えてサンプリング密度の変化を確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="point_density" data-fallback-png="../assets/outputs/03_scene_representation/figures/four_representations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="point_density" /></noscript></div></figure>
+<p class="viz-confirm">N が増えるほど表面が密にカバーされ、元のメッシュ形状に近づくことを確認してください。</p>
 <h3 id="メッシュ-点群のサンプリング">メッシュ → 点群のサンプリング</h3>
 <p>三角形メッシュから面積に比例して点をサンプリングするアルゴリズム:</p>
 <ol><li>各三角形の面積 $A_f$ を計算</li><li>累積分布 $\text{cdf}_f = \sum_{g \le f} A_f$ を作る</li><li><code>N</code> 回、$[0, \text{total area}]$ の一様乱数で三角形を選ぶ(逆関数法)</li><li>選ばれた三角形内で一様サンプリング。バリセントリック座標 $(u, v)$ を $u + v \le 1$ を満たすように引く。具体的には $u_0, v_0 \sim U[0, 1)$ を引いて、$u_0 + v_0 > 1$ なら $(u, v) = (1 - u_0, 1 - v_0)$、さもなくば $(u, v) = (u_0, v_0)$。</li><li>点を $\mathbf{v}_0 + u(\mathbf{v}_1 - \mathbf{v}_0) + v(\mathbf{v}_2 - \mathbf{v}_0)$ に置く。</li></ol>
-<p><img src="../assets/outputs/03_scene_representation/pointcloud_density.png" alt="点群サンプリング密度の比較" loading="lazy" /></p>
+<h3 id="点群の法線推定">点群の法線推定</h3>
+<p>点群にはメッシュのようなトポロジ情報がないため、法線は<strong>局所的な近傍点のフィッティング</strong>から推定します。典型的には:</p>
+<ol><li>各点について $k$ 近傍点を見つける（k-NN）</li><li>近傍点の共分散行列を計算</li><li>最小固有値に対応する固有ベクトルが法線方向</li></ol>
+<p>ただし法線の<strong>向き</strong>（表裏）は共分散行列からは決まらないため、外部の情報（視点方向や空間的な一貫性伝播）で補正する必要があります。</p>
+<p><img src="figures/ch03/pointcloud_density.png" alt="点群サンプリング密度の比較" loading="lazy" /></p>
 <p><em>同じメッシュから <code>N = 100 / 600 / 3000</code> でサンプリングした点群。点数と密度は線形、情報量とメモリも線形に増えていく。</em></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: 点群密度</figcaption><p class="cg-viz-desc">点の数 N を変えると形状の再現精度がどう変わるかを確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="point_density" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="点群密度" /></noscript></div></figure>
 <hr />
-<h2 id="35-sdf-最も近い表面までの距離で形を表す">3.5 SDF — 「最も近い表面までの距離」で形を表す</h2>
+<h2 id="37-sdf-最も近い表面までの距離で形を表す">3.7 SDF — 「最も近い表面までの距離」で形を表す</h2>
 <p><strong>SDF</strong> (Signed Distance Function、符号付距離関数) は、幾何を<strong>関数</strong>として表現する流派です。空間の任意の点 $\mathbf{p}$ に対して、次のようなスカラ値を返す関数 $d(\mathbf{p})$ を定めます:</p>
 <ul><li>$d(\mathbf{p}) > 0$: 点は物体の外側にある。値は最も近い表面までの距離。</li><li>$d(\mathbf{p}) = 0$: 点は表面上にある。</li><li>$d(\mathbf{p}) < 0$: 点は物体の内側にある。値は最も近い表面までの距離(負の符号付き)。</li></ul>
+<p class="viz-observe">各プリミティブ（球・ボックス・トーラス）の SDF 値が表面からの距離としてどう分布しているかに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.5: SDF プリミティブ (インタラクティブ)</figcaption><p class="cg-viz-desc">球・ボックス・トーラスなど基本プリミティブの SDF を可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_primitives" data-fallback-png="../assets/outputs/03_scene_representation/figures/sdf_operations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/sdf_operations.png" alt="sdf_primitives" /></noscript></div></figure>
+<p class="viz-confirm">表面（d=0）の内側で負、外側で正の値が連続的に変化しており、等値線が形状の輪郭を正しく表していることを確認してください。</p>
 <h3 id="基本プリミティブの-sdf">基本プリミティブの SDF</h3>
 <p>中心 $\mathbf{c}$ 半径 $r$ の<strong>球</strong>:</p>
 <p>$$d_\text{sphere}(\mathbf{p}) = \|\mathbf{p} - \mathbf{c}\| - r$$</p>
@@ -165,18 +200,45 @@ faces = [
 <p>中心 $\mathbf{c}$、半寸 $\mathbf{h}$ の<strong>軸平行ボックス</strong>:</p>
 <p>$$\mathbf{q} = |\mathbf{p} - \mathbf{c}| - \mathbf{h}$$ $$d_\text{box}(\mathbf{p}) = \|\max(\mathbf{q}, 0)\| + \min(\max(q_x, q_y, q_z), 0)$$</p>
 <p>少しトリッキーに見えますが、箱の外側では「各軸のはみ出し量のノルム」、内側では「最も近い壁までの距離(負号付き)」を返しています。</p>
-<h3 id="sdf-の何が嬉しいのか">SDF の何が嬉しいのか</h3>
-<ol><li><strong>ブーリアン演算が簡単</strong>: 2 つの物体 $A, B$ の和集合は $\min(d_A, d_B)$、交わりは $\max(d_A, d_B)$、差は $\max(d_A, -d_B)$。たった 1 行です。</li><li><strong>ray marching との相性</strong>: レイが進むべき最低距離が $d(\mathbf{p})$ そのもの、という事実(球面トレースの原理)を使って、レイと表面の交差を反復で求められる。第 4 章の三角形交差よりもずっとシンプル。</li><li><strong>任意位置で法線が取れる</strong>: 勾配 $\nabla d(\mathbf{p})$ を数値微分で計算すれば、それがそのまま法線。</li><li><strong>連続でなめらかな変形</strong>: スムーズユニオン <code>smin(a, b)</code> を使うと 2 つの物体が有機的に融合する絵が簡単に作れる(クリエイティブコーダーに人気)。</li></ol>
-<p><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="SDF ブーリアン演算の可視化" loading="lazy" /></p>
+<p><strong>トーラス</strong>（大半径 $R$、小半径 $r$、$xz$ 平面に配置）:</p>
+<p>$$\mathbf{q} = \left(\sqrt{p_x^2 + p_z^2} - R,\ p_y\right)$$ $$d_\text{torus}(\mathbf{p}) = \|\mathbf{q}\| - r$$</p>
+<p>大半径方向の距離と $y$ 方向の距離を 2D ベクトルにまとめて、そのノルムから小半径を引く — 直感的には「ドーナツの中心線までの距離を 2D で測る」操作です。</p>
+<figure class="figure-static"><img src="../assets/outputs/03_scene_representation/figures/sdf_operations.png" alt="SDF ブーリアン演算" loading="lazy" /><figcaption>SDF のブーリアン演算 (和/積/差) の可視化</figcaption></figure>
+<h3 id="ブーリアン演算-sdf-の真骨頂">ブーリアン演算 — SDF の真骨頂</h3>
+<p>SDF の最大の強みは、<strong>集合演算がスカラの min/max 1 行で書ける</strong>ことです:</p>
+<table><thead><tr><th>演算</th><th>式</th><th>意味</th></tr></thead><tbody><tr><td>和集合 (union)</td><td>$\min(d_A, d_B)$</td><td>どちらかの内側</td></tr><tr><td>交わり (intersection)</td><td>$\max(d_A, d_B)$</td><td>両方の内側</td></tr><tr><td>差 (difference)</td><td>$\max(d_A, -d_B)$</td><td>$A$ の内側かつ $B$ の外側</td></tr></tbody></table>
+<p>なぜこれで正しいのか? たとえば和集合を考えます。点 $\mathbf{p}$ が $A$ の内側なら $d_A < 0$、$B$ の外側なら $d_B > 0$ です。$\min(d_A, d_B) = d_A < 0$ なので「和集合の内側」と判定されます。$A$ にも $B$ にも属さない点では両方正で、$\min$ も正 — 正しく外側です。</p>
+<h3 id="スムーズユニオン-有機的な融合">スムーズユニオン — 有機的な融合</h3>
+<p>通常の $\min$ による和集合は、2 つの物体の境界にシャープなエッジが残ります。$\min$ を滑らかな近似に置き換えると、2 つの物体が<strong>有機的に融合</strong>した形状が得られます:</p>
+<p>$$\text{smin}(a, b, k) = -\frac{1}{k}\ln(e^{-ka} + e^{-kb})$$</p>
+<p>$k$ が大きいほど通常の $\min$ に近づき、小さいほど融合の範囲が広がります。これはデモシーンやプロシージャルモデリングで非常に人気のあるテクニックです。</p>
+<p><img src="figures/ch03/sdf_boolean.png" alt="SDF ブーリアン演算の可視化" loading="lazy" /></p>
 <p><em>左から順に「球 ∪ 箱」「球 ∩ 箱」「球 − トーラス」の $z = 0$ 断面。黒い曲線が表面 ($d = 0$) で、1 行の式を書き換えるだけで形が変わる。</em></p>
-<p><img src="../assets/outputs/03_scene_representation/sdf_slices.png" alt="球 SDF の断面スライス" loading="lazy" /></p>
+<p class="viz-observe">レイが進むステップごとに、SDF 値に応じて進行距離が変わる様子に注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.6: SDF レイマーチング (インタラクティブ)</figcaption><p class="cg-viz-desc">マーチステップを変えて Sphere Tracing の過程を確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_raymarch" data-fallback-png="../assets/outputs/03_scene_representation/figures/sdf_operations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/sdf_operations.png" alt="sdf_raymarch" /></noscript></div></figure>
+<p class="viz-confirm">表面に近づくほどステップ幅が小さくなり、最終的に表面に収束する Sphere Tracing の動作原理を確認してください。</p>
+<h3 id="ray-marching-sphere-tracing-sdf-でレンダリングする">Ray Marching (Sphere Tracing) — SDF でレンダリングする</h3>
+<p>SDF は三角形を持たないので、従来のラスタライズでは直接レンダリングできません。代わりに<strong>Ray Marching</strong> (別名 Sphere Tracing) という手法を使います。</p>
+<p>アルゴリズムはシンプルです:</p>
+<ol><li>レイの起点 $\mathbf{p}_0 = \mathbf{o}$ から出発</li><li>現在地 $\mathbf{p}_i$ で SDF を評価: $d_i = d(\mathbf{p}_i)$</li><li>$d_i < \epsilon$ なら表面に到達 — 終了</li><li>さもなくば $d_i$ だけレイ方向に進む: $\mathbf{p}_{i+1} = \mathbf{p}_i + d_i \cdot \mathbf{d}$</li><li>2 に戻る（最大ステップ数に達したら打ち切り）</li></ol>
+<p>なぜ安全に $d_i$ だけ進めるのか? SDF の値は「最も近い表面までの距離」なので、$d_i$ 以内には絶対に表面がないことが保証されています。つまり半径 $d_i$ の球内は安全 — だから Sphere Tracing と呼ばれます。</p>
+<p><img src="figures/ch03/sphere_tracing.png" alt="Sphere Tracing の様子" loading="lazy" /></p>
+<p><em>レイが SDF の値ぶんだけ進む過程。表面に近づくほどステップが小さくなり、最終的に $\epsilon$ 以内に収束する。</em></p>
+<h3 id="sdf-からの法線計算">SDF からの法線計算</h3>
+<p>SDF の勾配（数値微分）で法線を得られます:</p>
+<p>$$\mathbf{n}(\mathbf{p}) = \widehat{\nabla d(\mathbf{p})} \approx \widehat{\left(\frac{d(\mathbf{p}+h\hat{x}) - d(\mathbf{p}-h\hat{x})}{2h},\ \frac{d(\mathbf{p}+h\hat{y}) - d(\mathbf{p}-h\hat{y})}{2h},\ \frac{d(\mathbf{p}+h\hat{z}) - d(\mathbf{p}-h\hat{z})}{2h}\right)}$$</p>
+<p>$h$ は微小な値（典型的に $10^{-4}$ 程度）です。SDF 評価を 6 回（または前方差分なら 4 回）必要としますが、メッシュの法線と違って<strong>任意の点</strong>で法線が得られるのが強みです。</p>
+<p><img src="figures/ch03/sdf_slices.png" alt="球 SDF の断面スライス" loading="lazy" /></p>
 <p><em>単位球 SDF の $z = -0.7 / 0 / 0.7$ の断面。外側 (青) から内側 (赤) へ連続的に変化しており、等値線 $d = 0$ が小さくなっていくことが ray marching の足がかりになる。</em></p>
-<blockquote><p><strong>重要な前提</strong>: SDF は<strong>連続関数</strong>でなければなりません。距離が場所によって不連続にジャンプするような定義では ray marching が破綻します。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: SDF ブーリアン演算</figcaption><p class="cg-viz-desc">2D 距離場でブーリアン演算の結果をリアルタイムで確認できます.</p><div class="cg-viz" data-viz="sdf_2d" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="SDF ブーリアン演算" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: SDF レイマーチング</figcaption><p class="cg-viz-desc">SDF の距離を使ったレイマーチングの過程を可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_raymarch" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="SDF レイマーチング" /></noscript></div></figure>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: SDF プリミティブ</figcaption><p class="cg-viz-desc">Sphere / Box / Torus の距離関数を 2D 断面で可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_primitives" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="SDF プリミティブ" /></noscript></div></figure>
+<blockquote><p><strong>重要な前提</strong>: SDF は<strong>連続関数</strong>でなければなりません。距離が場所によって不連続にジャンプするような定義では ray marching が破綻します。具体的には、ステップ幅が $d_i$ では足りず表面を飛び越えてしまう可能性があります。</p></blockquote>
+<h3 id="sdf-の限界">SDF の限界</h3>
+<p>万能に見える SDF にも限界があります:</p>
+<ul><li><strong>テクスチャ情報を持てない</strong>: UV 座標がないため、直接テクスチャマッピングができない</li><li><strong>詳細な形状は式が複雑化する</strong>: 耳のような細かい構造は多数のプリミティブの合成が必要</li><li><strong>離散化が必要な場面</strong>: Neural SDF (DeepSDF, NeuS) は学習で SDF を近似するが、推論速度がメッシュに劣る</li></ul>
 <hr />
-<h2 id="36-ボクセル-3d-のピクセル">3.6 ボクセル — 3D のピクセル</h2>
+<h2 id="38-ボクセル-3d-のピクセル">3.8 ボクセル — 3D のピクセル</h2>
+<p class="viz-observe">解像度を変えたとき、ボクセルの粗さと形状の再現度がどう変化するかに注目してください。</p>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図 3.7: ボクセル解像度 (インタラクティブ)</figcaption><p class="cg-viz-desc">ボクセル解像度を変えて見た目の変化を確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="voxel_resolution" data-fallback-png="../assets/outputs/03_scene_representation/figures/four_representations.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/figures/four_representations.png" alt="voxel_resolution" /></noscript></div></figure>
+<p class="viz-confirm">解像度が上がるほど曲面が滑らかに近似される一方、ボクセル数（メモリ）が 3 乗で増加することを確認してください。</p>
 <p><strong>ボクセル</strong> (voxel) は「3D のピクセル」で、空間を立方体の格子に区切り、各セルに値を持たせる表現です。形状は <code>(D, H, W)</code> の 3D 配列。</p>
 <p>用途:</p>
 <ul><li><strong>体積データ</strong>: 医療の CT/MRI、流体シミュレーションの密度場。</li><li><strong>マインクラフト型ゲーム</strong>: 立方体セルの集合としてワールドを表現。</li><li><strong>NeRF 系の前駆</strong>: 学習された密度場を 3D グリッドとして保持する手法もあります (Plenoxels, Instant-NGP のハッシュグリッドなど)。</li></ul>
@@ -185,16 +247,23 @@ faces = [
 <pre><code class="lang-python">for i, j, k in voxel_indices:
     p = grid_origin + (i, j, k) * voxel_size
     voxel[k, j, i] = (sdf(p) &lt;= 0)   # 内側なら True</code></pre>
-<p>逆にボクセルから表面を抽出するのが <strong>Marching Cubes</strong> アルゴリズムですが、これは本章のスコープ外です。</p>
-<p><img src="../assets/outputs/03_scene_representation/voxel_resolution.png" alt="ボクセル解像度による見た目の違い" loading="lazy" /></p>
+<p>逆にボクセルから表面メッシュを抽出するのが <strong>Marching Cubes</strong> アルゴリズムです。各セルの 8 頂点の内外パターン（$2^8 = 256$ 通り、対称性で 15 パターンに集約）からルックアップテーブルで三角形を生成します。Marching Cubes は SDF・ボクセル表現からメッシュへの変換の定番で、NeRF の学習結果をメッシュ化する際にも使われます。</p>
+<h3 id="メモリとの戦い">メモリとの戦い</h3>
+<p>ボクセルの最大の問題は<strong>メモリ消費が解像度の 3 乗で増える</strong>ことです:</p>
+<table><thead><tr><th>解像度</th><th>セル数</th><th>float32 メモリ</th></tr></thead><tbody><tr><td>$64^3$</td><td>262K</td><td>1 MB</td></tr><tr><td>$128^3$</td><td>2.1M</td><td>8 MB</td></tr><tr><td>$256^3$</td><td>16.8M</td><td>64 MB</td></tr><tr><td>$512^3$</td><td>134M</td><td>512 MB</td></tr><tr><td>$1024^3$</td><td>1.07B</td><td>4 GB</td></tr></tbody></table>
+<p>この問題を緩和するために、<strong>疎(sparse)データ構造</strong>（Octree、ハッシュグリッド）や、表面近傍だけを保持する<strong>Narrow-Band Level Set</strong>が実用されています。</p>
+<p><img src="figures/ch03/voxel_resolution.png" alt="ボクセル解像度による見た目の違い" loading="lazy" /></p>
 <p><em>同じ単位球を <code>res = 10 / 16 / 24</code> でボクセル化したもの。解像度を倍にするとメモリは 8 倍になることに注意。</em></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図: ボクセル解像度</figcaption><p class="cg-viz-desc">解像度を変えるとボクセル化結果がどう変わるかを確認できます.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="voxel_resolution" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ボクセル解像度" /></noscript></div></figure>
 <hr />
-<h2 id="37-どの表現を選ぶ">3.7 どの表現を選ぶ?</h2>
-<table><thead><tr><th></th><th>メッシュ</th><th>点群</th><th>SDF</th><th>ボクセル</th></tr></thead><tbody><tr><td>GPU ラスタライズ</td><td>◎</td><td>△</td><td>×</td><td>×</td></tr><tr><td>レイトレース</td><td>◯(BVH必要)</td><td>△</td><td>◎</td><td>◯</td></tr><tr><td>ブーリアン演算</td><td>× (難)</td><td>×</td><td>◎</td><td>◯</td></tr><tr><td>表面情報(法線・UV)</td><td>◎</td><td>△</td><td>◯ (数値微分)</td><td>△</td></tr><tr><td>メモリ効率</td><td>◎</td><td>◎</td><td>◎ (関数)</td><td>×</td></tr><tr><td>アニメーション/変形</td><td>◯</td><td>◯</td><td>△ (関数を作り直し)</td><td>×</td></tr></tbody></table>
+<h2 id="39-どの表現を選ぶ">3.9 どの表現を選ぶ?</h2>
+<table><thead><tr><th></th><th>メッシュ</th><th>点群</th><th>SDF</th><th>ボクセル</th></tr></thead><tbody><tr><td>GPU ラスタライズ</td><td>◎</td><td>△</td><td>×</td><td>×</td></tr><tr><td>レイトレース</td><td>◯(BVH必要)</td><td>△</td><td>◎</td><td>◯</td></tr><tr><td>ブーリアン演算</td><td>× (難)</td><td>×</td><td>◎</td><td>◯</td></tr><tr><td>表面情報(法線・UV)</td><td>◎</td><td>△</td><td>◯ (数値微分)</td><td>△</td></tr><tr><td>メモリ効率</td><td>◎</td><td>◎</td><td>◎ (関数)</td><td>×</td></tr><tr><td>アニメーション/変形</td><td>◯</td><td>◯</td><td>△ (関数を作り直し)</td><td>×</td></tr><tr><td>精密な形状表現</td><td>◎</td><td>△ (密度依存)</td><td>◯ (式の複雑さ依存)</td><td>△ (解像度依存)</td></tr><tr><td>編集・加工の容易さ</td><td>◯ (HalfEdge)</td><td>×</td><td>◎ (式の合成)</td><td>◯</td></tr></tbody></table>
 <p>「雲を描きたい」→ SDF かボクセル。「ウサギをゲームに出したい」→ メッシュ。「LiDAR スキャンを使いたい」→ 点群。目的先行で選ぶのが正解です。</p>
+<h3 id="表現間の変換">表現間の変換</h3>
+<p>実務では表現の変換も頻繁に行います。主要な変換経路をまとめておきます:</p>
+<table><thead><tr><th>変換元 → 変換先</th><th>手法</th></tr></thead><tbody><tr><td>メッシュ → 点群</td><td>面積比例サンプリング (3.6 節)</td></tr><tr><td>メッシュ → SDF</td><td>最近接点までの距離を各格子点で計算</td></tr><tr><td>メッシュ → ボクセル</td><td>各セルの内外判定（レイキャスト法）</td></tr><tr><td>SDF → メッシュ</td><td>Marching Cubes</td></tr><tr><td>SDF → ボクセル</td><td>格子点で SDF 評価</td></tr><tr><td>点群 → メッシュ</td><td>Poisson Surface Reconstruction, Ball Pivoting</td></tr><tr><td>ボクセル → メッシュ</td><td>Marching Cubes</td></tr></tbody></table>
+<p>点群からメッシュへの変換は最も困難で、点群のノイズや穴の存在が復元品質に大きく影響します。</p>
 <hr />
-<h2 id="38-実装への対応">3.8 実装への対応</h2>
+<h2 id="310-実装への対応">3.10 実装への対応</h2>
 <table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>Mesh / OBJ ローダ</td><td><code>chapters/03_scene_representation/pytorch/mesh.py</code></td><td><code>Mesh.load_obj</code></td></tr><tr><td>面法線・頂点法線</td><td>同上</td><td><code>Mesh.face_normals</code>, <code>vertex_normals</code></td></tr><tr><td>点群サンプリング</td><td><code>point_cloud.py</code></td><td><code>mesh_to_point_cloud</code></td></tr><tr><td>SDF プリミティブ</td><td><code>sdf.py</code></td><td><code>sdf_sphere</code>, <code>sdf_box</code>, <code>sdf_torus</code></td></tr><tr><td>ボクセル化</td><td><code>voxel.py</code></td><td><code>voxelize_sdf</code></td></tr></tbody></table>
 <h3 id="データ構造の約束">データ構造の約束</h3>
 <ul><li><code>vertices</code>: <code>(V, 3)</code> float32</li><li><code>faces</code>: <code>(F, 3)</code> int64</li><li><code>uvs</code>: <code>(V, 2)</code> float32</li><li>点群: <code>(N, 3)</code> float32</li><li>ボクセルグリッド: <code>(D, H, W)</code> bool</li></ul>
@@ -202,15 +271,45 @@ faces = [
 <pre><code class="lang-bash">uv run python chapters/03_scene_representation/pytorch/demo.py</code></pre>
 <p>メッシュ・点群・SDF 断面の 3 枚組画像が出力されます。</p>
 <hr />
-<h2 id="39-つまずきポイント">3.9 つまずきポイント</h2>
-<ol><li><strong>OBJ の 1-indexed</strong>: ロード時に必ず <code>-1</code> して 0-indexed に変換。</li><li><strong>頂点順序で法線が反転</strong>: CCW/CW を混ぜない。右手系 CCW を徹底。</li><li><strong>SDF の連続性</strong>: 自作の SDF が不連続だと ray marching が破綻する。プリミティブの合成は $\min / \max$ を使い、独自の場合分けを避ける。</li><li><strong>ボクセルのメモリ爆発</strong>: $256^3$ で float32 だと 64 MB。$1024^3$ なら 4 GB。解像度を上げる前に目的を再考する。</li></ol>
+<h2 id="311-つまずきポイント">3.11 つまずきポイント</h2>
+<table><thead><tr><th>#</th><th>つまずきポイント</th><th>症状</th><th>対策</th></tr></thead><tbody><tr><td>1</td><td><strong>OBJ の 1-indexed</strong></td><td>三角形が 1 頂点ずれて表示される</td><td>ロード時に必ず <code>-1</code> して 0-indexed に変換</td></tr><tr><td>2</td><td><strong>頂点順序で法線が反転</strong></td><td>裏面が表示される / ライティングが逆</td><td>CCW/CW を混ぜない。右手系 CCW を徹底</td></tr><tr><td>3</td><td><strong>SDF の連続性が壊れる</strong></td><td>Ray Marching が表面を飛び越える</td><td>プリミティブの合成は $\min / \max$ を使い、独自の場合分けを避ける</td></tr><tr><td>4</td><td><strong>ボクセルのメモリ爆発</strong></td><td>$256^3$ で 64 MB、$1024^3$ で 4 GB</td><td>解像度を上げる前に目的を再考する。疎構造を検討</td></tr><tr><td>5</td><td><strong>退化三角形</strong></td><td>法線が NaN になる</td><td>面積ゼロの三角形をフィルタするか、ゼロ除算をガード</td></tr><tr><td>6</td><td><strong>法線の正規化忘れ</strong></td><td>シェーディングの明るさがおかしい</td><td>外積の結果を必ず正規化する</td></tr><tr><td>7</td><td><strong>Z-up/Y-up の混在</strong></td><td>メッシュが横倒しで表示される</td><td>読み込み時に座標軸の変換を確認</td></tr><tr><td>8</td><td><strong>SDF の $h$ が大きすぎる</strong></td><td>法線がぼやけて不正確</td><td>$h = 10^{-4}$ 程度を使い、数値微分の精度を確保</td></tr></tbody></table>
 <hr />
-<h2 id="310-演習">3.10 演習</h2>
-<ol><li><strong>立方体メッシュの構築</strong>: 8 頂点・12 三角形で立方体を手書きし、<code>face_normals</code> が 6 面それぞれ $\pm x, \pm y, \pm z$ 方向を指すことを確認する。</li><li><strong>SDF の合成</strong>: <code>sdf_sphere</code> と <code>sdf_box</code> の $\min$ を取って、球と箱の和集合を作り、適当な断面を可視化する。</li><li><strong>法線の数値微分</strong>: SDF の勾配を $\nabla d \approx (d(p + h\hat{x}) - d(p - h\hat{x})) / (2h)$ で計算し、球の表面の点で $\nabla d$ がおおよそ外向き単位ベクトルになることを確認する。</li></ol>
+<h2 id="312-演習">3.12 演習</h2>
+<h3 id="基礎手計算">基礎（手計算）</h3>
+<ol><li><strong>立方体メッシュの構築</strong>: 8 頂点・12 三角形で立方体を手書きし、<code>face_normals</code> が 6 面それぞれ $\pm x, \pm y, \pm z$ 方向を指すことを確認する。</li></ol>
+<ol><li><strong>SDF の値</strong>: 単位球の SDF $d(\mathbf{p}) = \|\mathbf{p}\| - 1$ について、$\mathbf{p} = (2, 0, 0)$, $(0.5, 0, 0)$, $(0, 0, 0)$ での値をそれぞれ手計算し、外側/内側/内側であることを確認せよ。</li></ol>
+<ol><li><strong>ブーリアン演算の手計算</strong>: 単位球 ($d_A = \|\mathbf{p}\| - 1$) と一辺 1 の箱 ($d_B$) の和集合・交わり・差を、$\mathbf{p} = (0.8, 0, 0)$ で評価し、各点がどの領域に属するか判定せよ。</li></ol>
+<h3 id="応用実装">応用（実装）</h3>
+<ol><li><strong>SDF の合成</strong>: <code>sdf_sphere</code> と <code>sdf_box</code> の $\min$ を取って、球と箱の和集合を作り、適当な断面を可視化する。さらに <code>sdf_torus</code> も組み合わせて、3 つのプリミティブの差演算を試せ。</li></ol>
+<ol><li><strong>法線の数値微分</strong>: SDF の勾配を $\nabla d \approx (d(p + h\hat{x}) - d(p - h\hat{x})) / (2h)$ で計算し、球の表面の点で $\nabla d$ がおおよそ外向き単位ベクトルになることを確認する。$h = 10^{-2}, 10^{-4}, 10^{-6}$ で精度がどう変わるか比較せよ。</li></ol>
+<ol><li><strong>メッシュ品質チェック</strong>: OBJ ファイルを読み込み、全三角形のアスペクト比を計算して、ヒストグラムで可視化せよ。AR &gt; 10 のスリバー三角形が何個あるか報告せよ。</li></ol>
+<h3 id="発展分析">発展（分析）</h3>
+<ol><li><strong>Sphere Tracing の収束</strong>: 原点に中心を持つ半径 1 の球に対して、$\mathbf{o} = (0, 0, 3)$, $\mathbf{d} = (0, 0, -1)$ のレイで Sphere Tracing を行い、各ステップの $\mathbf{p}_i$ と $d_i$ を表にまとめよ。何ステップで $\epsilon = 10^{-4}$ 以内に収束するか? また、レイが球に接する場合（$\mathbf{o} = (1, 0, 3)$）に収束が遅くなる理由を説明せよ。</li></ol>
+<ol><li><strong>スムーズユニオンの挙動</strong>: $k = 1, 4, 16$ でスムーズユニオンの断面を可視化し、$k$ が大きいほど通常の $\min$ に近づくことを確認せよ。$k \to \infty$ で $\text{smin} \to \min$ となることを数学的に説明せよ。</li></ol>
+<ol><li><strong>ボクセル化の精度</strong>: 同じ球を解像度 $16, 32, 64, 128$ でボクセル化し、Marching Cubes（またはゼロ交差の面積）で表面積を推定せよ。理論値 $4\pi r^2$ との相対誤差がどう減少するか報告せよ。</li></ol>
 <hr />
-<h2 id="次章へ">次章へ</h2>
+<h2 id="次章へ-レイとジオメトリの交差">次章へ — 「レイとジオメトリの交差」</h2>
 <p>シーンの表現方法が揃ったので、次章は<strong>レイ(半直線)とジオメトリの交差</strong>という、レイトレーシングの心臓部に進みます。球・平面・三角形それぞれの交差判定を、数式とコードの両面で扱います。</p>
-<p>→ 第 4 章 交差判定</p>
+<p>→ <a href="04_intersection.html">第 4 章 交差判定</a></p>
+</section>
+
+        <section class="chapter-summary" id="summary">
+<h2>章サマリ</h2>
+<h1 id="第03章-シーン表現と幾何表現">第03章 シーン表現と幾何表現</h1>
+<h2 id="問題設定">問題設定</h2>
+<p>3D シーンはどう表現するのが適切か? 同じ「球」を表すのにも、メッシュ・点群・SDF・ボクセルなど複数の表現があり、それぞれ得意な用途が違う。</p>
+<h2 id="アルゴリズムの考え方">アルゴリズムの考え方</h2>
+<ul><li><strong>三角形メッシュ</strong>: 頂点と面インデックスで表す。GPU ラスタライズに最適。</li><li><strong>点群</strong>: 離散サンプル点の集合。スキャナ出力や 3DGS で使う。</li><li><strong>SDF (暗黙表現)</strong>: 各点までの符号付距離を返す関数。ray marching と相性が良い。</li><li><strong>ボクセル</strong>: 3D の格子ブール/密度。NeRF の古典的前駆、ゲーム向けの密度場。</li></ul>
+<h2 id="数式処理手順の要点">数式・処理手順の要点</h2>
+<ul><li>面法線: <code>n = normalize((v1-v0) × (v2-v0))</code></li><li>頂点法線: 隣接面法線の面積加重平均</li><li>球 SDF: <code>d(p) = ||p - c|| - r</code></li><li>ボックス SDF: <code>q = |p-c| - h; d = ||max(q,0)|| + min(max(q.x,q.y,q.z), 0)</code></li></ul>
+<h2 id="実装対応">実装対応</h2>
+<table><thead><tr><th>概念</th><th>ファイル:関数</th></tr></thead><tbody><tr><td>Mesh / OBJ ローダ</td><td><code>chapters/03_scene_representation/pytorch/mesh.py</code></td></tr><tr><td>面法線・頂点法線</td><td><code>mesh.Mesh.face_normals</code>, <code>vertex_normals</code></td></tr><tr><td>点群サンプリング</td><td><code>chapters/03_scene_representation/pytorch/point_cloud.py:mesh_to_point_cloud</code></td></tr><tr><td>SDF (球/ボックス/トーラス)</td><td><code>chapters/03_scene_representation/pytorch/sdf.py</code></td></tr><tr><td>ボクセル化</td><td><code>chapters/03_scene_representation/pytorch/voxel.py:voxelize_sdf</code></td></tr></tbody></table>
+<h2 id="データ形状">データ形状</h2>
+<ul><li><code>vertices</code>: <code>(V, 3)</code> float32</li><li><code>faces</code>: <code>(F, 3)</code> int64</li><li><code>uvs</code>: <code>(V, 2)</code> float32</li><li><code>point cloud</code>: <code>(N, 3)</code> float32</li><li><code>voxel grid</code>: <code>(D, H, W)</code> bool</li></ul>
+<h2 id="つまずきどころ">つまずきどころ</h2>
+<ul><li><strong>OBJ の 1-indexed</strong>: OBJ は頂点インデックスを 1 から始めるので <code>-1</code> して 0-indexed に変換する。</li><li><strong>法線向き</strong>: 頂点順序 (CCW / CW) で法線が反転する。右手系 CCW を徹底。</li><li><strong>SDF の定義域</strong>: 距離関数は連続でなければ ray marching が破綻する。</li></ul>
+<h2 id="確認方法">確認方法</h2>
+<ul><li><code>uv run python chapters/03_scene_representation/pytorch/demo.py</code> で <code>outputs/</code> に下記の解説図一式を生成:</li><li><code>representations.png</code> — 4 表現の並置</li><li><code>mesh_face_normals.png</code> / <code>mesh_vertex_normals.png</code> — 面法線と頂点法線</li><li><code>pointcloud_density.png</code> — 点群サンプリング密度の比較</li><li><code>sdf_boolean.png</code> / <code>sdf_slices.png</code> — SDF のブーリアン演算と断面</li><li><code>voxel_resolution.png</code> — ボクセル化解像度の比較</li><li><code>uv run pytest chapters/03_scene_representation/tests/</code> で</li><li>PyTorch / Taichi / PyTorch3D の 3 系統で同一結果を確認</li><li>メッシュ→点群→ボクセル化の整合性と球体積の ±15% を検証</li></ul>
 </section>
 <section class="implementation-guide" id="impl-guide">
 <h1 id="第3章-シーン表現-実装ガイド">第3章 シーン表現 — 実装ガイド</h1>
