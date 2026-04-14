@@ -52,12 +52,16 @@
         <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<p class="run-lead">この章は 3 系統 (PyTorch / Taichi / PyTorch3D) で実装されています. 下のコマンドで実行すると出力画像が <code>outputs/</code> に保存されます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/09_lighting/ao.png" alt="ao" loading="lazy" /><figcaption>ao.png</figcaption></figure>
 <figure class="run-image"><img src="../assets/outputs/09_lighting/area_light.png" alt="area_light" loading="lazy" /><figcaption>area_light.png</figcaption></figure>
 </div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/09_lighting/pytorch/demo.py</code></div>
+<div class="run-commands">
+<div class="run-command"><span class="run-label">PyTorch</span><code>uv run python chapters/09_lighting/pytorch/demo.py</code></div>
+<div class="run-command"><span class="run-label">Taichi</span><code>uv run python chapters/09_lighting/taichi/gi.py</code></div>
+<div class="run-command"><span class="run-label">PyTorch3D</span><code>uv run python chapters/09_lighting/pytorch3d/lights.py</code></div>
+</div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → lights.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </div>
@@ -142,7 +146,7 @@ flowchart LR
 <p>この積分も第 7 章と同じくモンテカルロ法で近似します。面上の点を一様サンプル(pdf = $1/A$)し:</p>
 <p>$$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$</p>
 <p>これを<strong>直接光サンプリング</strong>または <strong>NEE</strong>(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light_mc" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="95-シャドウマッピング-ラスタライザでの影">9.5 シャドウマッピング — ラスタライザでの影</h2>
 <p>レイトレーシングではシャドウレイを飛ばせば影が作れますが、<strong>ラスタライズ</strong>ベースのレンダリングでは別の手法が必要です。<strong>シャドウマッピング</strong> (Shadow Mapping) は、1978 年に Lance Williams が提案した手法で、現在もリアルタイム CG の標準です。</p>

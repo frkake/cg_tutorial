@@ -1009,14 +1009,12 @@ def render_run_section(ch: dict) -> str:
     outputs_dir = chapter_root / "outputs"
 
     out: list[str] = []
-    out.append('<section class="run-section" id="run">')
+    out.append('<div class="run-entry" id="run">')
     out.append('<h2>実行のしかた (デモ起点で読む)</h2>')
     out.append(
         '<p class="run-lead">'
-        "この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、"
-        "下の画像が <code>outputs/</code> に保存される構成です. "
-        "コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> "
-        "の順で追うと全体像が掴めます."
+        "この章は 3 系統 (PyTorch / Taichi / PyTorch3D) で実装されています. "
+        "下のコマンドで実行すると出力画像が <code>outputs/</code> に保存されます."
         "</p>"
     )
 
@@ -1035,24 +1033,51 @@ def render_run_section(ch: dict) -> str:
                 )
             out.append('</div>')
 
-    if demo_path.is_file():
-        cmd = f"uv run python chapters/{slug}/pytorch/demo.py"
-        out.append(
-            '<div class="run-command">'
-            '<span class="run-label">実行コマンド</span>'
-            f'<code>{html.escape(cmd)}</code>'
-            '</div>'
-        )
-        # コールグラフ
-        imports = _parse_local_imports(demo_path)
-        if imports:
-            chain = " → ".join([ENTRY_FILENAME, *[f"{m}.py" for m in imports]])
+    # 3 系統の実行コマンド
+    run_cmds: list[tuple[str, str, str]] = []  # (label, cmd, callgraph)
+    for backend_dir, backend_label, _css in BACKENDS:
+        backend_path = chapter_root / backend_dir
+        if not backend_path.is_dir():
+            continue
+        # demo.py があればそれを使う。なければ最初の .py ファイル
+        entry = backend_path / ENTRY_FILENAME
+        if not entry.is_file():
+            candidates = sorted(
+                p for p in backend_path.glob("*.py")
+                if p.name not in ("__init__.py",) and not p.name.startswith("_")
+            )
+            entry = candidates[0] if candidates else None
+        if entry is None:
+            continue
+        cmd = f"uv run python chapters/{slug}/{backend_dir}/{entry.name}"
+        # コールグラフ (PyTorch のみ — 他は省略)
+        chain = ""
+        if backend_dir == "pytorch":
+            imports = _parse_local_imports(entry)
+            if imports:
+                chain = " → ".join([entry.name, *[f"{m}.py" for m in imports]])
+        run_cmds.append((backend_label, cmd, chain))
+
+    if run_cmds:
+        out.append('<div class="run-commands">')
+        for label, cmd, chain in run_cmds:
             out.append(
-                '<div class="run-callgraph">'
-                '<span class="run-label">呼び出しの流れ</span>'
-                f'<code>{html.escape(chain)}</code>'
+                f'<div class="run-command">'
+                f'<span class="run-label">{html.escape(label)}</span>'
+                f'<code>{html.escape(cmd)}</code>'
                 '</div>'
             )
+        out.append('</div>')
+        # PyTorch のコールグラフだけ表示
+        for label, cmd, chain in run_cmds:
+            if chain:
+                out.append(
+                    '<div class="run-callgraph">'
+                    '<span class="run-label">呼び出しの流れ</span>'
+                    f'<code>{html.escape(chain)}</code>'
+                    '</div>'
+                )
+                break
 
     # 読み順ガイド
     out.append(
@@ -1063,8 +1088,84 @@ def render_run_section(ch: dict) -> str:
         "分からない数式や関数は章本文に戻って確認する</li>"
         '</ol>'
     )
-    out.append('</section>')
+    out.append('</div>')
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Inline viz marker expansion
+# ---------------------------------------------------------------------------
+
+# md_to_html() が HTML コメントをエスケープするため、2 パターンで検出:
+# 1. 生の HTML コメント (直接 HTML を差し込んだ場合)
+# 2. エスケープされた形 <p>&lt;!-- viz: ... --&gt;</p> (md_to_html 経由)
+_VIZ_MARKER = re.compile(
+    r"(?:<p>)?&lt;!--\s*viz:\s*(\S+)(?:\s+(.+?))?\s*--&gt;(?:</p>)"
+    r"|<!--\s*viz:\s*(\S+)(?:\s+(.+?))?\s*-->"
+)
+
+
+def _viz_fallback_path(meta: dict) -> str:
+    """VIZ_META の fallback_png からブラウザ用の相対パスを構築."""
+    parts_png = meta["fallback_png"].split("/outputs/", 1)
+    if len(parts_png) == 2:
+        slug_png, fname_png = parts_png
+        return f"../assets/outputs/{slug_png}/{fname_png}"
+    return f"../assets/outputs/{meta['fallback_png']}"
+
+
+def _render_inline_viz(viz_id: str, opts: dict, ch: dict) -> str:
+    """1 つの viz を cg-viz-inline figure として返す."""
+    if viz_id == "optim_progress":
+        slug = opts.get("chapter", ch["slug"])
+        meta = OPTIM_PROGRESS_META.get(slug)
+        if meta is None:
+            return f"<!-- optim_progress not found for {slug} -->"
+        progress_dir = CHAPTERS_DIR / slug / "outputs" / "progress"
+        if not progress_dir.is_dir():
+            return f"<!-- optim_progress dir not found: {progress_dir} -->"
+        return (
+            '<figure class="cg-viz-wrap cg-viz-inline">'
+            f'<figcaption class="cg-viz-title">{html.escape(meta["title"])}</figcaption>'
+            f'<p class="cg-viz-desc">{html.escape(meta["desc"])}</p>'
+            f'<div class="cg-viz" data-viz="optim_progress" '
+            f'data-chapter="{html.escape(slug)}" '
+            f'data-fallback-png="{html.escape(meta["fallback_png"])}">'
+            '</div></figure>'
+        )
+
+    meta = VIZ_META.get(viz_id)
+    if meta is None:
+        return f"<!-- viz not found: {viz_id} -->"
+
+    fallback_rel = _viz_fallback_path(meta)
+    mode = opts.get("mode", "")
+    mode_attr = f' data-viz-mode="{html.escape(mode)}"' if mode else ""
+
+    title = meta["title"]
+    desc = meta["desc"]
+
+    return (
+        '<figure class="cg-viz-wrap cg-viz-inline">'
+        f'<figcaption class="cg-viz-title">{html.escape(title)}</figcaption>'
+        f'<p class="cg-viz-desc">{html.escape(desc)}</p>'
+        f'<div class="cg-viz" data-viz="{html.escape(viz_id)}"{mode_attr} '
+        f'data-fallback-png="{fallback_rel}" '
+        'data-interactive="true" role="figure" tabindex="0">'
+        f'<noscript><img src="{fallback_rel}" alt="{html.escape(viz_id)}" /></noscript>'
+        '</div></figure>'
+    )
+
+
+def _expand_viz_markers(text: str, ch: dict) -> str:
+    """textbook HTML 内の <!-- viz: xxx --> を実際の viz figure HTML に置換."""
+    def replacer(m: re.Match[str]) -> str:
+        # エスケープ形式 (group 1,2) または生 HTML (group 3,4) のどちらかにマッチ
+        viz_id = m.group(1) or m.group(3)
+        params = m.group(2) or m.group(4) or ""
+        opts = dict(kv.split("=", 1) for kv in params.split() if "=" in kv)
+        return _render_inline_viz(viz_id, opts, ch)
+    return _VIZ_MARKER.sub(replacer, text)
 
 
 def render_viz_section(ch: dict) -> str:
@@ -1142,49 +1243,41 @@ def build_chapter_page(idx: int, ch: dict) -> None:
     parts: list[str] = []
     all_headings: list[Heading] = []
 
-    if chapter_md.exists():
-        summary_html, h1 = md_to_html(chapter_md.read_text(encoding="utf-8"))
-        parts.append('<section class="chapter-summary">')
-        parts.append('<h2 id="summary">章サマリ</h2>')
-        parts.append(summary_html)
-        parts.append("</section>")
-        all_headings.append(Heading(level=2, text="章サマリ", slug="summary"))
+    # ── 1. textbook セクション (先頭) ──
+    parts.append('<section class="textbook">')
 
-    # 実行のしかた (デモ起点)
+    # run-entry を textbook 冒頭に吸収
     run_html = render_run_section(ch)
     if run_html:
         parts.append(run_html)
-        all_headings.append(Heading(level=2, text="実行のしかた", slug="run"))
-
-    # インタラクティブ可視化 (WebGPU)
-    viz_html = render_viz_section(ch)
-    if viz_html:
-        parts.append(viz_html)
-        all_headings.append(Heading(level=2, text="インタラクティブ可視化", slug="viz"))
-
-    # 最適化プロセス可視化 (章 12-14)
-    optim_html = render_optim_progress_section(ch)
-    if optim_html:
-        parts.append(optim_html)
-        all_headings.append(Heading(level=2, text="最適化の進行", slug="optim-progress"))
 
     if textbook.exists():
         body_html, h2 = md_to_html(textbook.read_text(encoding="utf-8"))
-        parts.append('<section class="textbook">')
+        # MD 内の <!-- viz: ... --> マーカーをインライン viz HTML に展開
+        body_html = _expand_viz_markers(body_html, ch)
         parts.append(body_html)
-        parts.append("</section>")
         for h in h2:
             if h.level == 1:
                 continue
             all_headings.append(h)
     else:
         parts.append(
-            '<section class="textbook">\n'
             "<blockquote><p><strong>教科書パート準備中</strong> — 本章の解説テキストは執筆中です。"
             "上の章サマリと実装ガイドで学習を進められます。コードは "
             f"<code>chapters/{ch['slug']}/</code> を参照してください。"
-            "</p></blockquote>\n</section>"
+            "</p></blockquote>"
         )
+
+    parts.append("</section>")
+
+    # ── 2. chapter-summary (textbook の後、振り返り用) ──
+    if chapter_md.exists():
+        summary_html, h1 = md_to_html(chapter_md.read_text(encoding="utf-8"))
+        parts.append('<section class="chapter-summary" id="summary">')
+        parts.append('<h2>章サマリ</h2>')
+        parts.append(summary_html)
+        parts.append("</section>")
+        all_headings.append(Heading(level=2, text="章サマリ", slug="summary"))
 
     # 実装ガイド (docs/textbook/{slug}_implementations.md)
     impl_guide_html, impl_headings = render_implementation_guide(ch["slug"])
@@ -1285,6 +1378,15 @@ def main() -> None:
     CHAPTERS_OUT.mkdir(parents=True, exist_ok=True)
 
     placed = copy_chapter_outputs()
+    # docs/textbook/figures/ を web/chapters/figures/ にコピー
+    src_figs = DOCS / "textbook" / "figures"
+    dst_figs = CHAPTERS_OUT / "figures"
+    if src_figs.is_dir():
+        if dst_figs.exists():
+            shutil.rmtree(dst_figs)
+        shutil.copytree(src_figs, dst_figs)
+        fig_count = sum(1 for _ in dst_figs.rglob("*.png"))
+        print(f"✓ copied {fig_count} textbook figures to web/chapters/figures/")
     total = sum(len(v) for v in placed.values())
     print(f"✓ copied {total} output images to web/assets/outputs/")
 

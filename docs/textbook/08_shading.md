@@ -72,7 +72,7 @@ $$\frac{\rho}{\pi} \cdot 2\pi \cdot \frac{1}{2} = \rho$$
 
 $\rho \le 1$ なのでエネルギー保存が成立します。$\rho = 1$ でちょうど全エネルギーを反射。つまり **$\pi$ で割る正規化はエネルギー保存のための必然的な帰結**であり、天下り的に入れているのではありません。
 
-<!-- viz: ch08_diagrams mode=lambert -->
+<!-- viz: ch08_diagrams mode=phong_vs_blinn -->
 
 ---
 

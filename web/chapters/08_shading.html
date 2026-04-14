@@ -52,12 +52,16 @@
         <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<p class="run-lead">この章は 3 系統 (PyTorch / Taichi / PyTorch3D) で実装されています. 下のコマンドで実行すると出力画像が <code>outputs/</code> に保存されます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="brdf_lobes" loading="lazy" /><figcaption>brdf_lobes.png</figcaption></figure>
 <figure class="run-image"><img src="../assets/outputs/08_shading/pbr_grid.png" alt="pbr_grid" loading="lazy" /><figcaption>pbr_grid.png</figcaption></figure>
 </div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/08_shading/pytorch/demo.py</code></div>
+<div class="run-commands">
+<div class="run-command"><span class="run-label">PyTorch</span><code>uv run python chapters/08_shading/pytorch/demo.py</code></div>
+<div class="run-command"><span class="run-label">Taichi</span><code>uv run python chapters/08_shading/taichi/brdf.py</code></div>
+<div class="run-command"><span class="run-label">PyTorch3D</span><code>uv run python chapters/08_shading/pytorch3d/shading.py</code></div>
+</div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → brdf.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </div>
@@ -95,7 +99,7 @@
 <p>合わせると:</p>
 <p>$$\frac{\rho}{\pi} \cdot 2\pi \cdot \frac{1}{2} = \rho$$</p>
 <p>$\rho \le 1$ なのでエネルギー保存が成立します。$\rho = 1$ でちょうど全エネルギーを反射。つまり <strong>$\pi$ で割る正規化はエネルギー保存のための必然的な帰結</strong>であり、天下り的に入れているのではありません。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド</figcaption><p class="cg-viz-desc">半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="lambert" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ch08_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド</figcaption><p class="cg-viz-desc">半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="phong_vs_blinn" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ch08_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="83-phong-と-blinn-phong-鏡面ハイライトの近似">8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似</h2>
 <p>Lambert は拡散しかできないので、プラスチックや磨かれた金属の<strong>鏡面ハイライト</strong>を表せません。最初期の解法が 1975 年の Phong モデル:</p>

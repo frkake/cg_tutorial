@@ -52,11 +52,15 @@
         <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<p class="run-lead">この章は 3 系統 (PyTorch / Taichi / PyTorch3D) で実装されています. 下のコマンドで実行すると出力画像が <code>outputs/</code> に保存されます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="transforms_demo" loading="lazy" /><figcaption>transforms_demo.png</figcaption></figure>
 </div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/01_math_basics/pytorch/demo.py</code></div>
+<div class="run-commands">
+<div class="run-command"><span class="run-label">PyTorch</span><code>uv run python chapters/01_math_basics/pytorch/demo.py</code></div>
+<div class="run-command"><span class="run-label">Taichi</span><code>uv run python chapters/01_math_basics/taichi/vectors.py</code></div>
+<div class="run-command"><span class="run-label">PyTorch3D</span><code>uv run python chapters/01_math_basics/pytorch3d/transforms.py</code></div>
+</div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → transforms.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </div>

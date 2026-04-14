@@ -237,7 +237,7 @@ $$w_i(x) = \frac{(n_i\, p_i(x))^2}{\sum_j (n_j\, p_j(x))^2}$$
 
 MIS は「どの戦略が最適かわからなくても、最悪ケースを大幅に改善する」という意味でロバストな手法です。現代の本格的なレンダラではほぼ必須の技術です。
 
-<!-- viz: ch07_diagrams mode=mis -->
+<!-- viz: ch07_diagrams mode=mis_weight -->
 
 ---
 

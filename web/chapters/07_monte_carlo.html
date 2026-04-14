@@ -52,12 +52,16 @@
         <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<p class="run-lead">この章は 3 系統 (PyTorch / Taichi / PyTorch3D) で実装されています. 下のコマンドで実行すると出力画像が <code>outputs/</code> に保存されます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/07_monte_carlo/convergence.png" alt="convergence" loading="lazy" /><figcaption>convergence.png</figcaption></figure>
 <figure class="run-image"><img src="../assets/outputs/07_monte_carlo/cornell_box.png" alt="cornell_box" loading="lazy" /><figcaption>cornell_box.png</figcaption></figure>
 </div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/07_monte_carlo/pytorch/demo.py</code></div>
+<div class="run-commands">
+<div class="run-command"><span class="run-label">PyTorch</span><code>uv run python chapters/07_monte_carlo/pytorch/demo.py</code></div>
+<div class="run-command"><span class="run-label">Taichi</span><code>uv run python chapters/07_monte_carlo/taichi/pathtracer.py</code></div>
+<div class="run-command"><span class="run-label">PyTorch3D</span><code>uv run python chapters/07_monte_carlo/pytorch3d/pathtracer.py</code></div>
+</div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → pathtracer.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </div>
@@ -191,7 +195,7 @@ flowchart TD
 <p>各戦略 $i$ からのサンプル $x$ に対する重み $w_i$ で加重平均します。power heuristic ($\beta = 2$) はさらに良い結果を出すことが多く、実装では:</p>
 <p>$$w_i(x) = \frac{(n_i\, p_i(x))^2}{\sum_j (n_j\, p_j(x))^2}$$</p>
 <p>MIS は「どの戦略が最適かわからなくても、最悪ケースを大幅に改善する」という意味でロバストな手法です。現代の本格的なレンダラではほぼ必須の技術です。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間</figcaption><p class="cg-viz-desc">レンダリング方程式分解、パストレース 1 バウンス、重要度サンプリング比較、NEE vs ナイーブ、MIS 重み、SPP 収束、接空間構築の 7 つの図解.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="mis" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="ch07_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間</figcaption><p class="cg-viz-desc">レンダリング方程式分解、パストレース 1 バウンス、重要度サンプリング比較、NEE vs ナイーブ、MIS 重み、SPP 収束、接空間構築の 7 つの図解.</p><div class="cg-viz" data-viz="ch07_diagrams" data-viz-mode="mis_weight" data-fallback-png="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/07_monte_carlo/pathtracer_spp_comparison.png" alt="ch07_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="79-next-event-estimation-nee-直接光の明示的サンプリング">7.9 Next Event Estimation (NEE) — 直接光の明示的サンプリング</h2>
 <p>パストレーシングの大きな問題のひとつは、ランダムに飛ばしたレイが光源に当たる確率が非常に低いことです。小さな光源のシーンでは、ほとんどのパスが光源を見つけられず、画像が暗くノイジーになります。</p>

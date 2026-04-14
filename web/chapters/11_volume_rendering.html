@@ -52,12 +52,16 @@
         <section class="textbook">
 <div class="run-entry" id="run">
 <h2>実行のしかた (デモ起点で読む)</h2>
-<p class="run-lead">この章は <code>pytorch/demo.py</code> を実行すると一連の処理が動き、下の画像が <code>outputs/</code> に保存される構成です. コードを読むときは <strong>demo → 呼ばれるモジュール → テスト</strong> の順で追うと全体像が掴めます.</p>
+<p class="run-lead">この章は 3 系統 (PyTorch / Taichi / PyTorch3D) で実装されています. 下のコマンドで実行すると出力画像が <code>outputs/</code> に保存されます.</p>
 <div class="run-preview">
 <figure class="run-image"><img src="../assets/outputs/11_volume_rendering/density_field.png" alt="density_field" loading="lazy" /><figcaption>density_field.png</figcaption></figure>
 <figure class="run-image"><img src="../assets/outputs/11_volume_rendering/volume.png" alt="volume" loading="lazy" /><figcaption>volume.png</figcaption></figure>
 </div>
-<div class="run-command"><span class="run-label">実行コマンド</span><code>uv run python chapters/11_volume_rendering/pytorch/demo.py</code></div>
+<div class="run-commands">
+<div class="run-command"><span class="run-label">PyTorch</span><code>uv run python chapters/11_volume_rendering/pytorch/demo.py</code></div>
+<div class="run-command"><span class="run-label">Taichi</span><code>uv run python chapters/11_volume_rendering/taichi/ray_marching.py</code></div>
+<div class="run-command"><span class="run-label">PyTorch3D</span><code>uv run python chapters/11_volume_rendering/pytorch3d/volume_renderer.py</code></div>
+</div>
 <div class="run-callgraph"><span class="run-label">呼び出しの流れ</span><code>demo.py → ray_marching.py → volume_renderer.py</code></div>
 <ol class="run-guide"><li><strong>まず出力画像</strong>を見て、何を作ろうとしているかを把握する</li><li><strong>下の <em>エントリー</em> タブ</strong> (demo.py) を開き、処理の骨組みを追う</li><li>呼び出されている <strong>モジュール</strong> のタブを 1 つずつ開き、分からない数式や関数は章本文に戻って確認する</li></ol>
 </div>
@@ -86,7 +90,7 @@
 <p>$$T(L) = e^{-\sigma L}$$</p>
 <p>$\sigma L$ は<strong>光学的厚さ</strong> (optical depth/thickness) と呼ばれ、$\tau = \sigma L$ と書きます。直感的な目安:</p>
 <table><thead><tr><th>光学的厚さ $\tau$</th><th>透過率 $T$</th><th>物理的な印象</th></tr></thead><tbody><tr><td>0.1</td><td>90%</td><td>ほぼ透明（薄い霧）</td></tr><tr><td>1.0</td><td>37%</td><td>半透明（霧の中）</td></tr><tr><td>3.0</td><td>5%</td><td>ほぼ不透明（濃い煙）</td></tr><tr><td>7.0</td><td>0.09%</td><td>完全に不透明</td></tr></tbody></table>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="beer_lambert" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="sigma_comparison" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams" /></noscript></div></figure>
 <h3 id="不均一媒体での一般化">不均一媒体での一般化</h3>
 <p>実際の雲は濃淡があります。密度が位置の関数 $\sigma(\mathbf{x})$ になると、ある距離 $t$ までの<strong>透過率</strong> $T(t)$ は:</p>
 <p>$$T(t) = \exp\left(-\int_0^t \sigma(\mathbf{r}(s))\,ds\right)$$</p>
@@ -201,7 +205,7 @@ inds = torch.searchsorted(cdf, u, right=True)         # bin index
 # 区間内の線形補間で t を復元
 t_fine = lerp(t_bins[inds-1], t_bins[inds], ...)</code></pre>
 <p><code>searchsorted</code> の使い方と、$t$ 値の統合後のソートを忘れないことがポイントです。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="sampling_strategies" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較</figcaption><p class="cg-viz-desc">Beer-Lambert 則導出、σ 値別透過率比較、離散化バンディング、exclusive vs inclusive cumsum、一様/層化/重要度サンプリング比較の 5 つの図解.</p><div class="cg-viz" data-viz="ch11_diagrams" data-viz-mode="sampling_comparison" data-fallback-png="../assets/outputs/11_volume_rendering/volume_render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/11_volume_rendering/volume_render.png" alt="ch11_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="116-nerf-への接続">11.6 NeRF への接続</h2>
 <p>NeRF (Neural Radiance Fields) は、$\sigma(\mathbf{x})$ と $c(\mathbf{x}, \omega)$ を<strong>ニューラルネットワーク</strong>で表現し、上で説明した離散体積積分を<strong>微分可能</strong>な形で実装します。画像の画素値と学習パラメータの間に積分がかかるだけで、式は本章のものと全く同じです。</p>

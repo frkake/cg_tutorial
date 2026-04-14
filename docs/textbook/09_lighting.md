@@ -166,7 +166,7 @@ $$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$
 
 これを**直接光サンプリング**または **NEE**(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。
 
-<!-- viz: ch09_diagrams mode=area_light -->
+<!-- viz: ch09_diagrams mode=area_light_mc -->
 
 ---
 

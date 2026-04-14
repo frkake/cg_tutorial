@@ -56,7 +56,7 @@ $\sigma L$ は**光学的厚さ** (optical depth/thickness) と呼ばれ、$\tau
 | 3.0 | 5% | ほぼ不透明（濃い煙） |
 | 7.0 | 0.09% | 完全に不透明 |
 
-<!-- viz: ch11_diagrams mode=beer_lambert -->
+<!-- viz: ch11_diagrams mode=sigma_comparison -->
 
 ### 不均一媒体での一般化
 
@@ -276,7 +276,7 @@ t_fine = lerp(t_bins[inds-1], t_bins[inds], ...)
 
 `searchsorted` の使い方と、$t$ 値の統合後のソートを忘れないことがポイントです。
 
-<!-- viz: ch11_diagrams mode=sampling_strategies -->
+<!-- viz: ch11_diagrams mode=sampling_comparison -->
 
 ---
 
