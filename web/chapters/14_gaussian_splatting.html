@@ -97,7 +97,7 @@ R = quaternion_to_rotation(quat)       # 正規化 → 回転行列
 S = torch.diag(scale)
 Sigma = R @ S @ S.T @ R.T             # 正定値が自動的に保証</code></pre>
 <p>この分解により、最適化変数は $\log\_scale \in \mathbb{R}^3$ と $\mathbf{q} \in \mathbb{R}^4$ の 7 自由度になります。$\Sigma$ の 6 自由度（対称行列）に 1 つ余分ですが、クォータニオンの正規化で吸収されます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="anisotropy_comparison" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 等方性 vs 異方性ガウシアン</figcaption><p class="cg-viz-desc">異方性ガウシアンが少ない数で複雑な形状を近似できることを比較します.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="anisotropy_comparison" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="144-2d-への射影-ヤコビアンによる共分散の変換">14.4 2D への射影 — ヤコビアンによる共分散の変換</h2>
 <p>3D ガウシアンを画像平面に投影するには、3D 共分散を 2D 共分散に変換する必要があります。</p>
@@ -121,7 +121,7 @@ Sigma = R @ S @ S.T @ R.T             # 正定値が自動的に保証</code></p
 <p>各ガウシアンのアルファ値は:</p>
 <p>$$\alpha_i(\mathbf{p}) = o_i \cdot g_i(\mathbf{p})$$</p>
 <p>$o_i$ はガウシアン固有の不透明度パラメータです。不透明度は <code>logit</code> 空間で保持し、<code>sigmoid</code> で $[0, 1]$ に制約します。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="eigenvalue_decomposition" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 共分散行列の固有値分解</figcaption><p class="cg-viz-desc">固有値が楕円の長軸・短軸に対応する関係を可視化します.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="eigenvalue_decomposition" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="146-アルファ合成-第-11-章との接続">14.6 アルファ合成 — 第 11 章との接続</h2>
 <p>すべてのガウシアンを深度順にソートし、<strong>前方-後方</strong> (front-to-back) のアルファ合成を行います:</p>
@@ -142,7 +142,7 @@ Sigma = R @ S @ S.T @ R.T             # 正定値が自動的に保証</code></p
 <table><thead><tr><th>次数 $l_\text{max}$</th><th>係数数</th><th>表現力</th></tr></thead><tbody><tr><td>0</td><td>1</td><td>方向非依存（拡散反射のみ）</td></tr><tr><td>1</td><td>4</td><td>緩やかな方向依存</td></tr><tr><td>2</td><td>9</td><td>中程度の鏡面反射</td></tr><tr><td>3</td><td>16</td><td>鋭い鏡面反射</td></tr></tbody></table>
 <p>$l = 0$ の場合、$Y_0^0$ は定数なので色は方向に依存しません。$l$ を上げるほど高周波の方向依存性（鋭いハイライト）を表現できます。</p>
 <p><img src="figures/ch14/sh_degrees.png" alt="SH の低次（拡散的）と高次（鏡面的）の比較" loading="lazy" /></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="sh_color" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 球面調和関数による色表現</figcaption><p class="cg-viz-desc">視点角度を変えて SH による方向依存の色変化を観察できます.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="sh_color" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="148-微分可能ラスタライゼーション">14.8 微分可能ラスタライゼーション</h2>
 <p>3DGS のレンダリングパイプラインは全体が微分可能です:</p>
@@ -172,7 +172,7 @@ MSE 損失
 <p>大きいガウシアンの位置勾配が大きい = 「1 つの大きなガウシアンでは表面の細部を表現しきれない」。2 つに分割して解像度を上げます。</p>
 <h3 id="実装上の注意">実装上の注意</h3>
 <p>密度制御は学習の<strong>中盤</strong>（典型的には 500〜15000 イテレーション）で定期的に実行します。序盤は大まかな配置を固め、終盤は微調整に集中するためです。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="densification" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Densification (Clone/Split/Prune)</figcaption><p class="cg-viz-desc">ガウシアンの適応的な追加・削除の戦略を可視化します.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="densification" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="1410-パラメータの制約と最適化空間">14.10 パラメータの制約と最適化空間</h2>
 <p>3DGS の各パラメータは物理的な制約を持つため、直接最適化するとうまくいきません。制約付き最適化を<strong>無制約空間へのリマッピング</strong>で解決します:</p>
@@ -200,7 +200,7 @@ flowchart TD
 </div>
 <h3 id="学習のタイムライン">学習のタイムライン</h3>
 <table><thead><tr><th>フェーズ</th><th>イテレーション</th><th>操作</th></tr></thead><tbody><tr><td>初期</td><td>0–500</td><td>大まかな位置・色を最適化</td></tr><tr><td>密度制御</td><td>500–15000</td><td>定期的に clone/split/prune</td></tr><tr><td>不透明度リセット</td><td>3000 ごと</td><td>全ガウシアンの不透明度を低い値にリセットし、不要なものが prune で除去されるようにする</td></tr><tr><td>微調整</td><td>15000–30000</td><td>密度制御を止め、パラメータのみ最適化</td></tr></tbody></table>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 共分散投影・固有値分解・Densification・異方性・SH・訓練曲線</figcaption><p class="cg-viz-desc">3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="training_curve" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 3DGS 学習曲線</figcaption><p class="cg-viz-desc">イテレーションに伴う PSNR の上昇と densification の関係を可視化します.</p><div class="cg-viz" data-viz="ch14_diagrams" data-viz-mode="training_curve" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/14_gaussian_splatting/render.png" alt="ch14_diagrams" /></noscript></div></figure>
 <figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">最適化の進行を見る</figcaption><p class="cg-viz-desc">3D Gaussian が学習によって球シーンを再構成していく過程を観察してください。初期状態ではランダムに配置されたガウシアンが散らばっていますが、位置・スケール・色・不透明度が最適化され、100 イテレーションごとの densification で適応的にプリミティブ数が増えていきます。</p><div class="cg-viz" data-viz="optim_progress" data-chapter="14_gaussian_splatting" data-fallback-png="../assets/outputs/14_gaussian_splatting/render.png"></div></figure>
 <hr />
 <h2 id="1412-nerf-との比較">14.12 NeRF との比較</h2>

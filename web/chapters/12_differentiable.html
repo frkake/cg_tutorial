@@ -106,7 +106,7 @@
 <p>sigmoid の微分は:</p>
 <p>$$\frac{d\sigma}{dx} = \sigma(x)(1 - \sigma(x))$$</p>
 <p>$s$ が大きいと $\sigma$ の値は 0 か 1 のどちらかに近づき、微分値は 0 に近づきます。これが「sharpness を上げすぎると勾配が消える」理由です。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 微分可能レンダリング</figcaption><p class="cg-viz-desc">ソフトラスタライゼーションによる最適化の収束過程を可視化. Hard vs Soft の比較、勾配ヒートマップ、パラメータ軌跡を確認できます.</p><div class="cg-viz" data-viz="diff_render" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="diff_render" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 微分可能レンダリング</figcaption><p class="cg-viz-desc">ソフトラスタライゼーションによる最適化の収束過程を可視化. Hard vs Soft の比較、勾配ヒートマップ、パラメータ軌跡を確認できます.</p><div class="cg-viz" data-viz="diff_render" data-fallback-png="../assets/outputs/12_differentiable/after.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/after.png" alt="diff_render" /></noscript></div></figure>
 <hr />
 <h2 id="124-損失関数">12.4 損失関数</h2>
 <p>レンダリング画像 $I$ と目標画像 $I^*$ の差を測る損失関数として、最も基本的なのは <strong>MSE (Mean Squared Error)</strong> です:</p>
@@ -148,7 +148,7 @@ for i in range(100):
     optimizer.zero_grad()
     loss.backward()        # ∂L/∂center を自動計算
     optimizer.step()       # center を更新</code></pre>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化</figcaption><p class="cg-viz-desc">sigmoid sharpness τ の効果、勾配場の矢印可視化、カメラパラメータ最適化軌跡、テクスチャ逆レンダリング最適化の 4 つの図解.</p><div class="cg-viz" data-viz="ch12_diagrams" data-fallback-png="../assets/outputs/12_differentiable/optimization.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/optimization.png" alt="ch12_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化</figcaption><p class="cg-viz-desc">sigmoid sharpness τ の効果、勾配場の矢印可視化、カメラパラメータ最適化軌跡、テクスチャ逆レンダリング最適化の 4 つの図解.</p><div class="cg-viz" data-viz="ch12_diagrams" data-fallback-png="../assets/outputs/12_differentiable/after.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/12_differentiable/after.png" alt="ch12_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="126-勾配がレンダリングを通り抜ける仕組み">12.6 勾配がレンダリングを「通り抜ける」仕組み</h2>
 <p>ソフトラスタライズの勾配がどのようにパラメータまで伝わるかを、連鎖律で追いましょう。</p>

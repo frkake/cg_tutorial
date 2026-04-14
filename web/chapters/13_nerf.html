@@ -86,7 +86,7 @@
                     ↓
               + γ(d) ──→ [128×1層] ──→ c (RGB色)</code></pre>
 <p>論文版は 8 層 × 256 ユニットの MLP ですが、本教材では 4 層 × 64 ユニットの小規模版を使います。$\sigma$ には <code>softplus</code> を適用して非負を保証し、色には <code>sigmoid</code> を適用して $[0, 1]$ に収めます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束</figcaption><p class="cg-viz-desc">ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="mlp_structure" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: NeRF の MLP アーキテクチャ</figcaption><p class="cg-viz-desc">256 次元 8 層の MLP とスキップ接続の構造を可視化します.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="mlp_structure" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="133-位置エンコーディング-高周波を学ぶための仕掛け">13.3 位置エンコーディング — 高周波を学ぶための仕掛け</h2>
 <p>MLP に座標 $(x, y, z)$ を直接入力すると、出力はぼやけた低周波の関数にしかなりません。これは MLP が持つ<strong>スペクトルバイアス</strong>（低周波を先に、高周波をなかなか学ばない性質）に起因します。</p>
@@ -98,7 +98,7 @@
 <h3 id="なぜ効くのか-直感的な理解">なぜ効くのか — 直感的な理解</h3>
 <p>$\sin(2^k \pi p)$ は周波数 $2^k$ の振動です。$k$ が大きいほど $p$ の微小な変化に敏感に反応します。MLP はこれらの高周波入力を線形結合するだけで、シーンの細かいディテール（テクスチャのエッジ、細い構造）を表現できるようになります。</p>
 <p><img src="figures/ch13/positional_encoding_effect.png" alt="位置エンコーディングなしとありの比較" loading="lazy" /></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束</figcaption><p class="cg-viz-desc">ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="pe_effect" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 位置エンコーディングの効果</figcaption><p class="cg-viz-desc">エンコーディングの有無で高周波ディテールの学習がどう変わるかを可視化します.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="pe_effect" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="134-体積レンダリング-第-11-章の式を-mlp-で駆動する">13.4 体積レンダリング — 第 11 章の式を MLP で駆動する</h2>
 <p>NeRF のレンダリングは、第 11 章で学んだ離散体積積分<strong>そのもの</strong>です。唯一の違いは、$(\sigma_i, \mathbf{c}_i)$ が解析的な密度場ではなく <strong>MLP の出力</strong>である点です。</p>
@@ -165,7 +165,7 @@ flowchart TD
                            ↓
                      h + γ(d) → [追加層] → c</code></pre>
 <p>こうすることで「密度は位置のみ、色は位置+方向」という物理的な制約がアーキテクチャに組み込まれます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束</figcaption><p class="cg-viz-desc">ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="view_dependent_color" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 視線方向依存の色</figcaption><p class="cg-viz-desc">同じ点でも見る角度によって色が変わる鏡面反射効果を可視化します.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="view_dependent_color" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="138-学習の実際">13.8 学習の実際</h2>
 <h3 id="ハイパーパラメータの目安">ハイパーパラメータの目安</h3>
@@ -184,7 +184,7 @@ flowchart TD
 <p>MSE が小さいほど PSNR は高くなります。目安:</p>
 <table><thead><tr><th>PSNR</th><th>品質</th></tr></thead><tbody><tr><td>20 dB</td><td>大まかな形状は分かる</td></tr><tr><td>25 dB</td><td>かなり良い再現</td></tr><tr><td>30 dB+</td><td>高品質。論文レベル</td></tr><tr><td>35 dB+</td><td>非常に高品質</td></tr></tbody></table>
 <p>教材の小規模データでは 25–30 dB 程度を目指します。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束</figcaption><p class="cg-viz-desc">ポジショナルエンコーディング効果、MLP ネットワーク構造図、新視点合成、view-dependent 色変化、訓練収束過程の 5 つの図解.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="training_convergence" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: NeRF 学習曲線</figcaption><p class="cg-viz-desc">エポックの進行に伴う PSNR の上昇を可視化します.</p><div class="cg-viz" data-viz="ch13_diagrams" data-viz-mode="training_convergence" data-fallback-png="../assets/outputs/13_nerf/novel_view.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/13_nerf/novel_view.png" alt="ch13_diagrams" /></noscript></div></figure>
 <figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">最適化の進行を見る</figcaption><p class="cg-viz-desc">NeRF の学習が進むにつれ、ノベルビュー (訓練データにない視点) のレンダリング品質がどう変化するかを観察してください。初期状態ではランダムな色のノイズですが、MLP が密度場と色場を学習するにつれ球のシルエットと陰影が浮かび上がります。</p><div class="cg-viz" data-viz="optim_progress" data-chapter="13_nerf" data-fallback-png="../assets/outputs/13_nerf/novel_view.png"></div></figure>
 <hr />
 <h2 id="139-実装のコツ-よくある落とし穴を避ける">13.9 実装のコツ — よくある落とし穴を避ける</h2>

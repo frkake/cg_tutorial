@@ -110,7 +110,7 @@ flowchart LR
     return hit.brdf(l, v) * (light.intensity / distance2) * cos_theta</code></pre>
 <h3 id="つまずき-距離の単位">つまずき: 距離の単位</h3>
 <p>点光源の <code>intensity</code> が「距離 1 のときに受ける放射照度」と解釈されるので、シーンのスケールに敏感です。ワールドをメートル単位で作ったとき、直感的な明るさになるよう <code>intensity</code> を調整する必要があります。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 光源タイプと影</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを 2D 上面図で比較. 障害物によるシャドウレイの遮蔽も可視化. 光源をドラッグで移動可能.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="light" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 光源タイプと影</figcaption><p class="cg-viz-desc">点光源/平行光源/面光源の減衰パターンを 2D 上面図で比較. 障害物によるシャドウレイの遮蔽も可視化. 光源をドラッグで移動可能.</p><div class="cg-viz" data-viz="light" data-fallback-png="../assets/outputs/09_lighting/point_light.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/point_light.png" alt="light" /></noscript></div></figure>
 <hr />
 <h2 id="93-平行光源-太陽光のモデル">9.3 平行光源 — 太陽光のモデル</h2>
 <p><strong>平行光源</strong> (directional light) は、無限遠の光源から平行な光線が降り注ぐ、太陽光のモデルです。位置はなく、<strong>方向</strong>だけを持ちます。</p>
@@ -146,7 +146,7 @@ flowchart LR
 <p>この積分も第 7 章と同じくモンテカルロ法で近似します。面上の点を一様サンプル(pdf = $1/A$)し:</p>
 <p>$$L_o \approx \frac{1}{N}\sum_{i=1}^N \frac{f_r\,L_\text{emit}\,G}{1/A}$$</p>
 <p>これを<strong>直接光サンプリング</strong>または <strong>NEE</strong>(Next Event Estimation)と呼び、パストレーシングの分散削減に強力です。ヒット点から半球をランダムに飛ばすより、光源を狙い撃ちする方が桁違いに効率がよいからです。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light_mc" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 面光源のモンテカルロ積分</figcaption><p class="cg-viz-desc">面光源からのサンプリングと幾何項を可視化します.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="area_light_mc" data-fallback-png="../assets/outputs/09_lighting/point_light.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/point_light.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="95-シャドウマッピング-ラスタライザでの影">9.5 シャドウマッピング — ラスタライザでの影</h2>
 <p>レイトレーシングではシャドウレイを飛ばせば影が作れますが、<strong>ラスタライズ</strong>ベースのレンダリングでは別の手法が必要です。<strong>シャドウマッピング</strong> (Shadow Mapping) は、1978 年に Lance Williams が提案した手法で、現在もリアルタイム CG の標準です。</p>
@@ -173,7 +173,7 @@ flowchart LR
 <p>$$\text{shadow} = \frac{1}{K}\sum_{k=1}^{K} \left[ d_\text{frag} > d_\text{map}(\mathbf{uv} + \Delta_k) + \epsilon \right]$$</p>
 <p>$K$ 個のオフセット $\Delta_k$ でサンプリングし、比較結果の平均を取ります。フィルタカーネルが大きいほどソフトな影になりますが、計算コストも増えます。</p>
 <blockquote><p><strong>注意</strong>: PCF はテクスチャフィルタリング（双線形補間）ではありません。深度値を補間してから比較するのは誤りで、比較してから結果を平均する必要があります。この順序を間違えると物理的に不正な半影が生まれます。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="shadow_map" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: シャドウマッピング</figcaption><p class="cg-viz-desc">光源視点からの深度マップと影判定の仕組みを可視化します.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="shadow_map" data-fallback-png="../assets/outputs/09_lighting/point_light.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/point_light.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="96-ibl-環境マップで照らす">9.6 IBL — 環境マップで照らす</h2>
 <p><strong>IBL</strong> (Image-Based Lighting) は、<strong>HDR 画像を光源として使う</strong>手法です。1998 年に Paul Debevec が "Rendering with Natural Light" で実演して以来、映画 VFX からゲームまで広く普及しました。</p>
@@ -194,7 +194,7 @@ flowchart LR
 <p>$$\int_\Omega f_r L_i \cos\theta\,d\omega \approx \left(\int_\Omega L_i\,D(\omega_h)\,d\omega\right) \cdot \left(\int_\Omega \frac{f_r}{D(\omega_h)} \cos\theta\,d\omega\right)$$</p>
 <ul><li>第 1 因子: <strong>プレフィルタード環境マップ</strong> — 粗さレベルごとにぼかした環境マップを事前計算（mipmap のように LOD で引く）</li><li>第 2 因子: <strong>BRDF LUT</strong> — roughness と $\cos\theta$ の 2D テーブルとして事前計算</li></ul>
 <p>この近似は 2013 年の Karis (Unreal Engine 4) で広く知られるようになり、現在のリアルタイム PBR の基盤です。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光</figcaption><p class="cg-viz-desc">逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ibl" data-fallback-png="../assets/outputs/09_lighting/lighting_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/lighting_comparison.png" alt="ch09_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 環境マップ照明 (IBL)</figcaption><p class="cg-viz-desc">環境マップからのサンプリングと Split-sum 近似を可視化します.</p><div class="cg-viz" data-viz="ch09_diagrams" data-viz-mode="ibl" data-fallback-png="../assets/outputs/09_lighting/point_light.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/09_lighting/point_light.png" alt="ch09_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="97-環境光オクルージョン-ao">9.7 環境光オクルージョン (AO)</h2>
 <p><strong>環境光オクルージョン</strong> (Ambient Occlusion, AO) は、「各点がどれくらい開けた場所にあるか」を近似する局所的な手法です。角の奥まったところは暗くなる、という現象を安価に再現します。</p>

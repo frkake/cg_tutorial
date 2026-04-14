@@ -12,6 +12,8 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK JP", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import matplotlib.patches as patches
 import numpy as np
 
@@ -304,12 +306,214 @@ def fig_ray_aabb():
     plt.close(fig)
 
 
+# ──────────────────────────────────────────────
+# Fig 4: AABB Slab Method (3-axis)
+# ──────────────────────────────────────────────
+def fig_aabb_slab():
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.5), facecolor=C_BG)
+
+    bmin = np.array([3.0, 1.5])
+    bmax = np.array([6.0, 4.5])
+    ray_o = np.array([0.5, 0.5])
+    ray_d = np.array([1.0, 0.6])
+    ray_d = ray_d / np.linalg.norm(ray_d)
+
+    slab_info = [
+        ("X-Slab", 0, C_AXIS_X, "x"),
+        ("Y-Slab", 1, C_AXIS_Y, "y"),
+        ("Combined (Hit region)", None, C_RESULT, "both"),
+    ]
+
+    # Precompute t-values
+    tx1 = (bmin[0] - ray_o[0]) / ray_d[0]
+    tx2 = (bmax[0] - ray_o[0]) / ray_d[0]
+    ty1 = (bmin[1] - ray_o[1]) / ray_d[1]
+    ty2 = (bmax[1] - ray_o[1]) / ray_d[1]
+
+    for ax, (title, axis_idx, color, mode) in zip(axes, slab_info):
+        ax.set_xlim(-0.5, 8.5)
+        ax.set_ylim(-0.5, 6.5)
+        ax.set_aspect("equal")
+        ax.set_facecolor(C_BG)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+        # Draw AABB
+        rect = patches.Rectangle(bmin, bmax[0] - bmin[0], bmax[1] - bmin[1],
+                                  fill=True, facecolor=C_AXIS_Z, alpha=0.08,
+                                  edgecolor=C_AXIS_Z, lw=2)
+        ax.add_patch(rect)
+
+        # Draw ray
+        ray_end = ray_o + ray_d * 10
+        ax.plot([ray_o[0], ray_end[0]], [ray_o[1], ray_end[1]],
+                color=C_VEC_A, lw=1.5, alpha=0.6)
+        ax.scatter(*ray_o, color=C_VEC_A, s=50, zorder=5)
+
+        if mode == "x":
+            # Highlight X slab
+            ax.axvspan(bmin[0], bmax[0], alpha=0.15, color=C_AXIS_X)
+            ax.axvline(bmin[0], color=C_AXIS_X, lw=2, ls="--")
+            ax.axvline(bmax[0], color=C_AXIS_X, lw=2, ls="--")
+            # Mark interval on ray
+            for t, label in [(tx1, f"tx1={tx1:.1f}"), (tx2, f"tx2={tx2:.1f}")]:
+                pt = ray_o + ray_d * t
+                ax.scatter(*pt, color=C_AXIS_X, s=70, zorder=6,
+                           edgecolors="black", linewidths=0.5)
+                ax.text(pt[0] + 0.15, pt[1] + 0.25, label, fontsize=8,
+                        color=C_AXIS_X, fontweight="bold")
+            # Highlight segment
+            p1 = ray_o + ray_d * min(tx1, tx2)
+            p2 = ray_o + ray_d * max(tx1, tx2)
+            ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=C_AXIS_X, lw=5, alpha=0.4)
+
+        elif mode == "y":
+            ax.axhspan(bmin[1], bmax[1], alpha=0.15, color=C_AXIS_Y)
+            ax.axhline(bmin[1], color=C_AXIS_Y, lw=2, ls="--")
+            ax.axhline(bmax[1], color=C_AXIS_Y, lw=2, ls="--")
+            for t, label in [(ty1, f"ty1={ty1:.1f}"), (ty2, f"ty2={ty2:.1f}")]:
+                pt = ray_o + ray_d * t
+                ax.scatter(*pt, color=C_AXIS_Y, s=70, zorder=6,
+                           edgecolors="black", linewidths=0.5)
+                ax.text(pt[0] + 0.15, pt[1] + 0.25, label, fontsize=8,
+                        color=C_AXIS_Y, fontweight="bold")
+            p1 = ray_o + ray_d * min(ty1, ty2)
+            p2 = ray_o + ray_d * max(ty1, ty2)
+            ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=C_AXIS_Y, lw=5, alpha=0.4)
+
+        else:  # combined
+            # Show both slabs faintly
+            ax.axvspan(bmin[0], bmax[0], alpha=0.06, color=C_AXIS_X)
+            ax.axhspan(bmin[1], bmax[1], alpha=0.06, color=C_AXIS_Y)
+            # Compute intersection interval
+            t_enter = max(min(tx1, tx2), min(ty1, ty2))
+            t_exit = min(max(tx1, tx2), max(ty1, ty2))
+            p_enter = ray_o + ray_d * t_enter
+            p_exit = ray_o + ray_d * t_exit
+            ax.plot([p_enter[0], p_exit[0]], [p_enter[1], p_exit[1]],
+                    color=C_RESULT, lw=6, alpha=0.5, solid_capstyle="round")
+            ax.scatter(*p_enter, color=C_RESULT, s=100, zorder=7, marker="D",
+                       edgecolors="black", linewidths=1)
+            ax.scatter(*p_exit, color=C_AXIS_X, s=100, zorder=7, marker="D",
+                       edgecolors="black", linewidths=1)
+            ax.text(p_enter[0] - 0.8, p_enter[1] - 0.5, "Enter", fontsize=9,
+                    color=C_RESULT, fontweight="bold")
+            ax.text(p_exit[0] + 0.2, p_exit[1] + 0.3, "Exit", fontsize=9,
+                    color=C_AXIS_X, fontweight="bold")
+            ax.text(1.0, 5.5, "Hit = overlap of\nX and Y intervals",
+                    fontsize=9, color=C_GRAY,
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
+                              edgecolor="#ccc", alpha=0.9))
+
+        ax.set_title(title, fontsize=11, fontweight="bold", color=color)
+
+    fig.suptitle("AABB Slab Method (スラブ法)",
+                 fontsize=14, fontweight="bold", y=1.02)
+    fig.tight_layout(pad=1.5)
+    fig.savefig(OUT / "aabb_slab.png", dpi=DPI, bbox_inches="tight", facecolor=C_BG)
+    plt.close(fig)
+
+
+# ──────────────────────────────────────────────
+# Fig 5: Self-Intersection Problem
+# ──────────────────────────────────────────────
+def fig_self_intersection():
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.5), facecolor=C_BG)
+
+    for ax_idx, (ax, title, has_offset) in enumerate(zip(
+        axes,
+        ["Without ε offset (自己交差あり)", "With ε offset (自己交差なし)"],
+        [False, True],
+    )):
+        ax.set_xlim(-0.5, 8)
+        ax.set_ylim(-1, 5)
+        ax.set_aspect("equal")
+        ax.set_facecolor(C_BG)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+        # Surface line
+        ax.plot([0, 7.5], [1.5, 1.5], color=C_AXIS_Z, lw=3)
+        ax.text(0.5, 1.0, "Surface (表面)", fontsize=10, color=C_AXIS_Z, fontweight="bold")
+
+        # Surface normal
+        ax.annotate("", xy=(3.5, 3.0), xytext=(3.5, 1.5),
+                    arrowprops=dict(arrowstyle="-|>", color=C_RESULT, lw=2))
+        ax.text(3.7, 2.5, "n", fontsize=11, color=C_RESULT, fontweight="bold")
+
+        # Hit point
+        hit = np.array([3.5, 1.5])
+        ax.scatter(*hit, color=C_AXIS_X, s=80, zorder=6, edgecolors="black", linewidths=0.5)
+        ax.text(hit[0] + 0.2, hit[1] - 0.4, "Hit point", fontsize=9, color=C_AXIS_X)
+
+        if has_offset:
+            # Offset origin
+            eps = 0.3
+            offset_pt = hit + np.array([0, eps])
+            ax.scatter(*offset_pt, color=C_VEC_A, s=80, zorder=6,
+                       edgecolors="black", linewidths=0.5)
+            ax.text(offset_pt[0] + 0.2, offset_pt[1] + 0.15,
+                    f"Origin + εn", fontsize=9, color=C_VEC_A, fontweight="bold")
+
+            # epsilon bracket
+            ax.annotate("", xy=(3.0, hit[1]), xytext=(3.0, offset_pt[1]),
+                        arrowprops=dict(arrowstyle="<->", color=C_VEC_A, lw=1.5))
+            ax.text(2.4, hit[1] + eps / 2, "ε", fontsize=12, color=C_VEC_A,
+                    fontweight="bold", ha="center", va="center")
+
+            # Secondary ray from offset point
+            ax.annotate("", xy=(6.5, 4.0), xytext=offset_pt,
+                        arrowprops=dict(arrowstyle="-|>", color=C_VEC_A, lw=2))
+            ax.text(5.5, 3.5, "Reflected ray\n(correct)", fontsize=9,
+                    color=C_VEC_A, fontweight="bold")
+
+            ax.text(1.0, 4.2, "Shadow acne\nresolved!",
+                    fontsize=11, color=C_RESULT, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
+                              edgecolor=C_RESULT, alpha=0.9))
+        else:
+            # Secondary ray from hit point — hits surface immediately
+            ax.annotate("", xy=(5.0, 3.0), xytext=hit,
+                        arrowprops=dict(arrowstyle="-|>", color=C_VEC_A, lw=2))
+
+            # False self-intersection marker
+            false_hit = hit + np.array([0.01, -0.01])
+            ax.scatter(*false_hit, color=C_AXIS_X, s=120, zorder=7, marker="x",
+                       linewidths=3)
+            ax.text(hit[0] + 0.3, hit[1] + 0.3,
+                    "Self-intersection!\nt ≈ 0 (false hit)",
+                    fontsize=9, color=C_AXIS_X, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.2", facecolor="white",
+                              edgecolor=C_AXIS_X, alpha=0.9))
+
+            # Show shadow acne artifact
+            ax.text(1.0, 4.2, "Shadow acne\nartifact!",
+                    fontsize=11, color=C_AXIS_X, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
+                              edgecolor=C_AXIS_X, alpha=0.9))
+
+        ax.set_title(title, fontsize=12, fontweight="bold",
+                     color=C_RESULT if has_offset else C_AXIS_X)
+
+    fig.suptitle("Self-Intersection Problem (自己交差問題)",
+                 fontsize=14, fontweight="bold", y=1.02)
+    fig.tight_layout(pad=2)
+    fig.savefig(OUT / "self_intersection.png", dpi=DPI, bbox_inches="tight", facecolor=C_BG)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     print("Generating Chapter 4 figures...")
     for name, fn in [
         ("ray_sphere", fig_ray_sphere),
         ("moller_trumbore", fig_moller_trumbore),
         ("ray_aabb", fig_ray_aabb),
+        ("aabb_slab", fig_aabb_slab),
+        ("self_intersection", fig_self_intersection),
     ]:
         fn()
         print(f"  ok  {name}.png")

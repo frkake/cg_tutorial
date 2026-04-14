@@ -99,7 +99,7 @@
 <p>合わせると:</p>
 <p>$$\frac{\rho}{\pi} \cdot 2\pi \cdot \frac{1}{2} = \rho$$</p>
 <p>$\rho \le 1$ なのでエネルギー保存が成立します。$\rho = 1$ でちょうど全エネルギーを反射。つまり <strong>$\pi$ で割る正規化はエネルギー保存のための必然的な帰結</strong>であり、天下り的に入れているのではありません。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド</figcaption><p class="cg-viz-desc">半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="phong_vs_blinn" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ch08_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Phong vs Blinn-Phong</figcaption><p class="cg-viz-desc">反射ベクトル基準 (Phong) とハーフベクトル基準 (Blinn-Phong) の違いを比較します.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="phong_vs_blinn" data-fallback-png="../assets/outputs/08_shading/brdf_lobes.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="ch08_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="83-phong-と-blinn-phong-鏡面ハイライトの近似">8.3 Phong と Blinn-Phong — 鏡面ハイライトの近似</h2>
 <p>Lambert は拡散しかできないので、プラスチックや磨かれた金属の<strong>鏡面ハイライト</strong>を表せません。最初期の解法が 1975 年の Phong モデル:</p>
@@ -131,7 +131,7 @@ flowchart LR
 <p>$$\frac{d\omega_h}{d\omega_o} = \frac{1}{4(\omega_o \cdot \mathbf{h})}$$</p>
 <ol><li><strong>射影面積の補正</strong>: 巨視的な面の面積に対するファセットの射影面積の比率として $(\mathbf{n}\cdot\omega_i)$ と $(\mathbf{n}\cdot\omega_o)$ が分母に入る</li></ol>
 <p>これらを合わせると分母 $4(\mathbf{n}\cdot\omega_i)(\mathbf{n}\cdot\omega_o)$ が自然に現れます。$D$, $G$, $F$ の 3 項はそれぞれ「法線が合うファセットの割合」「遮蔽されないファセットの割合」「フレネル反射率」を表し、分母はそれらを正しい単位（$1/\text{sr}$）の BRDF に変換するための幾何的な補正項です。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: BRDF ローブ</figcaption><p class="cg-viz-desc">Lambert / Phong / Cook-Torrance (GGX) の BRDF ローブ形状を極座標プロットで比較. roughness, metallic, 入射角を操作して反射特性の変化を観察.</p><div class="cg-viz" data-viz="brdf_lobe" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="brdf_lobe" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: BRDF ローブ</figcaption><p class="cg-viz-desc">Lambert / Phong / Cook-Torrance (GGX) の BRDF ローブ形状を極座標プロットで比較. roughness, metallic, 入射角を操作して反射特性の変化を観察.</p><div class="cg-viz" data-viz="brdf_lobe" data-fallback-png="../assets/outputs/08_shading/brdf_lobes.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="brdf_lobe" /></noscript></div></figure>
 <hr />
 <h2 id="85-法線分布関数-d-ggx-vs-beckmann">8.5 法線分布関数 $D$ — GGX vs Beckmann</h2>
 <p>$D(\mathbf{h})$ は、ファセット法線がハーフベクトル $\mathbf{h}$ に揃っている確率密度です。<strong>粗さ</strong> $\alpha$（0 が鏡、1 がつや消し）で形を制御します。</p>
@@ -145,7 +145,7 @@ flowchart LR
 <table><thead><tr><th>特性</th><th>GGX</th><th>Beckmann</th></tr></thead><tbody><tr><td>裾野 (tail)</td><td><strong>長い</strong> — ゆっくり減衰</td><td>短い — 指数的に急減衰</td></tr><tr><td>ハイライトの見た目</td><td>ピーク周囲にぼんやりした光の広がり</td><td>シャープに切れる</td></tr><tr><td>現実との一致</td><td>多くの実測データに近い</td><td>プラスチックなど一部に適合</td></tr><tr><td>採用状況</td><td><strong>業界標準</strong> (Unreal, Unity, Disney)</td><td>研究目的やレガシー</td></tr><tr><td>計算コスト</td><td>ほぼ同等</td><td>ほぼ同等（exp がやや重い）</td></tr></tbody></table>
 <p>GGX の「長い裾」は、ハイライトの外側にかすかな光の広がり（グレア感）を生み、これが現実の金属やプラスチックの反射に非常に近いことがわかっています。この特性が GGX が業界標準となった最大の理由です。</p>
 <blockquote><p><strong>$\alpha$ の定義</strong>: 実装では通常 $\alpha = \text{roughness}^2$ と取るのが慣習です。これはユーザが roughness を線形に動かしたときの見かけの変化を知覚的に滑らかにするためです。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド</figcaption><p class="cg-viz-desc">半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ggx_ndf" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ch08_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: GGX 法線分布関数</figcaption><p class="cg-viz-desc">roughness による NDF のピーク形状と裾野の変化を可視化します.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ggx_ndf" data-fallback-png="../assets/outputs/08_shading/brdf_lobes.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="ch08_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="86-幾何減衰項-g-smith-モデル">8.6 幾何減衰項 $G$ — Smith モデル</h2>
 <p>$G$ は<strong>ファセットの相互遮蔽</strong>を表します。粗い面では、ある方向から入る光が手前のマイクロ凸凹に遮られたり（shadowing）、反射した光が別の凸凹に遮られたり（masking）します。この確率補正が $G$ です。</p>
@@ -156,7 +156,7 @@ flowchart LR
 <p>粗さ $\alpha$ が大きく、角度が浅い（端の方向）ほど $G$ が小さくなり、エッジが暗くなります。</p>
 <h3 id="g-の直感的な理解">$G$ の直感的な理解</h3>
 <ul><li>$\alpha = 0$（完全鏡面）: $G = 1$（遮蔽なし）</li><li>$\alpha$ が大きい + 浅い角度: $G \ll 1$（凸凹に遮られて光が届かない/出ていかない）</li><li>$G$ がないと grazing angle（端）で BRDF が発散し、リム部分が異常に明るくなる</li></ul>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド</figcaption><p class="cg-viz-desc">半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="smith_g" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ch08_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Smith 幾何減衰項 G</figcaption><p class="cg-viz-desc">浅い角度でのマスキング・シャドウイング効果を可視化します.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="smith_g" data-fallback-png="../assets/outputs/08_shading/brdf_lobes.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="ch08_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="87-フレネル項-f-斜めから見ると鏡になる">8.7 フレネル項 $F$ — 斜めから見ると鏡になる</h2>
 <p>$F$ は<strong>入射角に応じて反射率が変わる</strong>現象です。水面を真上から見ると透明で底が見えますが、浅い角度から見ると空を映す鏡になる、あの現象。</p>
@@ -200,7 +200,7 @@ flowchart LR
 <ul><li>$F$ が大きい（浅い角度 or 金属）→ 鏡面成分が支配的、拡散は <code>(1 - F)</code> で減少</li><li>$F$ が小さい（正面入射、非金属）→ 拡散成分が支配的</li></ul>
 <p>さらに <code>metallic = 1</code> のとき <code>kd = 0</code> となり、金属の拡散反射がゼロになるのも物理的に正しい挙動です（金属は自由電子が光を吸収するため拡散反射がない）。</p>
 <p>ただし厳密なエネルギー保存は Cook-Torrance でも完全には保証されません。Kulla-Conty (2017) の手法で、マルチスキャタリング（ファセット間の多重反射）によるエネルギー損失を補正する方法が提案されています。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド</figcaption><p class="cg-viz-desc">半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ct_decomposition" data-fallback-png="../assets/outputs/08_shading/brdf_comparison.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_comparison.png" alt="ch08_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Cook-Torrance 各項の寄与</figcaption><p class="cg-viz-desc">D·G·F の各項がスペキュラ反射にどう寄与するかを分解表示します.</p><div class="cg-viz" data-viz="ch08_diagrams" data-viz-mode="ct_decomposition" data-fallback-png="../assets/outputs/08_shading/brdf_lobes.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/08_shading/brdf_lobes.png" alt="ch08_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="89-pbr-ワークフローの-2-つの流派">8.9 PBR ワークフローの 2 つの流派</h2>
 <p>実務では PBR マテリアルの指定方法に 2 つの流派があります:</p>

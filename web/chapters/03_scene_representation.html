@@ -128,7 +128,7 @@ faces = [
 <p><img src="figures/ch03/mesh_vertex_normals.png" alt="頂点法線を可視化した図" loading="lazy" /></p>
 <p><em>頂点から伸びる緑の矢印が頂点法線。隣接面の面積加重平均で計算されるため、境界をまたいで連続的に変化する。</em></p>
 <blockquote><p><strong>Flat vs Smooth</strong>: 面法線だけを使うのがフラットシェーディング、頂点法線を補間するのがスムースシェーディングです。球体を粗いメッシュで表してもスムースシェーディングなら丸く見えます(錯視を使っているだけで、シルエットは多角形のままですが)。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現比較、メッシュ構造、面 vs 頂点法線、点群密度、SDF レイマーチング、ボクセル解像度、SDF プリミティブの 7 つの図解.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="mesh_structure" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: メッシュの頂点・面構造</figcaption><p class="cg-viz-desc">三角形メッシュの頂点インデックスと面の関係を可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="mesh_structure" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams" /></noscript></div></figure>
 <h3 id="obj-ローダの落とし穴">OBJ ローダの落とし穴</h3>
 <p>メッシュのファイル形式で広く使われる <code>.obj</code> は、<strong>頂点インデックスを 1 から始めます</strong>。Python の 0 始まり配列に読み込むときは <code>-1</code> しないと全てが 1 つずれます。古き良き Wavefront 社の Fortran 系慣習の名残ですね。</p>
 <hr />
@@ -212,7 +212,7 @@ faces = [
 <p><img src="figures/ch03/sdf_slices.png" alt="球 SDF の断面スライス" loading="lazy" /></p>
 <p><em>単位球 SDF の $z = -0.7 / 0 / 0.7$ の断面。外側 (青) から内側 (赤) へ連続的に変化しており、等値線 $d = 0$ が小さくなっていくことが ray marching の足がかりになる。</em></p>
 <blockquote><p><strong>重要な前提</strong>: SDF は<strong>連続関数</strong>でなければなりません。距離が場所によって不連続にジャンプするような定義では ray marching が破綻します。具体的には、ステップ幅が $d_i$ では足りず表面を飛び越えてしまう可能性があります。</p></blockquote>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 4 表現比較・法線・点群密度・レイマーチ・ボクセル</figcaption><p class="cg-viz-desc">メッシュ/点群/SDF/ボクセルの 4 表現比較、メッシュ構造、面 vs 頂点法線、点群密度、SDF レイマーチング、ボクセル解像度、SDF プリミティブの 7 つの図解.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_raymarch" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Sphere Tracing</figcaption><p class="cg-viz-desc">SDF を使った Ray Marching の各ステップを可視化します.</p><div class="cg-viz" data-viz="ch03_diagrams" data-viz-mode="sdf_raymarch" data-fallback-png="../assets/outputs/03_scene_representation/sdf_boolean.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/03_scene_representation/sdf_boolean.png" alt="ch03_diagrams" /></noscript></div></figure>
 <h3 id="sdf-の限界">SDF の限界</h3>
 <p>万能に見える SDF にも限界があります:</p>
 <ul><li><strong>テクスチャ情報を持てない</strong>: UV 座標がないため、直接テクスチャマッピングができない</li><li><strong>詳細な形状は式が複雑化する</strong>: 耳のような細かい構造は多数のプリミティブの合成が必要</li><li><strong>離散化が必要な場面</strong>: Neural SDF (DeepSDF, NeuS) は学習で SDF を近似するが、推論速度がメッシュに劣る</li></ul>

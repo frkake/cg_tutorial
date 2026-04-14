@@ -116,7 +116,7 @@ flowchart TD
     return t_enter &lt;= t_exit and t_exit &gt;= 0</code></pre>
 <h3 id="ゼロ除算対策">ゼロ除算対策</h3>
 <p><code>ray.direction.x == 0</code> だと <code>1/0</code> で無限大が出ます。IEEE 754 準拠の環境では <code>1/0 = +inf</code>, <code>1/(-0) = -inf</code> となり、スラブテストのロジックは正しく動きます（$t_{in} = +\inf$ ならそのスラブには入らない、と判定される）。しかし言語や環境によっては NaN が出るので、教材版では <code>safe_dir = sign(d) * max(|d|, eps)</code> のようにクランプして安全にします。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 計算量・BVH 構築・SAH・近傍優先・KD 軸・グリッド密度</figcaption><p class="cg-viz-desc">O(N) vs O(log N) 計算量グラフ、BVH 構築ステップ、SAH 比較、近傍優先探索、KD-tree 軸サイクル、一様グリッド密度ヒートマップの 6 つの図解.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="complexity_graph" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="ch10_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 交差判定の計算量比較</figcaption><p class="cg-viz-desc">O(N) 全探索 vs O(log N) BVH の計算量をグラフで比較します.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="complexity_graph" data-fallback-png="../assets/outputs/10_acceleration/bvh_vis.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_vis.png" alt="ch10_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="103-bvh-階層的なバウンディングボックス">10.3 BVH — 階層的なバウンディングボックス</h2>
 <p><strong>BVH</strong> (Bounding Volume Hierarchy) は、プリミティブを<strong>二分木</strong>状にグループ化し、各ノードに「その部分木の全プリミティブを包む AABB」を持たせたデータ構造です。</p>
@@ -135,7 +135,7 @@ flowchart TD
     right = build_bvh(prims[mid:], leaf_size)
     return InternalNode(left, right, aabb=union(left.aabb, right.aabb))</code></pre>
 <p>中点分割は実装が簡単ですが、プリミティブの分布が偏っている場合（例: 部屋の中に小さな物体が密集）に効率の悪い木を作ってしまうことがあります。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 空間加速構造</figcaption><p class="cg-viz-desc">BVH / KD-tree / 一様グリッドの空間分割を 3D ワイヤーフレームで表示. レイ探索のステップアニメーションとスラブテスト図解も収録. カメラをドラッグで回転.</p><div class="cg-viz" data-viz="bvh" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="bvh" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: 空間加速構造</figcaption><p class="cg-viz-desc">BVH / KD-tree / 一様グリッドの空間分割を 3D ワイヤーフレームで表示. レイ探索のステップアニメーションとスラブテスト図解も収録. カメラをドラッグで回転.</p><div class="cg-viz" data-viz="bvh" data-fallback-png="../assets/outputs/10_acceleration/bvh_vis.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_vis.png" alt="bvh" /></noscript></div></figure>
 <h3 id="sah-surface-area-heuristic">SAH — Surface Area Heuristic</h3>
 <p><strong>SAH</strong> は、BVH の分割位置を「レンダリング時の期待コスト」を最小化するように選ぶヒューリスティックです。1989 年に Goldsmith &amp; Salmon が提案し、現在もオフライン BVH 構築の標準手法です。</p>
 <p>SAH のコスト関数は:</p>
@@ -171,7 +171,7 @@ flowchart TD
     
     return best_split, best_cost</code></pre>
 <p>典型的な改善効果は、中点分割と比べて<strong>レンダリング時間が 1.5〜3 倍高速</strong>になります。構築時間は $O(N \log^2 N)$（ナイーブ実装）ですが、ビニング (binning) で $O(N \log N)$ に落とせます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 計算量・BVH 構築・SAH・近傍優先・KD 軸・グリッド密度</figcaption><p class="cg-viz-desc">O(N) vs O(log N) 計算量グラフ、BVH 構築ステップ、SAH 比較、近傍優先探索、KD-tree 軸サイクル、一様グリッド密度ヒートマップの 6 つの図解.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="sah_comparison" data-fallback-png="../assets/outputs/10_acceleration/bvh_benchmark.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_benchmark.png" alt="ch10_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: SAH (Surface Area Heuristic)</figcaption><p class="cg-viz-desc">SAH による最適分割と中点分割のコスト比較を可視化します.</p><div class="cg-viz" data-viz="ch10_diagrams" data-viz-mode="sah_comparison" data-fallback-png="../assets/outputs/10_acceleration/bvh_vis.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/10_acceleration/bvh_vis.png" alt="ch10_diagrams" /></noscript></div></figure>
 <h3 id="探索">探索</h3>
 <p>レイが来たら、ルートから再帰的に探索します。各ノードの AABB と交差しなければその部分木は<strong>全スキップ</strong>、交差すれば左右の子を再帰:</p>
 <pre><code class="lang-python">def traverse(node, ray, best_t):

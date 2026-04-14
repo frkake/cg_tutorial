@@ -87,7 +87,7 @@ flowchart LR
 <p>レイトレーサでは、画素 $(u, v)$ ごとにレイを 1 本生成します。第2章のカメラパイプラインの<strong>逆</strong>を辿ります:</p>
 <ol><li>画素座標 $(u, v)$ を NDC $[-1, 1]^2$ に変換</li><li>NDC の点を射影行列の逆で「アンプロジェクト」してカメラ空間の方向を得る</li><li>ビュー行列の逆で方向をワールド空間に戻す</li><li>カメラ位置 $\mathbf{o} = \text{eye}$、方向 $\mathbf{d} = \widehat{\text{world direction}}$ でレイを構築</li></ol>
 <p>この逆変換は第2章の <code>project_points</code> の逆関数に相当します。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイパラメータ・球交差・平面交差・ε回避・属性補間</figcaption><p class="cg-viz-desc">レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="ray_parameter" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="ch04_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイのパラメータ表現</figcaption><p class="cg-viz-desc">パラメータ t を変えてレイ上の点の位置を確認できます.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="ray_parameter" data-fallback-png="../assets/outputs/04_intersection/depth.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/depth.png" alt="ch04_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="42-球とレイの交差-代数的な基本">4.2 球とレイの交差 — 代数的な基本</h2>
 <p>中心 $\mathbf{c}$ 、半径 $r$ の球面上の点は $\|\mathbf{p} - \mathbf{c}\|^2 = r^2$ を満たします。レイの式を代入すると:</p>
@@ -109,7 +109,7 @@ flowchart LR
 <p>ヒット点 $\mathbf{p} = \mathbf{o} + t\mathbf{d}$ における球の外向き法線は、球の中心からヒット点へのベクトルを正規化したもの:</p>
 <p>$$\mathbf{n} = \widehat{\mathbf{p} - \mathbf{c}}$$</p>
 <p>シンプルですね。球はジオメトリとして美しいので、教材の最初のテストに最適です。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイパラメータ・球交差・平面交差・ε回避・属性補間</figcaption><p class="cg-viz-desc">レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="ray_sphere" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="ch04_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイと球の交差</figcaption><p class="cg-viz-desc">レイの位置を変えると交差点の数が変わる様子を確認できます.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="ray_sphere" data-fallback-png="../assets/outputs/04_intersection/depth.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/depth.png" alt="ch04_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="43-平面とレイの交差">4.3 平面とレイの交差</h2>
 <p>点 $\mathbf{p}_0$ を通り、法線 $\mathbf{n}$ の平面の方程式は $\mathbf{n}\cdot(\mathbf{p} - \mathbf{p}_0) = 0$ です。レイの式を代入して $t$ について解くと:</p>
@@ -121,7 +121,7 @@ flowchart LR
 <p>平面交差を拡張して、中心 $\mathbf{p}_0$、半径 $R$ の円盤との交差を求められます。まず平面交差で $t$ を求め、ヒット点 $\mathbf{p} = \mathbf{o} + t\mathbf{d}$ が円盤内にあるかチェック:</p>
 <p>$$\|\mathbf{p} - \mathbf{p}_0\|^2 \le R^2$$</p>
 <p>ディスク型の面光源やスポットライトのモデリングで使います。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイパラメータ・球交差・平面交差・ε回避・属性補間</figcaption><p class="cg-viz-desc">レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="ray_plane" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="ch04_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイと平面の交差</figcaption><p class="cg-viz-desc">レイと平面の交差を可視化します.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="ray_plane" data-fallback-png="../assets/outputs/04_intersection/depth.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/depth.png" alt="ch04_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="44-aabb-とレイの交差-高速化の要">4.4 AABB とレイの交差 — 高速化の要</h2>
 <p><strong>AABB</strong> (Axis-Aligned Bounding Box、軸平行バウンディングボックス) は、各軸に平行な面で囲まれた直方体です。BVH (Bounding Volume Hierarchy, 第10章) の構成要素として極めて重要で、レイトレーシングの高速化に不可欠な道具です。</p>
@@ -140,7 +140,7 @@ flowchart LR
 <p>IEEE 754 の挙動を正しく利用すれば、<strong>特別な場合分けなし</strong>で正しく動きます。これは AABB 交差判定の実装上のエレガントなポイントです。</p>
 <h3 id="なぜ-aabb-が重要か">なぜ AABB が重要か</h3>
 <p>1 つの三角形との交差判定は安価ですが、数百万の三角形すべてと試すのは現実的ではありません。BVH は空間を階層的に AABB で分割し、「この AABB と交差しないならその中の三角形も見なくていい」という枝刈りで $O(N) \to O(\log N)$ を実現します。AABB 交差判定は BVH 走査中に<strong>最も頻繁に呼ばれる関数</strong>であり、その高速性がレイトレーサ全体の性能を左右します。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: レイ-三角形交差判定</figcaption><p class="cg-viz-desc">Möller–Trumbore アルゴリズムの各ステップ (行列式, バリセントリック座標 u, v) をリアルタイムで表示. 三角形頂点とレイ原点をドラッグで操作可能.</p><div class="cg-viz" data-viz="intersection" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="intersection" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">インタラクティブ可視化: レイ-三角形交差判定</figcaption><p class="cg-viz-desc">Möller–Trumbore アルゴリズムの各ステップ (行列式, バリセントリック座標 u, v) をリアルタイムで表示. 三角形頂点とレイ原点をドラッグで操作可能.</p><div class="cg-viz" data-viz="intersection" data-fallback-png="../assets/outputs/04_intersection/depth.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/depth.png" alt="intersection" /></noscript></div></figure>
 <hr />
 <h2 id="45-三角形との交差-moller-trumbore-法">4.5 三角形との交差 — Moller-Trumbore 法</h2>
 <p>三角形を平面として扱い、上の平面交差で $t$ を求めた後で「ヒット点が三角形の内側か」をチェックする素朴な方法もあります。しかしこれは遅いし、浮動小数点誤差に弱い。</p>
@@ -183,7 +183,7 @@ flowchart LR
 <p>交差点でのテクスチャ座標や色は、$(u, v)$ をそのまま重みとして使って補間できます:</p>
 <p>$$\text{attr}(\mathbf{p}) = (1 - u - v)\,a_0 + u\,a_1 + v\,a_2$$</p>
 <p>これはバリセントリック補間の一般形で、ラスタライズ(第 5 章)でも同じ式が出てきます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイパラメータ・球交差・平面交差・ε回避・属性補間</figcaption><p class="cg-viz-desc">レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="attribute_interpolation" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="ch04_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: バリセントリック補間</figcaption><p class="cg-viz-desc">重心座標 (u, v) による頂点属性の補間を色で可視化します.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="attribute_interpolation" data-fallback-png="../assets/outputs/04_intersection/depth.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/depth.png" alt="ch04_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="46-数値安定性-浮動小数点の罠">4.6 数値安定性 — 浮動小数点の罠</h2>
 <p>交差判定は理論的にはきれいな数学ですが、実装では<strong>浮動小数点の有限精度</strong>が常に問題を起こします。ここでは典型的な 3 つの問題と対策を扱います。</p>
@@ -194,7 +194,7 @@ flowchart LR
 <p><strong>対策</strong>: $t > \epsilon$（典型的に $10^{-4}$ 〜 $10^{-3}$）を条件にする。あるいはヒット点を法線方向に微小量だけオフセットする:</p>
 <p>$$\mathbf{o}_\text{new} = \mathbf{p}_\text{hit} + \epsilon \cdot \mathbf{n}$$</p>
 <p>$\epsilon$ が小さすぎると自己交差が残り、大きすぎると表面の細かい構造を飛び越えてしまう — これはトレードオフです。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: レイパラメータ・球交差・平面交差・ε回避・属性補間</figcaption><p class="cg-viz-desc">レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="epsilon_avoidance" data-fallback-png="../assets/outputs/04_intersection/raycast.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/raycast.png" alt="ch04_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 自己交差の回避 (ε オフセット)</figcaption><p class="cg-viz-desc">ε オフセットで自己交差を防ぐ仕組みを可視化します.</p><div class="cg-viz" data-viz="ch04_diagrams" data-viz-mode="epsilon_avoidance" data-fallback-png="../assets/outputs/04_intersection/depth.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/04_intersection/depth.png" alt="ch04_diagrams" /></noscript></div></figure>
 <h3 id="問題-2-隣接三角形のクラック">問題 2: 隣接三角形のクラック</h3>
 <p>2 つの三角形が辺を共有するとき、その辺上の点は<strong>どちらの三角形にも属さない</strong>と判定されることがあります。浮動小数点の丸め誤差で、一方では $u + v > 1 + \epsilon$ と判定され、他方でも同様に棄却される — 結果としてメッシュの辺に沿って1ピクセルの隙間（クラック）が見えます。</p>
 <p><strong>対策</strong>:</p>

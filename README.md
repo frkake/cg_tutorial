@@ -69,6 +69,32 @@ cg_tutorial/
 
 詳細は [`docs/curriculum.md`](docs/curriculum.md) を参照してください。
 
+## Web 教材サイトの立ち上げ
+
+`docs/textbook/` のマークダウンからインタラクティブな学習サイトを生成・閲覧できます。
+
+```bash
+# 1. サイトをビルド (docs/ → web/ への HTML 生成 + 画像コピー)
+uv run python scripts/build_site.py
+
+# 2. ローカルサーバーを起動
+uv run python -m http.server 8000 -d web
+
+# 3. ブラウザで http://localhost:8000 を開く
+```
+
+教科書の図を再生成する場合:
+
+```bash
+# 全章の図を一括生成 (matplotlib)
+for ch in docs/textbook/figures/ch*/generate_figures.py; do
+  uv run python "$ch"
+done
+
+# サイトを再ビルド
+uv run python scripts/build_site.py
+```
+
 ## 開発コマンド
 
 ```bash

@@ -415,27 +415,27 @@ VIZ_META: dict[str, dict] = {
     "intersection": {
         "title": "インタラクティブ可視化: レイ-三角形交差判定",
         "desc": "Möller–Trumbore アルゴリズムの各ステップ (行列式, バリセントリック座標 u, v) をリアルタイムで表示. 三角形頂点とレイ原点をドラッグで操作可能.",
-        "fallback_png": "04_intersection/outputs/raycast.png",
+        "fallback_png": "04_intersection/outputs/depth.png",
     },
     "sampling": {
         "title": "インタラクティブ可視化: モンテカルロサンプリング",
         "desc": "π の推定 (乱数点による面積推定) と半球サンプリング比較 (一様 vs コサイン重み付き) の 2 モードで、モンテカルロ法と収束を体験できます.",
-        "fallback_png": "07_monte_carlo/outputs/pathtracer_spp_comparison.png",
+        "fallback_png": "07_monte_carlo/outputs/pathtrace.png",
     },
     "brdf_lobe": {
         "title": "インタラクティブ可視化: BRDF ローブ",
         "desc": "Lambert / Phong / Cook-Torrance (GGX) の BRDF ローブ形状を極座標プロットで比較. roughness, metallic, 入射角を操作して反射特性の変化を観察.",
-        "fallback_png": "08_shading/outputs/brdf_comparison.png",
+        "fallback_png": "08_shading/outputs/brdf_lobes.png",
     },
     "light": {
         "title": "インタラクティブ可視化: 光源タイプと影",
         "desc": "点光源/平行光源/面光源の減衰パターンを 2D 上面図で比較. 障害物によるシャドウレイの遮蔽も可視化. 光源をドラッグで移動可能.",
-        "fallback_png": "09_lighting/outputs/lighting_comparison.png",
+        "fallback_png": "09_lighting/outputs/point_light.png",
     },
     "bvh": {
         "title": "インタラクティブ可視化: 空間加速構造",
         "desc": "BVH / KD-tree / 一様グリッドの空間分割を 3D ワイヤーフレームで表示. レイ探索のステップアニメーションとスラブテスト図解も収録. カメラをドラッグで回転.",
-        "fallback_png": "10_acceleration/outputs/bvh_benchmark.png",
+        "fallback_png": "10_acceleration/outputs/bvh_vis.png",
     },
     "volume": {
         "title": "インタラクティブ可視化: ボリュームレンダリング",
@@ -445,7 +445,7 @@ VIZ_META: dict[str, dict] = {
     "diff_render": {
         "title": "インタラクティブ可視化: 微分可能レンダリング",
         "desc": "ソフトラスタライゼーションによる最適化の収束過程を可視化. Hard vs Soft の比較、勾配ヒートマップ、パラメータ軌跡を確認できます.",
-        "fallback_png": "12_differentiable/outputs/optimization.png",
+        "fallback_png": "12_differentiable/outputs/after.png",
     },
     "nerf_march": {
         "title": "インタラクティブ可視化: NeRF 階層サンプリング",
@@ -475,7 +475,7 @@ VIZ_META: dict[str, dict] = {
     "ch04_diagrams": {
         "title": "図解: レイパラメータ・球交差・平面交差・ε回避・属性補間",
         "desc": "レイのパラメータ表現、レイ-球交差の判別式、レイ-平面交差、自己交差回避 (ε オフセット)、バリセントリック属性補間の 5 つの図解.",
-        "fallback_png": "04_intersection/outputs/raycast.png",
+        "fallback_png": "04_intersection/outputs/depth.png",
     },
     "ch05_diagrams": {
         "title": "図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA",
@@ -490,22 +490,22 @@ VIZ_META: dict[str, dict] = {
     "ch07_diagrams": {
         "title": "図解: レンダリング方程式・パストレース・IS・NEE・MIS・SPP・接空間",
         "desc": "レンダリング方程式分解、パストレース 1 バウンス、重要度サンプリング比較、NEE vs ナイーブ、MIS 重み、SPP 収束、接空間構築の 7 つの図解.",
-        "fallback_png": "07_monte_carlo/outputs/pathtracer_spp_comparison.png",
+        "fallback_png": "07_monte_carlo/outputs/pathtrace.png",
     },
     "ch08_diagrams": {
         "title": "図解: 半ベクトル・マイクロファセット・GGX・Smith・CT 分解・マテリアルグリッド",
         "desc": "半ベクトル構成、マイクロファセット理論、GGX NDF 形状、Smith G 遮蔽、Cook-Torrance D·G·F 分解、roughness×metallic グリッド、Phong vs Blinn-Phong の 7 つの図解.",
-        "fallback_png": "08_shading/outputs/brdf_comparison.png",
+        "fallback_png": "08_shading/outputs/brdf_lobes.png",
     },
     "ch09_diagrams": {
         "title": "図解: 逆二乗則・面光源 MC・ペナンブラ・シャドウマップ・IBL・SSAO・間接光",
         "desc": "逆二乗則グラフ、面光源サンプリング、ペナンブラ (半影)、シャドウマッピング 2 パス、IBL 環境マップ、SSAO、間接照明パスの 7 つの図解.",
-        "fallback_png": "09_lighting/outputs/lighting_comparison.png",
+        "fallback_png": "09_lighting/outputs/point_light.png",
     },
     "ch10_diagrams": {
         "title": "図解: 計算量・BVH 構築・SAH・近傍優先・KD 軸・グリッド密度",
         "desc": "O(N) vs O(log N) 計算量グラフ、BVH 構築ステップ、SAH 比較、近傍優先探索、KD-tree 軸サイクル、一様グリッド密度ヒートマップの 6 つの図解.",
-        "fallback_png": "10_acceleration/outputs/bvh_benchmark.png",
+        "fallback_png": "10_acceleration/outputs/bvh_vis.png",
     },
     "ch11_diagrams": {
         "title": "図解: Beer-Lambert・σ 比較・バンディング・cumsum・サンプリング比較",
@@ -515,7 +515,7 @@ VIZ_META: dict[str, dict] = {
     "ch12_diagrams": {
         "title": "図解: sigmoid τ・勾配場・カメラ最適化・テクスチャ最適化",
         "desc": "sigmoid sharpness τ の効果、勾配場の矢印可視化、カメラパラメータ最適化軌跡、テクスチャ逆レンダリング最適化の 4 つの図解.",
-        "fallback_png": "12_differentiable/outputs/optimization.png",
+        "fallback_png": "12_differentiable/outputs/after.png",
     },
     "ch13_diagrams": {
         "title": "図解: PE 効果・MLP 構造・新視点・view-dependent 色・訓練収束",
@@ -527,6 +527,98 @@ VIZ_META: dict[str, dict] = {
         "desc": "3D→2D 共分散投影 (ヤコビアン)、固有値分解による楕円パラメータ、Densification 戦略 (クローン/スプリット/プルーニング)、異方性比較、球面調和関数、訓練曲線の 6 つの図解.",
         "fallback_png": "14_gaussian_splatting/outputs/render.png",
     },
+}
+
+# mode 別メタデータ: data-viz-mode 指定時のタイトル・説明
+# キーは "{viz_id}:{mode}" 形式
+VIZ_MODE_META: dict[str, dict] = {
+    # Ch01
+    "ch01_diagrams:dot_product": {"title": "図解: 内積と角度の関係", "desc": "2 つのベクトルの角度を変えると内積の値がどう変わるかを可視化します."},
+    "ch01_diagrams:cross_product": {"title": "図解: 外積と右手の法則", "desc": "2 つのベクトルの外積方向と大きさを可視化します."},
+    "ch01_diagrams:face_normal": {"title": "図解: 面法線の計算", "desc": "三角形の 2 辺の外積から面法線を求める過程を可視化します."},
+    "ch01_diagrams:homogeneous": {"title": "図解: 同次座標 (w=1 vs w=0)", "desc": "点 (w=1) と方向ベクトル (w=0) で平行移動の効き方が異なることを可視化します."},
+    "ch01_diagrams:transform_order": {"title": "図解: 変換の合成順序", "desc": "T·R·S と S·R·T で結果がどう変わるかを比較します."},
+    "ch01_diagrams:gimbal_lock": {"title": "図解: ジンバルロック", "desc": "Pitch 角を 90° に近づけると回転の自由度が失われる様子を可視化します."},
+    "ch01_diagrams:slerp": {"title": "図解: SLERP 補間", "desc": "クォータニオンの球面線形補間で滑らかに回転が補間される様子を可視化します."},
+    "ch01_diagrams:axis_angle": {"title": "図解: 軸-角度表現", "desc": "任意軸まわりの回転を軸ベクトルと角度で表す方法を可視化します."},
+    # Ch02
+    "ch02_diagrams:pinhole_camera": {"title": "図解: ピンホールカメラモデル", "desc": "焦点距離を変えて画角がどう変わるかを確認できます."},
+    "ch02_diagrams:coordinate_pipeline": {"title": "図解: 座標変換パイプライン", "desc": "World→Camera→Clip→NDC→Pixel の 5 段階を段階的に表示します."},
+    "ch02_diagrams:view_matrix": {"title": "図解: ビュー行列の構築", "desc": "カメラの位置・方向からビュー行列を作る過程を可視化します."},
+    "ch02_diagrams:frustum": {"title": "図解: 視錐台 (フラスタム)", "desc": "FOV を変えてフラスタムの形がどう変わるか観察できます."},
+    "ch02_diagrams:ndc_pixel": {"title": "図解: NDC → 画素座標変換", "desc": "NDC 座標が画素座標にどうマッピングされるかを可視化します."},
+    "ch02_diagrams:gamma_correction": {"title": "図解: ガンマ補正カーブ", "desc": "ガンマ値を変えて明るさの非線形変換を確認できます."},
+    "ch02_diagrams:aspect_ratio": {"title": "図解: アスペクト比", "desc": "アスペクト比による画像の歪みを可視化します."},
+    # Ch03
+    "ch03_diagrams:mesh_structure": {"title": "図解: メッシュの頂点・面構造", "desc": "三角形メッシュの頂点インデックスと面の関係を可視化します."},
+    "ch03_diagrams:face_vertex_normal": {"title": "図解: 面法線 vs 頂点法線", "desc": "フラットシェーディングとスムースシェーディングの違いを可視化します."},
+    "ch03_diagrams:sdf_raymarch": {"title": "図解: Sphere Tracing", "desc": "SDF を使った Ray Marching の各ステップを可視化します."},
+    "ch03_diagrams:representation_compare": {"title": "図解: 4 つの表現の比較", "desc": "メッシュ・点群・SDF・ボクセルで同じ形状を比較します."},
+    # Ch04
+    "ch04_diagrams:ray_parameter": {"title": "図解: レイのパラメータ表現", "desc": "パラメータ t を変えてレイ上の点の位置を確認できます."},
+    "ch04_diagrams:ray_sphere": {"title": "図解: レイと球の交差", "desc": "レイの位置を変えると交差点の数が変わる様子を確認できます."},
+    "ch04_diagrams:ray_plane": {"title": "図解: レイと平面の交差", "desc": "レイと平面の交差を可視化します."},
+    "ch04_diagrams:attribute_interpolation": {"title": "図解: バリセントリック補間", "desc": "重心座標 (u, v) による頂点属性の補間を色で可視化します."},
+    "ch04_diagrams:epsilon_avoidance": {"title": "図解: 自己交差の回避 (ε オフセット)", "desc": "ε オフセットで自己交差を防ぐ仕組みを可視化します."},
+    # Ch05
+    "ch05_diagrams:z_buffer": {"title": "図解: Z バッファ (深度テスト)", "desc": "2 つの三角形の深度値を変えて前後判定の仕組みを確認できます."},
+    "ch05_diagrams:perspective_correction": {"title": "図解: 透視補正補間", "desc": "素朴な線形補間と透視補正補間の違いを比較します."},
+    "ch05_diagrams:texture_filter": {"title": "図解: テクスチャフィルタリング", "desc": "テクスチャ拡大時のフィルタリング手法を比較します."},
+    "ch05_diagrams:backface_culling": {"title": "図解: バックフェイスカリング", "desc": "カリングの ON/OFF で裏面ポリゴンの表示を切り替えます."},
+    "ch05_diagrams:ssaa": {"title": "図解: SSAA アンチエイリアシング", "desc": "サブピクセルサンプリングによるジャギー軽減を可視化します."},
+    # Ch06
+    "ch06_diagrams:ray_tree": {"title": "図解: Whitted 再帰レイツリー", "desc": "再帰的に分岐するレイの木構造を可視化します."},
+    "ch06_diagrams:reflection": {"title": "図解: 反射ベクトルの計算", "desc": "入射角を変えて反射方向がどう決まるかを確認できます."},
+    "ch06_diagrams:refraction": {"title": "図解: 屈折 (スネルの法則)", "desc": "入射角と屈折率を変えて屈折方向と全反射を確認できます."},
+    "ch06_diagrams:fresnel": {"title": "図解: フレネル効果", "desc": "入射角による反射率の変化 (Schlick 近似) を可視化します."},
+    "ch06_diagrams:recursion_depth": {"title": "図解: 再帰深度の影響", "desc": "最大深度を変えてレイトレース結果がどう変わるか確認できます."},
+    # Ch07
+    "ch07_diagrams:rendering_equation": {"title": "図解: レンダリング方程式", "desc": "レンダリング方程式の各項を図解します."},
+    "ch07_diagrams:path_trace_1bounce": {"title": "図解: パストレーシング 1 バウンス", "desc": "1 回の拡散反射バウンスの流れを可視化します."},
+    "ch07_diagrams:importance_sampling": {"title": "図解: 重要度サンプリング", "desc": "一様サンプリングとコサイン重み付きサンプリングを比較します."},
+    "ch07_diagrams:nee_vs_naive": {"title": "図解: NEE vs 素朴なサンプリング", "desc": "直接光の明示的サンプリング (NEE) の効果を比較します."},
+    "ch07_diagrams:mis_weight": {"title": "図解: MIS (Multiple Importance Sampling)", "desc": "複数のサンプリング戦略の重みづけ合成を可視化します."},
+    "ch07_diagrams:spp_convergence": {"title": "図解: SPP と収束", "desc": "サンプル数 (SPP) を増やしたときのノイズ減少を可視化します."},
+    "ch07_diagrams:tangent_space": {"title": "図解: 接空間", "desc": "法線基準の接空間座標系を可視化します."},
+    # Ch08
+    "ch08_diagrams:phong_vs_blinn": {"title": "図解: Phong vs Blinn-Phong", "desc": "反射ベクトル基準 (Phong) とハーフベクトル基準 (Blinn-Phong) の違いを比較します."},
+    "ch08_diagrams:half_vector": {"title": "図解: ハーフベクトル", "desc": "入射方向と視線方向のハーフベクトルを可視化します."},
+    "ch08_diagrams:microfacet": {"title": "図解: マイクロファセットモデル", "desc": "表面を微小な鏡の集合として見るモデルを可視化します."},
+    "ch08_diagrams:ggx_ndf": {"title": "図解: GGX 法線分布関数", "desc": "roughness による NDF のピーク形状と裾野の変化を可視化します."},
+    "ch08_diagrams:smith_g": {"title": "図解: Smith 幾何減衰項 G", "desc": "浅い角度でのマスキング・シャドウイング効果を可視化します."},
+    "ch08_diagrams:ct_decomposition": {"title": "図解: Cook-Torrance 各項の寄与", "desc": "D·G·F の各項がスペキュラ反射にどう寄与するかを分解表示します."},
+    "ch08_diagrams:material_grid": {"title": "図解: roughness × metallic マテリアルグリッド", "desc": "roughness と metallic の 2 軸で材質の見た目の変化を一覧表示します."},
+    # Ch09
+    "ch09_diagrams:area_light_mc": {"title": "図解: 面光源のモンテカルロ積分", "desc": "面光源からのサンプリングと幾何項を可視化します."},
+    "ch09_diagrams:penumbra": {"title": "図解: 半影 (ペナンブラ)", "desc": "面光源による柔らかい影の生成原理を可視化します."},
+    "ch09_diagrams:shadow_map": {"title": "図解: シャドウマッピング", "desc": "光源視点からの深度マップと影判定の仕組みを可視化します."},
+    "ch09_diagrams:ibl": {"title": "図解: 環境マップ照明 (IBL)", "desc": "環境マップからのサンプリングと Split-sum 近似を可視化します."},
+    "ch09_diagrams:ssao": {"title": "図解: 環境光オクルージョン (SSAO)", "desc": "スクリーンスペースでの遮蔽計算を可視化します."},
+    "ch09_diagrams:indirect_lighting": {"title": "図解: 間接照明", "desc": "光の多重反射による間接照明の効果を可視化します."},
+    # Ch10
+    "ch10_diagrams:complexity_graph": {"title": "図解: 交差判定の計算量比較", "desc": "O(N) 全探索 vs O(log N) BVH の計算量をグラフで比較します."},
+    "ch10_diagrams:sah_comparison": {"title": "図解: SAH (Surface Area Heuristic)", "desc": "SAH による最適分割と中点分割のコスト比較を可視化します."},
+    "ch10_diagrams:nearest_first": {"title": "図解: Nearest-first トラバース", "desc": "レイの進行方向に近い子ノードを先に探索する最適化を可視化します."},
+    # Ch11
+    "ch11_diagrams:sigma_comparison": {"title": "図解: 密度 σ と透過率の関係", "desc": "密度パラメータを変えて Beer-Lambert 則の減衰カーブを確認できます."},
+    "ch11_diagrams:banding": {"title": "図解: バンディングアーティファクト", "desc": "離散化のサンプル数不足によるバンディングを可視化します."},
+    "ch11_diagrams:cumsum": {"title": "図解: exclusive cumsum", "desc": "累積和の計算パターンを可視化します."},
+    "ch11_diagrams:sampling_comparison": {"title": "図解: サンプリング戦略の比較", "desc": "等間隔・層化・階層的サンプリングの精度とコストを比較します."},
+    # Ch12
+    "ch12_diagrams:camera_optimization": {"title": "図解: カメラパラメータ最適化", "desc": "カメラ位置・方向の勾配降下による最適化軌跡を可視化します."},
+    "ch12_diagrams:texture_optimization": {"title": "図解: テクスチャ逆レンダリング", "desc": "テクスチャの勾配降下による復元過程を可視化します."},
+    # Ch13
+    "ch13_diagrams:pe_effect": {"title": "図解: 位置エンコーディングの効果", "desc": "エンコーディングの有無で高周波ディテールの学習がどう変わるかを可視化します."},
+    "ch13_diagrams:mlp_structure": {"title": "図解: NeRF の MLP アーキテクチャ", "desc": "256 次元 8 層の MLP とスキップ接続の構造を可視化します."},
+    "ch13_diagrams:novel_view": {"title": "図解: 新視点合成", "desc": "訓練データにない角度からのレンダリング結果を可視化します."},
+    "ch13_diagrams:view_dependent_color": {"title": "図解: 視線方向依存の色", "desc": "同じ点でも見る角度によって色が変わる鏡面反射効果を可視化します."},
+    "ch13_diagrams:training_convergence": {"title": "図解: NeRF 学習曲線", "desc": "エポックの進行に伴う PSNR の上昇を可視化します."},
+    # Ch14
+    "ch14_diagrams:eigenvalue_decomposition": {"title": "図解: 共分散行列の固有値分解", "desc": "固有値が楕円の長軸・短軸に対応する関係を可視化します."},
+    "ch14_diagrams:densification": {"title": "図解: Densification (Clone/Split/Prune)", "desc": "ガウシアンの適応的な追加・削除の戦略を可視化します."},
+    "ch14_diagrams:anisotropy_comparison": {"title": "図解: 等方性 vs 異方性ガウシアン", "desc": "異方性ガウシアンが少ない数で複雑な形状を近似できることを比較します."},
+    "ch14_diagrams:sh_color": {"title": "図解: 球面調和関数による色表現", "desc": "視点角度を変えて SH による方向依存の色変化を観察できます."},
+    "ch14_diagrams:training_curve": {"title": "図解: 3DGS 学習曲線", "desc": "イテレーションに伴う PSNR の上昇と densification の関係を可視化します."},
 }
 
 # 最適化プロセス可視化メタデータ (章 12-14 用)
@@ -1142,8 +1234,15 @@ def _render_inline_viz(viz_id: str, opts: dict, ch: dict) -> str:
     mode = opts.get("mode", "")
     mode_attr = f' data-viz-mode="{html.escape(mode)}"' if mode else ""
 
-    title = meta["title"]
-    desc = meta["desc"]
+    # mode 指定時は mode 別のタイトル・説明を使う
+    if mode:
+        mode_key = f"{viz_id}:{mode}"
+        mode_meta = VIZ_MODE_META.get(mode_key, {})
+        title = mode_meta.get("title", mode.replace("_", " ").title())
+        desc = mode_meta.get("desc", meta["desc"])
+    else:
+        title = meta["title"]
+        desc = meta["desc"]
 
     return (
         '<figure class="cg-viz-wrap cg-viz-inline">'

@@ -134,7 +134,7 @@
 <p>$\mathbf{b}$ が単位ベクトルなら分母は 1 になり、$(\mathbf{a} \cdot \hat{\mathbf{b}})\,\hat{\mathbf{b}}$ とさらに簡潔です。射影は反射ベクトルの計算（第6章）やグラム・シュミットの直交化で使います。</p>
 <h3 id="cg-のどこで使うのか">CG のどこで使うのか</h3>
 <ul><li><strong>ランバート反射</strong> (第8章): 面の法線 $\mathbf{n}$ と光の方向 $\mathbf{l}$ の内積 $\max(0, \mathbf{n}\cdot\mathbf{l})$ が、その面の明るさになる。内積が 0 以下なら「光が裏から当たっている」ので真っ暗。</li><li><strong>背面カリング</strong> (第5章): カメラから見て裏を向いている三角形は描画しない。面法線とカメラ視線方向の内積で判定する。</li><li><strong>反射ベクトル</strong> (第6章): $\mathbf{r} = \mathbf{d} - 2(\mathbf{d} \cdot \mathbf{n})\mathbf{n}$。内積で法線方向成分を取り出している。</li><li><strong>フレネル効果</strong> (第8章): 視線と法線の角度によって反射率が変わる。$\cos\theta = \mathbf{v} \cdot \mathbf{n}$ で計算。</li></ul>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="dot_product" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積と角度の関係</figcaption><p class="cg-viz-desc">2 つのベクトルの角度を変えると内積の値がどう変わるかを可視化します.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="dot_product" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="15-外積-2-本の矢印から直交する-3-本目を作る">1.5 外積 — 「2 本の矢印から直交する 3 本目を作る」</h2>
 <p>外積 (cross product) は、2 つのベクトル $\mathbf{a}, \mathbf{b}$ から<strong>両方に直交する</strong>新しいベクトルを作ります:</p>
@@ -155,7 +155,7 @@
 <p>ある方向ベクトル $\mathbf{n}$（例えば法線）に対して、それに直交する 2 本のベクトル $\mathbf{t}, \mathbf{b}$ を作りたい場面は多いです（接空間の構築、第7章で使います）。手順は:</p>
 <ol><li>$\mathbf{n}$ にだいたい直交しそうな仮ベクトル $\mathbf{h}$ を取る（例: $|n_x|$ が最小なら $(1,0,0)$）</li><li>$\mathbf{t} = \widehat{\mathbf{n} \times \mathbf{h}}$（正規化した外積）</li><li>$\mathbf{b} = \mathbf{n} \times \mathbf{t}$（すでに正規化されている）</li></ol>
 <p>これで $(\mathbf{t}, \mathbf{b}, \mathbf{n})$ が正規直交基底になります。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="cross_product" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 外積と右手の法則</figcaption><p class="cg-viz-desc">2 つのベクトルの外積方向と大きさを可視化します.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="cross_product" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="16-行列とはベクトルを変換する機械">1.6 行列とは「ベクトルを変換する機械」</h2>
 <p>行列 (matrix) は、数字を長方形に並べたものです。本章で必要なのは主に $3\times 3$ と $4\times 4$ の正方行列です。CG では行列を<strong>「ベクトルを入れると別のベクトルが出てくる機械」</strong>、すなわち<strong>線形変換</strong>として使います。</p>
@@ -218,7 +218,7 @@
 <p>実は同次座標にはもう 1 つの役割があります。射影変換（第2章）では、$w$ 成分が 1 でない値になります。3D に戻すときは全成分を $w$ で割ります:</p>
 <p>$$(x, y, z, w) \rightarrow \left(\frac{x}{w}, \frac{y}{w}, \frac{z}{w}\right)$$</p>
 <p>この「$w$ で割る」操作が<strong>透視除算</strong> (perspective division) で、遠くのものが小さく見える遠近法の核心です。詳しくは第2章で扱います。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="homogeneous" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 同次座標 (w=1 vs w=0)</figcaption><p class="cg-viz-desc">点 (w=1) と方向ベクトル (w=0) で平行移動の効き方が異なることを可視化します.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="homogeneous" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="19-変換の合成-拡大してから回してから動かす">1.9 変換の合成 — 「拡大してから回してから動かす」</h2>
 <p>オブジェクトに複数の変換を順に適用したいとき、対応する行列を掛け算すれば 1 本の変換行列になります。ここで<strong>順序</strong>が重要です。</p>
@@ -238,7 +238,7 @@
 <p><strong>順序が逆になる</strong>ことに注意してください（靴を履いてから靴紐を結んだら、脱ぐときは逆の順）。$R^{-1} = R^T$ と書けるのは、回転行列が直交行列だからです（1.6 節）。$S^{-1}$ は各成分の逆数、$T^{-1}$ は符号反転です:</p>
 <p>$$S^{-1} = \text{diag}(1/s_x, 1/s_y, 1/s_z, 1), \qquad T^{-1} = T(-\mathbf{t})$$</p>
 <p>逆変換はカメラ変換（第2章）と法線変換（次節）で必要になります。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="transform_order" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 変換の合成順序</figcaption><p class="cg-viz-desc">T·R·S と S·R·T で結果がどう変わるかを比較します.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="transform_order" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
 <h3 id="具体例-手計算で確認">具体例: 手計算で確認</h3>
 <p>$T = $ x 方向に 3 平行移動、$R = R_y(90°)$ とします。点 $\mathbf{p} = (1, 0, 0, 1)$ に $TR$ を適用:</p>
 <p>$$R_y(90°)\mathbf{p} = (0, 0, -1, 1) \quad \text{(x→z方向に回転)}$$ $$T \cdot (0, 0, -1, 1) = (3, 0, -1, 1) \quad \text{(x方向に3ずらす)}$$</p>
@@ -279,7 +279,7 @@ transformed_normal = (normal_matrix @ normal).normalize()</code></pre>
 <p>「$x$ 軸まわりに $\alpha$、$y$ 軸まわりに $\beta$、$z$ 軸まわりに $\gamma$ 回す」という<strong>オイラー角</strong> (Euler angles) での表現は直感的ですが、3 つの軸のうち 2 つが平行になる特定の配置で<strong>自由度が 1 つ失われる</strong>現象が起きます。これがジンバルロック (gimbal lock) です。</p>
 <p>具体例: $y$ 軸まわりに 90° 回すと、$x$ 軸回転と $z$ 軸回転が同じ方向を指すようになり、3 つのパラメータで 2 つの自由度しか表現できなくなります。一度ロックに入ると、どれだけ角度を動かしても、ある方向には回せなくなります。</p>
 <p><img src="figures/ch01/gimbal_lock.png" alt="ジンバルロックの図示" loading="lazy" /></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="gimbal_lock" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: ジンバルロック</figcaption><p class="cg-viz-desc">Pitch 角を 90° に近づけると回転の自由度が失われる様子を可視化します.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="gimbal_lock" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
 <h3 id="問題-2-補間が自然にできない">問題 2: 補間が自然にできない</h3>
 <p>キャラクターの向きを 0.5 秒かけて向きAから向きBに滑らかに回したい、という補間をオイラー角で素朴にやると:</p>
 <ul><li>経路がぐねぐねする（最短経路を通らない）</li><li>回転速度が一定にならない</li><li>途中で予想外の方向を向く</li></ul>
@@ -296,7 +296,7 @@ transformed_normal = (normal_matrix @ normal).normalize()</code></pre>
 <p>$$\text{slerp}(q_0, q_1, t) = \frac{\sin((1-t)\Omega)}{\sin\Omega}q_0 + \frac{\sin(t\Omega)}{\sin\Omega}q_1$$</p>
 <p>ここで $\Omega = \arccos(q_0 \cdot q_1)$ は $q_0$ と $q_1$ のなす角（4D 内積の逆余弦）です。</p>
 <p><img src="figures/ch01/slerp.png" alt="Slerp 補間の経路" loading="lazy" /></p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 内積・外積・同次座標・変換順序・クォータニオン</figcaption><p class="cg-viz-desc">内積と角度の関係、外積と右手の法則、面法線計算、同次座標 (w=1/0)、変換合成の順序依存性、ジンバルロック、SLERP 補間、軸-角度表現の 8 つの図解をボタンで切替.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="slerp" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: SLERP 補間</figcaption><p class="cg-viz-desc">クォータニオンの球面線形補間で滑らかに回転が補間される様子を可視化します.</p><div class="cg-viz" data-viz="ch01_diagrams" data-viz-mode="slerp" data-fallback-png="../assets/outputs/01_math_basics/transforms_demo.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/01_math_basics/transforms_demo.png" alt="ch01_diagrams" /></noscript></div></figure>
 <h3 id="回転行列への変換">回転行列への変換</h3>
 <p>シェーダに渡すときなど、最終的に $3\times 3$ 回転行列が必要になる場面は多いです。$q = (w, x, y, z)$ から:</p>
 <p>$$R = \begin{pmatrix} 1-2(y^2+z^2) & 2(xy-wz) & 2(xz+wy) \\ 2(xy+wz) & 1-2(x^2+z^2) & 2(yz-wx) \\ 2(xz-wy) & 2(yz+wx) & 1-2(x^2+y^2) \end{pmatrix}$$</p>

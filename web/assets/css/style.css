@@ -719,6 +719,15 @@ pre code { background: none; padding: 0; }
   vertical-align: middle;
 }
 
+/* ---- textbook images ---------------------------------------------- */
+.textbook img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1rem auto;
+  border-radius: 6px;
+}
+
 /* ---- interactive viz section ------------------------------------- */
 .viz-section {
   margin-top: 2.5rem;
@@ -776,10 +785,8 @@ pre code { background: none; padding: 0; }
 
 .cg-viz-canvas {
   display: block;
-  width: 100%;
+  max-width: 100%;
   height: auto;
-  max-height: 420px;
-  image-rendering: pixelated;
 }
 
 .cg-viz-controls {
@@ -975,7 +982,7 @@ pre code { background: none; padding: 0; }
   .hero h1 { font-size: 2rem; }
   .content h1 { font-size: 1.6rem; }
   .content h2 { font-size: 1.2rem; }
-  .cg-viz-canvas { max-height: 260px; }
+  .cg-viz-canvas { max-width: 100%; }
   .run-preview { grid-template-columns: 1fr; }
 }
 

@@ -137,7 +137,7 @@ flowchart TD
 <p>法線を対称軸にして反転していることが確認できます。</p>
 <p>実装上の注意:</p>
 <ul><li>$\mathbf{n}$ と $\mathbf{d}$ はどちらも単位ベクトルであること。非正規化だと反射角が狂う。</li><li>鏡面反射を繰り返すと浮動小数点誤差が蓄積するので、毎回正規化し直す。</li></ul>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="reflection" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射ベクトルの計算</figcaption><p class="cg-viz-desc">入射角を変えて反射方向がどう決まるかを確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="reflection" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="64-屈折-snell-の法則">6.4 屈折 — Snell の法則</h2>
 <p>ガラスや水のような透明体では、光が境界面を通過するときに<strong>屈折</strong>します。</p>
@@ -159,7 +159,7 @@ flowchart TD
 <p>全反射の臨界角 $\theta_c$ は:</p>
 <p>$$\sin\theta_c = \frac{n_t}{n_i}$$</p>
 <p>実装では <code>cos2_t &lt; 0</code> のチェックを入れて、全反射時は屈折レイを生成せず反射のみにします。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="refraction" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 屈折 (スネルの法則)</figcaption><p class="cg-viz-desc">入射角と屈折率を変えて屈折方向と全反射を確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="refraction" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="65-フレネル効果">6.5 フレネル効果</h2>
 <p>現実の境界面では、光の一部が反射し、残りが透過します。その比率を決めるのが<strong>フレネル方程式</strong>です。</p>
@@ -168,7 +168,7 @@ flowchart TD
 <p>$$F_0 = \left(\frac{n_i - n_t}{n_i + n_t}\right)^2$$</p>
 <ul><li>正面入射 ($\theta_i = 0$) では $F = F_0$（ガラスなら約 4%）</li><li>浅い角度 ($\theta_i \to 90°$) では $F \to 1$（ほぼ完全鏡面反射）</li></ul>
 <p>この「斜めから見ると鏡になる」現象は日常でもよく見られます — 水面や車のボンネット、窓ガラスなど。Whitted レイトレーサでは、反射レイの寄与に $F$ を、屈折レイの寄与に $1 - F$ を掛けることでエネルギー保存を近似的に実現します。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="fresnel" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: フレネル効果</figcaption><p class="cg-viz-desc">入射角による反射率の変化 (Schlick 近似) を可視化します.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="fresnel" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="66-影レイ-遮蔽を調べる">6.6 影レイ — 遮蔽を調べる</h2>
 <p>ヒット点 $\mathbf{p}$ から各光源 $\mathbf{L}$ に向けてレイを飛ばし、<strong>途中に何もなければ</strong>光が届いていると判断します:</p>
@@ -231,7 +231,7 @@ flowchart TD
     Recurse2 --> Fresnel
     Fresnel --> ReturnC[返す: 色]
 </div>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 反射・屈折・レイツリー・再帰深度・フレネル</figcaption><p class="cg-viz-desc">反射レイ計算、屈折レイ (スネルの法則)、Whitted 再帰レイツリー、再帰深度の影響、フレネル効果の 5 つの図解.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="recursion_depth" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 再帰深度の影響</figcaption><p class="cg-viz-desc">最大深度を変えてレイトレース結果がどう変わるか確認できます.</p><div class="cg-viz" data-viz="ch06_diagrams" data-viz-mode="recursion_depth" data-fallback-png="../assets/outputs/06_ray_tracing/whitted.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/06_ray_tracing/whitted.png" alt="ch06_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="610-実装への対応">6.10 実装への対応</h2>
 <table><thead><tr><th>概念</th><th>ファイル</th><th>関数</th></tr></thead><tbody><tr><td>球オブジェクト</td><td><code>chapters/06_ray_tracing/pytorch/whitted.py</code></td><td><code>SphereObj</code></td></tr><tr><td>点光源</td><td>同上</td><td><code>PointLight</code></td></tr><tr><td>最近ヒット</td><td>同上</td><td><code>closest_hit</code></td></tr><tr><td>シェード + 影</td><td>同上</td><td><code>shade_at_hit</code></td></tr><tr><td>反射レイ</td><td>同上</td><td><code>reflect_ray</code></td></tr><tr><td>屈折レイ</td><td>同上</td><td><code>refract_ray</code></td></tr><tr><td>フレネル計算</td><td>同上</td><td><code>fresnel_schlick</code></td></tr><tr><td>再帰トレース</td><td>同上</td><td><code>trace</code></td></tr><tr><td>画像生成</td><td>同上</td><td><code>render</code></td></tr></tbody></table>

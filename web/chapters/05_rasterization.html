@@ -138,7 +138,7 @@ flowchart LR
 <p><strong>Z-fighting</strong>: 深度の分解能が足りない距離に 2 つの面があると、フレームごとにどちらが手前か判定が揺れて、面が明滅する現象が起きます。</p>
 <p><strong>対策</strong>:</p>
 <table><thead><tr><th>対策</th><th>効果</th></tr></thead><tbody><tr><td>near を大きくする</td><td>最も効果的。$n = 0.01 \to 0.1$ で精度が 10 倍</td></tr><tr><td>far を小さくする</td><td>効果は near ほど大きくない</td></tr><tr><td>Reversed-Z</td><td>float の精度分布と整合させる現代的な技法</td></tr><tr><td>Logarithmic Z</td><td>シェーダで $z$ を対数変換。実装は複雑</td></tr></tbody></table>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA</figcaption><p class="cg-viz-desc">Z バッファ深度競合、透視補正補間、テクスチャフィルタリング比較、バックフェースカリング、SSAA アンチエイリアス、ラスタライズパイプライン全体の 6 つの図解.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="z_buffer" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Z バッファ (深度テスト)</figcaption><p class="cg-viz-desc">2 つの三角形の深度値を変えて前後判定の仕組みを確認できます.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="z_buffer" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="56-透視補正補間-なぜ素朴な補間では駄目なのか">5.6 透視補正補間 — なぜ素朴な補間では駄目なのか</h2>
 <p>ここまでの説明では、バリセントリック座標 $(w_0, w_1, w_2)$ をそのまま使って頂点属性を補間してきました。これは<strong>画面空間での線形補間</strong>です。</p>
@@ -162,7 +162,7 @@ flowchart LR
 <h3 id="初代-playstation-の教訓">初代 PlayStation の教訓</h3>
 <p>ソニーの初代 PlayStation (1994) は、ハードウェアコストを抑えるために透視補正を省略していました。その結果、テクスチャが手前に「泳ぐ」ように歪む独特の見た目が生まれ、PS1 世代のゲームの視覚的特徴となっています。三角形を小さく分割すれば誤差は減るため、PS1 のゲームはポリゴンを細かく分割する傾向がありました。</p>
 <p>教材版ではこの補正を省いて読みやすさを優先しています。三角形が小さければ誤差は目立ちませんが、大きな三角形で斜めから見ると歪みが現れます。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA</figcaption><p class="cg-viz-desc">Z バッファ深度競合、透視補正補間、テクスチャフィルタリング比較、バックフェースカリング、SSAA アンチエイリアス、ラスタライズパイプライン全体の 6 つの図解.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="perspective_correction" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: 透視補正補間</figcaption><p class="cg-viz-desc">素朴な線形補間と透視補正補間の違いを比較します.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="perspective_correction" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="57-アンチエイリアシング-ジャギーを消す">5.7 アンチエイリアシング — ジャギーを消す</h2>
 <p>ラスタライズでは、三角形の辺が画素の境界と一致しない限り、斜めの辺に<strong>階段状のジャギー</strong> (aliasing, jaggies) が現れます。これは「画素の中心が三角形の内側か外側か」という 2 値判定の結果です。</p>
@@ -177,7 +177,7 @@ flowchart LR
 <table><thead><tr><th>方式</th><th>サンプル数</th><th>シェーディング回数</th><th>メモリ</th><th>品質</th></tr></thead><tbody><tr><td>なし</td><td>1/pixel</td><td>1/pixel</td><td>1x</td><td>ジャギーあり</td></tr><tr><td>SSAA 4x</td><td>4/pixel</td><td>4/pixel</td><td>4x</td><td>高品質</td></tr><tr><td>MSAA 4x</td><td>4/pixel</td><td>1/pixel</td><td>4x (深度+カバレッジ)</td><td>辺は滑らか</td></tr></tbody></table>
 <h3 id="その他のアンチエイリアシング">その他のアンチエイリアシング</h3>
 <ul><li><strong>FXAA (Fast Approximate AA)</strong>: ポストプロセスでジャギーを検出してぼかす。安価だが細部がぼやける</li><li><strong>TAA (Temporal AA)</strong>: フレーム間でサンプル位置をずらし、時間的に平均する。現代ゲームの主流</li><li><strong>DLSS / FSR</strong>: 低解像度でレンダリングし、AI（またはアルゴリズム）でアップスケール</li></ul>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA</figcaption><p class="cg-viz-desc">Z バッファ深度競合、透視補正補間、テクスチャフィルタリング比較、バックフェースカリング、SSAA アンチエイリアス、ラスタライズパイプライン全体の 6 つの図解.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="ssaa" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: SSAA アンチエイリアシング</figcaption><p class="cg-viz-desc">サブピクセルサンプリングによるジャギー軽減を可視化します.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="ssaa" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="58-early-z-とタイルベースラスタライズ">5.8 Early-Z とタイルベースラスタライズ</h2>
 <h3 id="early-z-early-depth-test">Early-Z (Early Depth Test)</h3>
@@ -249,7 +249,7 @@ flowchart TD
 <p>判定は簡単で、画面空間での三角形の面積（エッジ関数の値）の符号を見るだけです:</p>
 <ul><li><strong>CCW 規約</strong>: $E(v_0, v_1, v_2) > 0$ なら表面（描画する）、$\le 0$ なら裏面（スキップ）</li><li>カメラに背を向けた三角形は、透視投影で頂点順序が反転するため面積が負になる</li></ul>
 <p>バックフェイスカリングにより、三角形の約半数をラスタライズ前に棄却できます。これは非常に安価な最適化で、GPU パイプラインでは標準的に有効化されています。</p>
-<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: Z バッファ・透視補正・テクスチャフィルタ・カリング・AA</figcaption><p class="cg-viz-desc">Z バッファ深度競合、透視補正補間、テクスチャフィルタリング比較、バックフェースカリング、SSAA アンチエイリアス、ラスタライズパイプライン全体の 6 つの図解.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="backface_culling" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
+<figure class="cg-viz-wrap cg-viz-inline"><figcaption class="cg-viz-title">図解: バックフェイスカリング</figcaption><p class="cg-viz-desc">カリングの ON/OFF で裏面ポリゴンの表示を切り替えます.</p><div class="cg-viz" data-viz="ch05_diagrams" data-viz-mode="backface_culling" data-fallback-png="../assets/outputs/05_rasterization/rasterize_cube.png" data-interactive="true" role="figure" tabindex="0"><noscript><img src="../assets/outputs/05_rasterization/rasterize_cube.png" alt="ch05_diagrams" /></noscript></div></figure>
 <hr />
 <h2 id="512-実務での改良点のまとめ">5.12 実務での改良点のまとめ</h2>
 <p>本教材の実装は「バウンディングボックス内の全画素 x 全三角形」の単純ループで<strong>遅い</strong>ですが、読みやすさを優先しています。現実のラスタライザは以下の最適化を組み込んでいます:</p>
